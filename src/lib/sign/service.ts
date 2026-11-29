@@ -367,6 +367,19 @@ export async function viewForToken(store: SignStore, token: string, who: Who | n
   };
 }
 
+/** 0320 (Rachel: "for approved I don't think need code. Only signing individuals"): a link whose people only approve
+    (no boxes, no signature) needs no 6-digit code; anyone who signs or fills in still confirms it's them. */
+export async function codeNeeded(store: SignStore, token: string): Promise<boolean> {
+  if (!isTokenShape(token)) return true;
+  const mine = await store.signersByToken(hashToken(token));
+  if (!mine.length) return true;
+  for (const me of mine) {
+    const all = await store.signers(me.envelope_id);
+    if (!approvesOnly(await orderOf(store, me.envelope_id, all.length), me.position)) return true;
+  }
+  return false;
+}
+
 export class SignError extends Error {
   constructor(
     message: string,

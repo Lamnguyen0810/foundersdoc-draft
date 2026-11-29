@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { signStore } from "@/lib/sign/store";
-import { SignError, submitSignature } from "@/lib/sign/service";
+import { SignError, codeNeeded, submitSignature } from "@/lib/sign/service";
 import { who } from "@/lib/sign/http";
 import { CODE_COOKIE, codeRequired, isVerified } from "@/lib/sign/code";
 
@@ -50,7 +50,8 @@ export async function POST(req: NextRequest) {
       if (/^[0-9a-f-]{36}$/i.test(k) && s && typeof s.w === "number" && typeof s.h === "number") sizes[k] = { w: s.w, h: s.h };
     }
   const token = String(b.token ?? "");
-  if (codeRequired(store) && !(await isVerified(store, token, req.cookies.get(CODE_COOKIE)?.value)))
+  /* 0320: people who only approve need no code; everyone who signs or fills in does */
+  if (codeRequired(store) && (await codeNeeded(store, token)) && !(await isVerified(store, token, req.cookies.get(CODE_COOKIE)?.value)))
     return NextResponse.json({ error: "Please confirm the code we emailed you first.", needCode: true }, { status: 401 });
   try {
     const res = await submitSignature(store, { token, kind, png, typed, values, sizes, origin: req.nextUrl.origin, who: who(req) });

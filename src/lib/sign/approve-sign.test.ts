@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { PDFDocument } from "pdf-lib";
 import { orderLine, orderText, parseOrder, type Order } from "./order";
 import { signStore, type SignStore } from "./store";
-import { createSend, submitSignature, viewForToken } from "./service";
+import { codeNeeded, createSend, submitSignature, viewForToken } from "./service";
 
 /* 0319: one person can approve AND sign (Nathan approves before Lin, and signs himself). Sample names only. */
 
@@ -103,6 +103,20 @@ test("Legal approves first: Lin is released, but Nathan still has to sign", asyn
     await sign("nathan@example.com");
     assert.ok(link("founders@example.com"), "now everyone has signed");
     assert.ok(sent.length > 0);
+  } finally {
+    globalThis.fetch = closed;
+    delete process.env.SIGN_HOOK_URL;
+  }
+});
+
+test("only approvers skip the 6-digit code (Rachel): everyone who signs or fills in still confirms it's them", async () => {
+  const closed = globalThis.fetch;
+  try {
+    const { s, link } = await setUp();
+    assert.equal(await codeNeeded(s, link("legal@example.com")!), false, "approves only: no code");
+    assert.equal(await codeNeeded(s, link("nathan@example.com")!), true, "approves and signs: code");
+    assert.equal(await codeNeeded(s, link("alex@example.com")!), true, "signs: code");
+    assert.equal(await codeNeeded(s, "not-a-token"), true, "unknown links never skip it");
   } finally {
     globalThis.fetch = closed;
     delete process.env.SIGN_HOOK_URL;
