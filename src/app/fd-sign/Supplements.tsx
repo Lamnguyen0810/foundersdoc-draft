@@ -41,6 +41,8 @@ interface Item {
   orig: File | null;
   /** how it was placed, for the audit trail: a page number, or the words on that page */
   words: string | null;
+  /** 0321: added as a Word file and re-typeset here (not an exact copy of the Word layout) */
+  word?: boolean;
 }
 type Slide = { src: string; page: number };
 type At = { parent: string | null; after: number };
@@ -244,7 +246,8 @@ export default function Supplements({ file, info, toPdf, onInserted }: { file: F
       }
       setBusy(f.name);
       const head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
-      if (head[0] === 0x50 && head[1] === 0x4b && /\.docx$/i.test(f.name)) f = await toPdf(f);
+      const fromWord = head[0] === 0x50 && head[1] === 0x4b && /\.docx$/i.test(f.name);
+      if (fromWord) f = await toPdf(f);
       if (!f) continue;
       try {
         const doc = await openPdf(f);
@@ -263,6 +266,7 @@ export default function Supplements({ file, info, toPdf, onInserted }: { file: F
           info: i,
           orig: null,
           words: cover ? cover.heading : null,
+          word: fromWord,
         });
       } catch {
         setErr(`${f.name} could not be opened. Upload a PDF or Word file (.docx); if it has a password, remove it first.`);
@@ -474,6 +478,12 @@ export default function Supplements({ file, info, toPdf, onInserted }: { file: F
                     <input className="fds-inp fds-supp-label" value={it.label} maxLength={120} aria-label="Label for this document" placeholder="Label, e.g. Restated Constitution" onChange={(e) => set(it.key, { label: e.target.value })} />
                     <small>
                       {it.file.name} · {it.pages} {it.pages === 1 ? "page" : "pages"} · <b className="fds-supp-ok">goes {placeLine(it)}</b>
+                      {/* 0321 (Rachel: "it feels different"): a Word file is re-typeset, so say so */}
+                      {it.word && (
+                        <span style={{ display: "block", color: "var(--fds-gold-tx)" }}>
+                          Converted from Word: the words are kept, but not the exact fonts and spacing. For an exact copy, save it as PDF in Word and add the PDF instead.
+                        </span>
+                      )}
                       {it.orig && (
                         <>
                           {" · Edited · "}

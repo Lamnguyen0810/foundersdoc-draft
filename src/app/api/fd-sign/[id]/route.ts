@@ -4,11 +4,12 @@ import { allowance, blockReason } from "@/lib/sign/allowance";
 import { docEvents, docRow } from "@/lib/sign/mine";
 import { who } from "@/lib/sign/http";
 import { ctx, fail, UUID } from "../common";
+import { cleanChannel, setWatchChannel, watchChannel } from "@/lib/sign/watch";
 
 /**
  * GET  /api/fd-sign/<id> — one of my requests: people, progress, activity.
- * POST /api/fd-sign/<id> { action: "remind" | "cancel" | "move" | "send" | "discard", folderId? }
- *   (0305: "send" sends a saved draft, "discard" throws one away)
+ * POST /api/fd-sign/<id> { action: "remind" | "cancel" | "move" | "send" | "discard" | "slack", folderId?, channel? }
+ *   (0305: "send" sends a saved draft, "discard" throws one away; 0321: "slack" sets or clears the Slack channel for updates)
  * Only the account that sent it; anything else answers "Not found".
  */
 export const runtime = "nodejs";
@@ -32,12 +33,13 @@ export async function GET(_req: NextRequest, { params }: Params) {
   try {
     const env = (await c.store.envelope(id))!;
     const signers = await c.store.signers(id);
-    const [events, viewers, folders] = await Promise.all([docEvents(c.store, id, signers), c.store.viewers(id), c.store.folders(c.me.id)]);
+    const [events, viewers, folders, slackChannel] = await Promise.all([docEvents(c.store, id, signers), c.store.viewers(id), c.store.folders(c.me.id), watchChannel(c.store, id)]);
     return NextResponse.json({
       doc: { ...docRow({ ...env, folder_id: c.folderId, signers }, c.me.email), message: env.message, sha256: env.original_sha256 },
       copies: viewers.map((v) => ({ email: v.email, sentAt: v.sent_at })),
       events,
       folders,
+      slackChannel,
     });
   } catch (e) {
     return fail(e, "detail");
@@ -48,7 +50,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const c = await own(id);
   if (c instanceof NextResponse) return c;
-  const body = (await req.json().catch(() => ({}))) as { action?: unknown; folderId?: unknown };
+  const body = (await req.json().catch(() => ({}))) as { action?: unknown; folderId?: unknown; channel?: unknown };
   try {
     if (body.action === "remind") {
       const r = await remind(c.store, c.me.id, id, req.nextUrl.origin, who(req));
@@ -68,6 +70,12 @@ export async function POST(req: NextRequest, { params }: Params) {
       const ok = await voidEnvelope(c.store, id, who(req), c.me.email);
       if (!ok) return NextResponse.json({ error: "Only an open request can be cancelled." }, { status: 409 });
       return NextResponse.json({ ok: true });
+    }
+    if (body.action === "slack") {
+      const ch = cleanChannel(body.channel);
+      if (ch === "bad") return NextResponse.json({ error: "Paste the Slack channel ID (it starts with C, e.g. C0123ABCD45)." }, { status: 400 });
+      await setWatchChannel(c.store, id, ch);
+      return NextResponse.json({ ok: true, channel: ch });
     }
     if (body.action === "move") {
       const folderId = body.folderId === null || body.folderId === "" ? null : String(body.folderId ?? "");
