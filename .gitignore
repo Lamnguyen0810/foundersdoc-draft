@@ -45,3 +45,6 @@ next-env.d.ts
 
 # reference material — sanitised firm documents, never committed
 /reference
+
+# 0322: copied from pdfjs-dist before dev / build
+/public/pdfjs/

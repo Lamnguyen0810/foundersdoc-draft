@@ -25,7 +25,8 @@ export const config = {
      * page and the browser silently ignores it. The images were excluded from
      * the start; scripts and fonts were not, which is how /fd-track.js ended up
      * returning a 307 to the login screen and never running at all.
+     * 0322: pfb = pdf.js's standard fonts (/pdfjs/standard_fonts/), loaded by the signing page for signers who are not logged in.
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|js|mjs|css|map|txt|xml|json|webmanifest|woff|woff2|ttf|otf|eot|mp3|mp4|webm)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|js|mjs|css|map|txt|xml|json|webmanifest|woff|woff2|ttf|otf|eot|pfb|mp3|mp4|webm)$).*)",
   ],
 };
