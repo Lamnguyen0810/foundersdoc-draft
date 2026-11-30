@@ -15,6 +15,8 @@ interface Detail {
   copies: Array<{ email: string; sentAt: string | null }>;
   events: DocEvent[];
   folders: Array<{ id: string; name: string; colour: string }>;
+  /** 0321: the Slack channel this request posts its progress to */
+  slackChannel: string | null;
 }
 
 export default function DetailPage({ id }: { id: string }) {
@@ -27,6 +29,7 @@ export default function DetailPage({ id }: { id: string }) {
   const [busy, setBusy] = useState("");
   const [preview, setPreview] = useState("");
   const [now] = useState(() => Date.now());
+  const [slackCh, setSlackCh] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/fd-sign/${id}`, { cache: "no-store" });
@@ -54,6 +57,19 @@ export default function DetailPage({ id }: { id: string }) {
     const t = setTimeout(() => setToast(""), 5000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  /* 0321: post this request's progress to a Slack channel (or stop) */
+  async function saveSlack(channel: string) {
+    setBusy("slack");
+    setErr("");
+    const r = await fetch(`/api/fd-sign/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "slack", channel }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy("");
+    if (!r.ok) return setErr(j.error || "Could not save that.");
+    setSlackCh(null);
+    setToast(j.channel ? "Slack updates on: opens, codes and signatures will be posted there." : "Slack updates off.");
+    void load();
+  }
 
   async function act(action: "remind" | "cancel" | "move" | "send" | "discard", folderId?: string | null) {
     if (action === "cancel" && !confirm("Cancel this request? Nobody will be able to sign it any more.")) return;
@@ -263,6 +279,36 @@ export default function DetailPage({ id }: { id: string }) {
                       <span className="side">Copy</span>
                     </div>
                   ))}
+                  {/* 0321 (Rachel): a line in a Slack channel when someone opens it, confirms their code or signs */}
+                  {doc.status !== "draft" && (
+                    <div className="fds-sha" style={{ wordBreak: "normal" }}>
+                      <b>Slack updates:</b>{" "}
+                      {slackCh === null ? (
+                        <>
+                          {d.slackChannel ? <>on, to channel {d.slackChannel}</> : "off"}{" "}
+                          <button type="button" className="fds-btn sm ghost" style={{ marginLeft: 6 }} disabled={!!busy} onClick={() => setSlackCh(d.slackChannel ?? "")}>
+                            {d.slackChannel ? "Change" : "Turn on"}
+                          </button>
+                          {d.slackChannel && (
+                            <button type="button" className="fds-btn sm ghost danger" disabled={!!busy} onClick={() => void saveSlack("")}>
+                              Turn off
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
+                          <input className="fds-inp" style={{ width: 190, padding: "6px 9px" }} aria-label="Slack channel ID" placeholder="Channel ID, e.g. C0123ABCD45" value={slackCh} onChange={(e) => setSlackCh(e.target.value)} autoComplete="off" spellCheck={false} />
+                          <button type="button" className="fds-btn sm gold" disabled={!!busy || !slackCh.trim()} onClick={() => void saveSlack(slackCh)}>
+                            {busy === "slack" ? "Saving…" : "Save"}
+                          </button>
+                          <button type="button" className="fds-btn sm ghost" disabled={!!busy} onClick={() => setSlackCh(null)}>
+                            Cancel
+                          </button>
+                          <small style={{ display: "block", width: "100%" }}>A line each time someone opens it, confirms their code, signs or approves. For a private channel, add the Zapier app to it first (/invite @Zapier).</small>
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {doc.message && (
                     <div className="fds-sha" style={{ wordBreak: "normal", whiteSpace: "pre-line" }}>
                       <b>Your message:</b> {doc.message}

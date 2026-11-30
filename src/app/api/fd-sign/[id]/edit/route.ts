@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SLACK_CHANNEL_ID } from "@/lib/sign/watch";
 import { orderOf } from "@/lib/sign/service";
 import { ctx, fail, UUID } from "../../common";
 
@@ -50,6 +51,11 @@ export async function GET(req: NextRequest, { params }: Params) {
       supplements: events.filter((e) => e.event === "supplement").map((e) => e.detail ?? "").filter(Boolean),
       order,
       remindDaily: events.some((e) => e.event === "remind_daily"),
+      /* 0321 */
+      slackChannel: (() => {
+        const v = events.filter((e) => e.event === "slack_updates").pop()?.detail ?? "";
+        return SLACK_CHANNEL_ID.test(v) ? v : null;
+      })(),
     });
   } catch (e) {
     return fail(e, "edit draft");

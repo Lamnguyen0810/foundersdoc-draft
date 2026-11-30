@@ -8,10 +8,12 @@ import { signFonts } from "./certificate";
 import { notify } from "./notify";
 import { certificateSubject } from "./esop-subject";
 import { signerStep, slack, what } from "./slack";
+import { setWatchChannel, watchLine } from "./watch";
+import { phoneChannels } from "./phone";
 import type { Envelope, SignField, SignStore, Signer } from "./store";
 import { cleanText, signerSize } from "./fields";
 import { statusMail, type StatusEvent } from "./controller";
-import { sendEmail } from "./notify";
+import { isHookConfigured, sendEmail } from "./notify";
 import { approversOf, approves, alsoSigns, approvesOnly, orderLine, parseOrder, type Order } from "./order";
 
 /**
@@ -50,6 +52,8 @@ export interface DocInput {
   cc?: string[];
   /** 0296: key controllers: a status email each time someone signs (who has signed, who hasn't) */
   controllers?: string[];
+  /** 0321: a Slack channel ID for this request's progress (who opened it, signed, …) */
+  slackChannel?: string | null;
   /** 0296: supplemental documents inserted into the PDF before sending, for the audit trail */
   supplements?: string[];
   /** 0304: steps (same number = sign at the same time) and who only fills in (positions), and daily reminders */
@@ -132,9 +136,13 @@ async function invite(store: SignStore, rows: Signer[], titles: string[], origin
     people: everyone.map((s) => ({ position: s.position, name: s.name, role: s.role, step: stepOf(ord, s), done: s.status === "signed", fillOnly: fillsOnly(ord, s), skip: needless(ord, s, everyone) })),
     fields: await fieldsFor(store, first.envelope_id, everyone),
   }).note;
+  /* 0321: everyone but an approver who only approves confirms a 6-digit code first: the email says so */
+  const codeOn = store.kind === "memory" ? process.env.SIGN_CODE_PREVIEW === "1" : isHookConfigured();
+  const ph = codeOn && !approvesOnly(ord, first.position) ? await store.signerPhone(first.id).catch(() => null) : null;
+  const codeBy = !codeOn || approvesOnly(ord, first.position) ? null : ph?.phone && ph.channel !== "email" && phoneChannels().includes(ph.channel) ? ph.channel : ("email" as const);
   const emailed =
     reason !== "link"
-      ? await notify({ kind: "invite", to: first.email, name: first.name, role: first.role, link, documents: titles, message, ...(sender ? { sender } : {}), ...(reason === "reminded" ? { reminder: true } : {}), ...(subject ? { subject } : {}), ...(asks ? { asks } : {}), ...(later ? { later } : {}) })
+      ? await notify({ kind: "invite", to: first.email, name: first.name, role: first.role, link, documents: titles, message, ...(sender ? { sender } : {}), ...(reason === "reminded" ? { reminder: true } : {}), ...(subject ? { subject } : {}), ...(asks ? { asks } : {}), ...(later ? { later } : {}), ...(codeBy ? { codeBy } : {}) })
       : false;
   return { name: first.name, email: first.email, role: first.role, documents: titles, link, emailed };
 }
@@ -190,6 +198,7 @@ export async function createSend(
       for (const line of d.supplements ?? []) await store.addEvent({ envelope_id: id, signer_id: null, event: "supplement", ip: null, user_agent: null, detail: line.slice(0, 200) });
       const ol = d.order ? orderLine(d.order) : null;
       if (ol) await store.addEvent({ envelope_id: id, signer_id: null, event: "order", ip: null, user_agent: null, detail: ol });
+      if (d.slackChannel) await setWatchChannel(store, id, d.slackChannel);
       if (d.remindDaily) await store.addEvent({ envelope_id: id, signer_id: null, event: "remind_daily", ip: null, user_agent: null, detail: null });
       await store.insertFields(id, d.fields.filter((f) => f.position >= 1 && f.position <= d.signers.length && f.page >= 1 && f.page <= pages));
       const rows = await store.signers(id);
@@ -341,7 +350,8 @@ export async function viewForToken(store: SignStore, token: string, who: Who | n
       await store.updateSigner(me.id, { viewed_at: new Date().toISOString() });
       await store.addEvent({ envelope_id: env.id, signer_id: me.id, event: "viewed", ip: who.ip, user_agent: who.ua, detail: null });
       await signerStep(store, env.id, me.position, "opened"); // 0221: own requests, no title or names
-    }
+      await watchLine(store, env.id, me.position, "opened"); // 0321: the request's own Slack channel
+    } else if (who && me.status !== "signed") await watchLine(store, env.id, me.position, "again");
   }
   const first = mine[0];
   const sender = docs.length ? (await senderOf(store, docs[0].envelopeId))?.name ?? null : null;
@@ -513,6 +523,7 @@ export async function submitSignature(
   for (const m of open) signedTitles.push((await store.envelope(m.envelope_id))?.title ?? "Document");
   await slack(store, open.map((m) => m.envelope_id), `✅ *${open[0].name}* (${open[0].role}) signed ${what(signedTitles)}`);
   for (const m of open) await signerStep(store, m.envelope_id, m.position, "signed"); // 0221
+  for (const m of open) await watchLine(store, m.envelope_id, m.position, "signed"); // 0321
   /* 0296: the key controllers hear who has signed and who hasn't (the completed email follows for the last one) */
   for (const m of open) if (!toComplete.includes(m.envelope_id)) await tellControllers(store, m.envelope_id, { kind: "signed", name: m.name, role: m.role, did: await (async () => {
           const o2 = await orderOf(store, m.envelope_id, (await store.signers(m.envelope_id)).length);
@@ -534,6 +545,7 @@ async function complete(store: SignStore, envelopeId: string, origin: string, wh
   const at = new Date().toISOString();
   await store.updateEnvelope(envelopeId, { status: "completed", completed_at: at });
   await signerStep(store, envelopeId, 0, "completed"); // 0221
+  await watchLine(store, envelopeId, 0, "completed"); // 0321
   await store.addEvent({ envelope_id: envelopeId, signer_id: null, event: "completed", ip: who.ip, user_agent: who.ua, detail: null });
   const env = (await store.envelope(envelopeId))!;
   if (env.esop_holder_id) {

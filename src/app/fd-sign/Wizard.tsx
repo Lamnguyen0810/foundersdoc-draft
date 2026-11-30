@@ -117,6 +117,8 @@ export default function Wizard({
   const [cc, setCc] = useState("");
   /* 0296: key controllers (a status email each time someone signs), and the supplemental documents inserted */
   const [ctl, setCtl] = useState("");
+  /* 0321: a Slack channel ID for this request's progress (optional) */
+  const [slackCh, setSlackCh] = useState("");
   /* 0304: a reminder each day to whoever's turn it is */
   const [daily, setDaily] = useState(false);
   const [inserted, setInserted] = useState<string[]>([]);
@@ -313,6 +315,7 @@ export default function Wizard({
     else if (new Set(filled.map((x) => x.email.trim().toLowerCase())).size !== filled.length) p[2] = "Each person needs their own email address.";
     else if (ccList.length > 5 || ccList.some((e) => !EMAIL.test(e))) p[2] = "Copies: up to 5 valid email addresses.";
     else if (ctlList.length > 3 || ctlList.some((e) => !EMAIL.test(e))) p[2] = "Status updates: up to 3 valid email addresses.";
+    else if (slackCh.trim() && !/^[CG][A-Z0-9]{8,12}$/i.test(slackCh.trim())) p[2] = "Slack updates: paste the channel ID (it starts with C, e.g. C0123ABCD45).";
     else if (filled.some((x) => x.via !== "email" && !normalisePhone(x.phone))) p[2] = "Add a mobile number with the country code (e.g. +65 9123 4567) for WhatsApp / SMS codes.";
     else {
       /* 0308: an approver approves someone who signs, and comes before them or at the same time */
@@ -340,7 +343,7 @@ export default function Wizard({
       else if (!x.fill && !mine.some((b) => b.kind === "signature")) p[3] = `${who} needs a signature box.`;
     });
     return p;
-  }, [file, title, people, boxes, ccList, ctlList]);
+  }, [file, title, people, boxes, ccList, ctlList, slackCh]);
   const signers = people.filter((x) => x.name.trim() || x.email.trim());
 
   /* Boxes for everyone: from an FD AI draft, person 1 signs block 1, person 2 block 2 …;
@@ -434,6 +437,7 @@ export default function Wizard({
         supplements: string[];
         order: { steps: number[]; fill: number[]; approve?: Array<[number, number]>; anyOf?: number[]; signs?: number[] };
         remindDaily: boolean;
+        slackChannel?: string | null;
       };
       if (!r.ok) throw new Error(j.error || "Could not open that draft.");
       const pdf = await fetch(`/api/sign/file?e=${id}&raw=1`, { cache: "no-store" });
@@ -475,6 +479,7 @@ export default function Wizard({
       setFolderId(j.folderId ?? "");
       setCc(j.cc.join(", "));
       setCtl(j.controllers.join(", "));
+      setSlackCh(j.slackChannel ?? "");
       setDaily(j.remindDaily);
       if (copy) setCopied(j.title);
       else setEditing(id);
@@ -538,6 +543,7 @@ export default function Wizard({
           })),
           cc: ccList,
           controllers: ctlList,
+          slackChannel: slackCh.trim().toUpperCase() || null,
           /* 0304 */
           steps: stepsFrom(signers.map((s) => s.together)),
           fillOnly: signers.flatMap((s, i) => (s.fill ? [i + 1] : [])),
@@ -950,6 +956,13 @@ export default function Wizard({
                 The person who follows this signing, e.g. the company secretary, the lawyer or the deal lead. They get an email each time someone signs, showing who has signed and who hasn&rsquo;t. They don&rsquo;t sign and don&rsquo;t get the document. Up to 3.
               </small>
               {me && <small className="fds-hint">You ({me.email}) get these updates anyway: an email each time someone signs, and one when everyone has.</small>}
+            </div>
+            <div className="fds-fld" style={{ marginTop: 16 }}>
+              <label htmlFor="fds-slack">Slack updates to a channel (optional)</label>
+              <input id="fds-slack" className="fds-inp" value={slackCh} onChange={(e) => setSlackCh(e.target.value)} placeholder="Channel ID, e.g. C0123ABCD45" autoComplete="off" spellCheck={false} />
+              <small className="fds-hint">
+                A line in that channel each time someone opens the document, confirms their code, signs or approves, and when everyone has. In Slack: open the channel, click its name, the ID is at the bottom. For a private channel, add the Zapier app to it first (in the channel: <i>/invite @Zapier</i>).
+              </small>
             </div>
           </div>
           <aside className="fds-aside">

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cleanChannel } from "@/lib/sign/watch";
 import { createSend, discardDraft } from "@/lib/sign/service";
 import { cleanApprovals, cleanSteps } from "@/lib/sign/order";
 import { parseFields } from "@/lib/sign/fields";
@@ -18,6 +19,7 @@ import { CHANNEL_TEXT, normalisePhone, type CodeChannel } from "@/lib/sign/phone
  *   { title, message?, folderId?, signers: [{ name, email, role? }] (1–10, in signing order),
  *     cc?: [email] (≤ 5), fields: [{ position, kind: signature|date|name, page, x, y, w, h }],
  *     controllers?: [email] (≤ 3, 0296: key controllers, a status email each time someone signs),
+ *     slackChannel?: Slack channel ID (0321: who opened it, signed, … posted there),
  *     steps?: [1, 1, 1, 1, 2] (0304: the same number signs at the same time), fillOnly?: [5] (positions: no signature,
  *     text / date boxes only), remindDaily?: true (a reminder each day to whoever's turn it is),
  *     supplements?: [line] (≤ 10, 0296: supplemental documents already inserted in the PDF, for the audit trail) }
@@ -94,6 +96,9 @@ export async function POST(req: NextRequest) {
   const controllers = [...new Set((Array.isArray(meta.controllers) ? meta.controllers : []).map((e) => String(e ?? "").trim().toLowerCase()).filter(Boolean))];
   if (controllers.length > 3 || controllers.some((e) => !EMAIL.test(e) || e.length > 200)) return NextResponse.json({ error: "Status updates: up to 3 valid email addresses." }, { status: 400 });
   if (controllers.length && !(await store.controllersReady())) return NextResponse.json({ error: "Status updates are being set up (run supabase/149_fd_sign_supplements_controllers.sql)." }, { status: 503 });
+  /* 0321: a Slack channel for this request's progress (optional) */
+  const slackChannel = cleanChannel(meta.slackChannel);
+  if (slackChannel === "bad") return NextResponse.json({ error: "Slack updates: paste the channel ID (it starts with C, e.g. C0123ABCD45)." }, { status: 400 });
   const supplements = (Array.isArray(meta.supplements) ? meta.supplements : [])
     .map((l) => String(l ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200))
     .filter(Boolean)
@@ -151,7 +156,7 @@ export async function POST(req: NextRequest) {
   const senderName = typedName.length >= 2 ? typedName : me.name;
   try {
     const res = await createSend(store, {
-      docs: [{ title, fileName: file.name.slice(0, 200) || "document.pdf", bytes, esopHolderId: null, esopTranche: null, signers, cc, controllers, supplements, order: { steps, fill, approve, anyOf, signs }, remindDaily, fields }],
+      docs: [{ title, fileName: file.name.slice(0, 200) || "document.pdf", bytes, esopHolderId: null, esopTranche: null, signers, cc, controllers, slackChannel, supplements, order: { steps, fill, approve, anyOf, signs }, remindDaily, fields }],
       batch: false,
       message,
       createdBy: me.email,

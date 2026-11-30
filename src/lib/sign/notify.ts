@@ -27,13 +27,16 @@ export interface SignMail {
   asks?: "sign" | "approve" | "complete" | "approve-sign";
   /** 0316/0318: boxes filled in after everyone has signed, e.g. "The Day and Month will be filled in by the system once everyone has signed." */
   later?: string;
+  /** 0321 (Rachel): the invite says a 6-digit code comes first, and how it is sent (absent = no code, e.g. approvers) */
+  codeBy?: "email" | "whatsapp" | "sms";
 }
 
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** The whole email, ready for the Zap's Gmail step (Body = this one field). */
-export function emailHtml(p: { heading: string; documents: string[]; message: string | null; link: string; button: string; from?: string; asks?: "sign" | "approve" | "complete" | "approve-sign"; later?: string }): string {
+export function emailHtml(p: { heading: string; documents: string[]; message: string | null; link: string; button: string; from?: string; asks?: "sign" | "approve" | "complete" | "approve-sign"; later?: string; codeBy?: "email" | "whatsapp" | "sms" }): string {
   const docs = p.documents.map(esc).join("<br>");
+  const steps = p.codeBy ? codeSteps(p.codeBy, p.asks) : "";
   const later = p.later ? `<p style="margin:12px 0 0 0;font-size:13px;line-height:20px;color:#666666;">&#9203; ${esc(p.later)}</p>` : "";
   const link = esc(p.link);
   const msg = p.message ? `<p style="margin:14px 0 0 0;white-space:pre-line;">${esc(p.message)}</p>` : "";
@@ -49,7 +52,7 @@ export function emailHtml(p: { heading: string; documents: string[]; message: st
 <p style="margin:0 0 10px 0;">${p.documents.length > 1 ? "Documents:" : "Document:"}</p>
 <p style="margin:0;padding:12px 14px;background-color:#f4f4f4;border-radius:8px;color:#161616;font-weight:bold;">${docs}</p>${later}${msg}</td></tr>
 <tr><td style="padding:22px 32px 0 32px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#161616" style="background-color:#161616;border-radius:8px;">
-<a href="${link}" style="display:inline-block;padding:13px 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">${esc(p.button)} &rarr;</a></td></tr></table></td></tr>
+<a href="${link}" style="display:inline-block;padding:13px 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;">${esc(p.button)} &rarr;</a></td></tr></table></td></tr>${steps}
 <tr><td style="padding:18px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#9a9a96;">
 <p style="margin:0;">Or open this private link: <a href="${link}" style="color:#666666;word-break:break-all;">${link}</a></p>
 <p style="margin:10px 0 0 0;">This link is personal to you; please don't forward it.${p.asks === "approve" ? " No signature is needed from you: please review the document and approve it." : p.asks === "complete" ? " No signature is needed from you: please fill in your part." : p.asks === "approve-sign" ? " Please review the document: your signature also counts as your approval. Electronic signatures are recognised in Singapore under the Electronic Transactions Act 2010." : " Electronic signatures are recognised in Singapore under the Electronic Transactions Act 2010."}</p></td></tr>
@@ -60,6 +63,23 @@ ${
       : `<p style="margin:0 0 14px 0;"><b style="color:#161616;">Questions?</b> Just reply to this email.</p><p style="margin:0;">Best,</p><p style="margin:0;font-weight:bold;color:#161616;">Founders Doc</p>`
   }</td></tr>
 </table></td></tr></table></body></html>`;
+}
+
+/**
+ * 0321 (Rachel, 30 Nov): "tell them they need to do the verification code so they aren't confused".
+ * Under the button: the three steps, with the button's exact words on the signing page.
+ */
+export function codeSteps(by: "email" | "whatsapp" | "sms", asks?: "sign" | "approve" | "complete" | "approve-sign"): string {
+  const press = by === "email" ? "Email me a code" : `Send me a code by ${by === "sms" ? "SMS" : "WhatsApp"}`;
+  const where = by === "email" ? "We email you a 6-digit code (from FD Sign, within a minute; please check your junk folder if it isn't there)" : `We send a 6-digit code to your mobile by ${by === "sms" ? "SMS" : "WhatsApp"}`;
+  const then = asks === "complete" ? "fill in your part" : asks === "approve-sign" ? "review, approve and sign" : "review and sign";
+  const li = (n: number, t: string) =>
+    `<tr><td valign="top" style="padding:4px 10px 4px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;font-weight:bold;color:#161616;width:18px;">${n}.</td><td style="padding:4px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#444444;">${t}</td></tr>`;
+  return `
+<tr><td style="padding:20px 32px 0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background-color:#f7f7f5;border:1px solid #ecebe6;border-radius:8px;"><tr><td style="padding:14px 16px;">
+<p style="margin:0 0 6px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;font-weight:bold;color:#161616;">&#128274; Before you ${asks === "complete" ? "fill it in" : "sign"}: a quick check that it&#39;s you</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0">${li(1, "Open the document with the button above.")}${li(2, `Press <b style="color:#161616;">${esc(press)}</b>. ${esc(where)}.`)}${li(3, `Enter the code on the page (it works for 10 minutes), then ${then}.`)}</table>
+</td></tr></table></td></tr>`;
 }
 
 /** The code email: the code large, what it is for, and that it expires. */
@@ -129,6 +149,7 @@ export async function notify(mail: SignMail): Promise<boolean> {
   delete plain.reminder;
   delete plain.asks;
   delete plain.later;
+  delete plain.codeBy;
   const payload = {
     ...plain,
     documents_text: mail.documents.join("\n"),
@@ -141,7 +162,7 @@ export async function notify(mail: SignMail): Promise<boolean> {
     /* 0254: signing emails are never copied to anyone; the field is always there so the Zap can map it */
     cc: "",
     /* the finished email: the Gmail step's Body is just this field */
-    html: emailHtml({ heading, documents: mail.documents, message: mail.message, link: mail.link, button, asks, ...(from ? { from } : {}), ...(mail.kind === "invite" && mail.later ? { later: mail.later } : {}) }),
+    html: emailHtml({ heading, documents: mail.documents, message: mail.message, link: mail.link, button, asks, ...(from ? { from } : {}), ...(mail.kind === "invite" && mail.later ? { later: mail.later } : {}), ...(mail.kind === "invite" && mail.codeBy ? { codeBy: mail.codeBy } : {}) }),
   };
   return post(hook, payload);
 }

@@ -5,6 +5,7 @@ import { isHookConfigured, notify } from "./notify";
 import type { Envelope, SignCode, SignStore, Signer } from "./store";
 import { certificateSubject } from "./esop-subject";
 import { signerStep } from "./slack";
+import { watchLine } from "./watch";
 import { phoneChannels, sendPhoneCode } from "./phone";
 import { CHANNEL_TEXT, maskPhone, type CodeChannel } from "./phone-format";
 
@@ -150,6 +151,7 @@ export async function verifyCode(store: SignStore, token: string, code: string, 
   for (const r of rows.filter((x) => x.status === "invited")) {
     await store.addEvent({ envelope_id: r.envelope_id, signer_id: r.id, event: "code_verified", ip: who.ip, user_agent: who.ua, detail: maskEmail(r.email) });
     await signerStep(store, r.envelope_id, r.position, "code"); // 0221
+    await watchLine(store, r.envelope_id, r.position, "code"); // 0321
   }
   return secret;
 }
