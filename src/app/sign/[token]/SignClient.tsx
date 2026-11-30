@@ -415,17 +415,39 @@ export default function SignClient({
         </span>
       </header>
 
-      <div className={`fs-wrap ${view.state === "ready" && !ok ? "need-code" : ""}`}>
+      {/* 0324 (Rachel: "since he is just approving it shouldn't be about signing + the approval button shld be on top"):
+          someone who only approves or fills in gets their card first on a phone, and words about approving, not signing */}
+      <div className={`fs-wrap ${view.state === "ready" && (!ok || fillOnly) ? "need-code" : ""}`}>
         <section className="fs-doc">
           <div className="fs-doc-top">
             <div>
-              <h1>{view.state === "signed" ? "Thank you, you've signed" : n > 1 ? `Please review and sign ${n} documents` : "Please review and sign"}</h1>
+              <h1>
+                {view.state === "signed"
+                  ? approveOnly
+                    ? "Thank you, you've approved"
+                    : fillOnly
+                      ? "Thank you, you're done"
+                      : "Thank you, you've signed"
+                  : approveOnly
+                    ? n > 1
+                      ? `Please review and approve ${n} documents`
+                      : "Please review and approve"
+                    : fillOnly
+                      ? "Please review and complete"
+                      : n > 1
+                        ? `Please review and sign ${n} documents`
+                        : "Please review and sign"}
+              </h1>
               <p className="fs-sub">
                 {view.state === "signed"
                   ? done
                     ? "Everyone has signed. Download the signed copy below."
                     : "We'll email you the signed copy once everyone has signed."
-                  : "Read the document, then sign on the right. Your signature goes on the highlighted lines, with a record of when and how you signed added at the end."}
+                  : approveOnly
+                    ? "Read the document, then approve it. No signature is needed from you, and no code: your approval is recorded with the time at the end."
+                    : fillOnly
+                      ? "Read the document, then fill in your boxes. No signature is needed from you."
+                      : "Read the document, then sign on the right. Your signature goes on the highlighted lines, with a record of when and how you signed added at the end."}
               </p>
             </div>
           </div>
@@ -452,7 +474,7 @@ export default function SignClient({
           {view.approvesFor && view.state === "ready" && (
             <p className="fs-later-note">✓ Your signature also counts as your approval: once you sign, {view.approvesFor} can sign.</p>
           )}
-          {ready && (
+          {ready && !fillOnly && (
             <div className="fs-goto">
               <span>
                 {places
@@ -643,7 +665,7 @@ export default function SignClient({
           )}
           {/* 0304: a person who only fills in (e.g. the date on the dating line): no signature */}
           {view.state === "ready" && ok && fillOnly && (
-            <div className="fs-card fs-sigcard">
+            <div className="fs-card fs-sigcard fs-verify" id="fs-approve">
               <h2>{approveOnly ? "Review and approve" : "Fill in and finish"}</h2>
               <p className="fs-small fs-tight">
                 {approveOnly
@@ -738,7 +760,16 @@ export default function SignClient({
           </button>
         </div>
       )}
-      {view.state === "ready" && ok && (
+      {/* 0324: an approver's bar takes them to the Approve card, never "Start signing" */}
+      {view.state === "ready" && ok && fillOnly && (
+        <div className="fs-mbar">
+          <span>{approveOnly ? "Read it, then approve" : todo.length ? `${todo.length} to fill in` : "All filled in"}</span>
+          <button className="fs-btn primary" onClick={() => document.getElementById("fs-approve")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            {approveOnly ? "Approve ↑" : "Finish ↑"}
+          </button>
+        </div>
+      )}
+      {view.state === "ready" && ok && !fillOnly && (
         <div className="fs-mbar">
           <span>{!adopted ? "Tap Start, or a yellow box" : todo.length ? `${todo.length} left` : "All done"}</span>
           <button className="fs-btn primary" disabled={busy} onClick={nextOrFinish}>
