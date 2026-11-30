@@ -9,7 +9,11 @@ import { alsoSigns, approvesOnly, parseOrder } from "./order";
  * channel): who opened it (and opened it again), who confirmed their code, who signed / approved /
  * filled in, and when everyone has. The channel is kept as a "slack_updates" line on the request
  * (a channel ID, not a secret; "off" stops it), set when sending or later on the document page.
- * Lines carry the document's title and people's names and roles: never links, codes, emails or IPs.
+ * Lines carry the document's title and people's names and roles: never links, codes or IPs.
+ * 0323 (Rachel: "We sent to Justin already?? … make sure the notif says Hong lam"): each line also says which
+ * email address the link went to, so a test is never mistaken for the real person: a Founders Doc address in
+ * full (hong.lam@foundersdoc.com), any other masked (j***@clouted.com). A request whose title says SIMULATION
+ * starts with "🧪 SIMULATION".
  * Through the same Zap as the other FD Sign lines (teamNotice); the Zapier Slack app must be a member
  * of a private channel to post there.
  */
@@ -32,6 +36,14 @@ export async function watchChannel(store: SignStore, envelopeId: string): Promis
 
 export async function setWatchChannel(store: SignStore, envelopeId: string, channel: string | null): Promise<void> {
   await store.addEvent({ envelope_id: envelopeId, signer_id: null, event: "slack_updates", ip: null, user_agent: null, detail: channel ?? "off" });
+}
+
+/** 0323: who the link went to: our own addresses in full, anyone else's masked (never a client's full address) */
+export function sentTo(email: string): string {
+  const e = email.trim().toLowerCase();
+  const [user = "", domain = ""] = e.split("@");
+  if (domain === "foundersdoc.com") return e;
+  return `${user.slice(0, 1)}***@${domain}`;
 }
 
 /* "opened it again": at most one line per person and document every 15 minutes (per server) */
@@ -57,7 +69,8 @@ export async function watchLine(store: SignStore, envelopeId: string, position: 
     const all = await store.signers(envelopeId);
     const me = all.find((s) => s.position === position);
     const title = `*${env.title}*`;
-    const who = me ? `*${me.name}* (${me.role})` : "";
+    const who = me ? `*${me.name}* (${me.role}, ${sentTo(me.email)})` : "";
+    const sim = /simulation/i.test(env.title) ? "🧪 *SIMULATION* · " : "";
     const done = all.filter((s) => s.status === "signed").length;
     let text: string;
     if (step === "completed") text = `📄 FD Sign · ${title} · everyone has signed (${all.length}/${all.length}). The signed copies are on their way.`;
@@ -72,7 +85,7 @@ export async function watchLine(store: SignStore, envelopeId: string, position: 
       const icon = did === "approved" ? "👍" : did === "filled in" ? "📝" : "✍️";
       text = `${icon} FD Sign · ${who} ${did} ${title} (${done} of ${all.length} done)`;
     }
-    await teamNotice(text, channel);
+    await teamNotice(sim + text, channel);
   } catch (e) {
     console.error("[sign] slack updates failed:", e);
   }

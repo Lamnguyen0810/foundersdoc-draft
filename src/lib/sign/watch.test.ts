@@ -5,7 +5,7 @@ import { PDFDocument } from "pdf-lib";
 import { signStore, type SignStore } from "./store";
 import { createSend, signedPdf, submitSignature, viewForToken } from "./service";
 import { sendCode, verifyCode } from "./code";
-import { cleanChannel, setWatchChannel, watchChannel } from "./watch";
+import { cleanChannel, sentTo, setWatchChannel, watchChannel } from "./watch";
 import { codeSteps } from "./notify";
 import { pdfLines } from "./pdfjs-node";
 
@@ -86,16 +86,16 @@ test("Slack updates: opened, code, approved, signed and completed, in the reques
     assert.ok(posted.every((p) => p.channel === CH), "all in the chosen channel");
     const lines = posted.map((p) => p.text);
     assert.deepEqual(
-      lines.map((l) => l.split(" · ")[0]),
+      lines.map((l) => l.split(" · ")[1]),
       ["👀 FD Sign", "👍 FD Sign", "👀 FD Sign", "🔐 FD Sign", "✍️ FD Sign", "📄 FD Sign"],
       lines.join("\n"),
     );
-    assert.match(lines[0]!, /\*Pat Ng\* \(Approver\) opened \*SIMULATION Directors' Resolutions\*/);
-    assert.match(lines[1]!, /Pat Ng\* \(Approver\) approved .* \(1 of 2 done\)/);
-    assert.match(lines[3]!, /Alex Tan\* \(Director\) confirmed their 6-digit code/);
-    assert.match(lines[4]!, /Alex Tan\* \(Director\) signed .* \(2 of 2 done\)/);
+    assert.match(lines[0]!, /^🧪 \*SIMULATION\* · 👀 FD Sign · \*Pat Ng\* \(Approver, p\*\*\*@example\.com\) opened \*SIMULATION Directors' Resolutions\*/);
+    assert.match(lines[1]!, /Pat Ng\* \(Approver, p\*\*\*@example\.com\) approved .* \(1 of 2 done\)/);
+    assert.match(lines[3]!, /Alex Tan\* \(Director, a\*\*\*@example\.com\) confirmed their 6-digit code/);
+    assert.match(lines[4]!, /Alex Tan\* \(Director, a\*\*\*@example\.com\) signed .* \(2 of 2 done\)/);
     assert.match(lines[5]!, /everyone has signed \(2\/2\)/);
-    for (const l of lines) assert.ok(!/@|http|203\.0\.113|\d{6}/.test(l), `no emails, links, IPs or codes: ${l}`);
+    for (const l of lines) assert.ok(!/pat@|alex@|http|203\.0\.113|\d{6}/.test(l), `no full client emails, links, IPs or codes: ${l}`);
     /* the setting is not a signing step: not on the audit trail */
     const pages = await pdfLines((await signedPdf(s, id))!, 10);
     assert.ok(!pages.some((p) => /slack|C0SAMPLE/i.test(p.text)), "not on the audit trail page");
@@ -104,6 +104,12 @@ test("Slack updates: opened, code, approved, signed and completed, in the reques
     globalThis.fetch = closed;
     delete process.env.SIGN_HOOK_URL;
   }
+});
+
+test("0323: the line says where the link went: our own address in full, others masked", () => {
+  assert.equal(sentTo("Hong.Lam@foundersdoc.com"), "hong.lam@foundersdoc.com");
+  assert.equal(sentTo("justin@clouted.com"), "j***@clouted.com");
+  assert.equal(sentTo("someone+lin@gmail.com"), "s***@gmail.com");
 });
 
 test("Slack updates: none without a channel, and they can be turned on later and off again", async () => {
@@ -116,7 +122,7 @@ test("Slack updates: none without a channel, and they can be turned on later and
     await setWatchChannel(s, id, CH);
     await viewForToken(s, link("pat@example.com")!, who);
     assert.equal(posted.length, 1, "on: Pat opening it again is posted");
-    assert.match(posted[0]!.text, /Pat Ng\* \(Approver\) opened .* again/);
+    assert.match(posted[0]!.text, /Pat Ng\* \(Approver, p\*\*\*@example\.com\) opened .* again/);
     await setWatchChannel(s, id, null);
     assert.equal(await watchChannel(s, id), null);
   } finally {
