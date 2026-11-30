@@ -23,10 +23,18 @@ function pdfjs(): Promise<PdfJs> {
 export type { PdfInfo, PdfText } from "@/lib/sign/boxes";
 export { readPdf } from "@/lib/sign/boxes";
 
+/**
+ * 0322 (Rachel: "the Consti … feels different"): a PDF whose Times New Roman / Arial is not embedded was drawn
+ * with whatever font the device has (on Android a different serif, so it looked re-typeset). pdf.js now uses its
+ * own metric-compatible standard fonts (served from /pdfjs/standard_fonts/, copied from pdfjs-dist), so such
+ * text looks the same on every phone and computer. Embedded fonts are drawn as they are, as before.
+ */
+const fonts = () => ({ standardFontDataUrl: `${window.location.origin}/pdfjs/standard_fonts/`, useSystemFonts: false });
+
 export async function openPdf(src: Blob | string): Promise<PDFDocumentProxy> {
   const m = await pdfjs();
-  if (typeof src === "string") return m.getDocument({ url: src, withCredentials: true }).promise;
-  return m.getDocument({ data: new Uint8Array(await src.arrayBuffer()) }).promise;
+  if (typeof src === "string") return m.getDocument({ url: src, withCredentials: true, ...fonts() }).promise;
+  return m.getDocument({ data: new Uint8Array(await src.arrayBuffer()), ...fonts() }).promise;
 }
 
 export default function PdfPages({

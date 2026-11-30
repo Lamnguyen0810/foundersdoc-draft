@@ -9,7 +9,9 @@
     "test:esop": "npx --yes tsx --conditions=react-server --test src/lib/esop/one-look.test.ts src/lib/esop/client-view.test.ts src/lib/esop/access.test.ts",
     "test:onpoint": "npx --yes tsx --test src/lib/onpoint/onpoint.test.ts src/lib/onpoint/seal.test.ts src/lib/onpoint/payments.test.ts src/lib/onpoint/flows.test.ts",
     "test": "npm run test:seo && npm run test:sign && npm run test:master && npm run test:esop && npm run test:onpoint",
+    "predev": "node scripts/copy-pdfjs-fonts.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-pdfjs-fonts.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
