@@ -2,6 +2,14 @@
 
 > Founders Doc is a legal practice for founders and start-ups, founded in Singapore in 2021, advising early-stage companies around the world. FD AI is its online drafting tool: answer a few questions and FD AI drafts a legal document from Founders Doc's own lawyer-written masters, ready as a Word document in minutes. A practising lawyer is one click away. Anyone can start free.
 
+## What FD AI and FD Sign are
+
+- FD AI is the online legal drafting tool of Founders Doc, a Singapore law practice for start-ups. It drafts from Founders Doc's own lawyer-written masters, as a Word document in minutes.
+- Documents: Non-Disclosure Agreement (NDA), Term Sheet, Employment Agreement, Contractor Agreement, Shareholders' Agreement, Share Purchase Agreement, Share Subscription Agreement, Investment Agreement, Services Agreement, Loan Agreement, Convertible Loan Agreement, IP Assignment Agreement, Joint Venture Agreement, Co-Founder Agreement.
+- Laws: Singapore by default; many documents can also be drafted under another country's law (for example the UK, Hong Kong or a US state such as Delaware or New York).
+- FD Sign is Founders Doc's e-signature tool: send a PDF or Word document for signing; signers need no account (a private link and a one-time code by email; WhatsApp or SMS on some plans); signing in order or at the same time, approvers, an audit trail and a document ID on every page. E-signatures are recognised in Singapore under the Electronic Transactions Act 2010. Plans from S$7.15 a month, about half the price of DocuSign.
+- Start free: https://foundersdoc.com/draft · Send for signature: https://foundersdoc.com/e-signature
+
 ## FD AI — draft a document
 
 - [Draft a Non-Disclosure Agreement (NDA)](https://foundersdoc.com/draft?type=nondisclosureagreement): mutual or one-way NDA for founders

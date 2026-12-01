@@ -118,6 +118,17 @@ function pageMeta(slug: string | undefined, docTypes: { slug: string; label: str
   };
 }
 
+/** 0325: the H1 of /draft ("Draft legal documents online") or of one document ("Draft an NDA online"). */
+function pageH1(slug: string | undefined, docTypes: { slug: string; label: string }[]): string {
+  if (slug === "nda") return "Draft an NDA online";
+  const d = slug ? docTypes.find((x) => x.slug === slug) : undefined;
+  if (!d) return "Draft legal documents online";
+  const label = d.label.replace(/\s*\(.*\)\s*$/, "");
+  return `Draft ${/^[aeiou]/i.test(label) ? "an" : "a"} ${label} online`;
+}
+/* visually hidden, still read by search engines and screen readers */
+const SR_ONLY = { position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 } as const;
+
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ type?: string }> }): Promise<Metadata> {
   const slug = slugFromParam((await searchParams).type);
   const { docTypes } = slug && slug !== "nda" ? await loadDocTypes() : { docTypes: [] };
@@ -178,11 +189,18 @@ export default async function DraftPage({
      documents it drafts, so a search engine or an AI assistant can describe
      it in its own words. Same description and link as the page's meta tags. */
   const meta = pageMeta(requested, loaded);
+  /* 0325 (SEO check): the page's main heading. The screens open with "Welcome to FD AI" (an H2 in the
+     intro) and had no H1, so search engines had no heading that says what the page is. One H1 per page,
+     matching its title, read by search engines and screen readers; the design is unchanged. */
+  const h1 = pageH1(requested, loaded);
   const ld = (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: ldJson(fdAiLd({ url: meta.url, description: meta.description, documents: loaded.map((d) => d.label) })) }}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: ldJson(fdAiLd({ url: meta.url, description: meta.description, documents: loaded.map((d) => d.label) })) }}
+      />
+      <h1 style={SR_ONLY}>{h1}</h1>
+    </>
   );
 
   /* An assembled document — the term sheet, the employment agreement — has
