@@ -34,6 +34,8 @@ export interface EsopPrepHolder {
   options: number;
   certificateNo: number | null;
   hasLetter: boolean;
+  /** 0329: an earlier Option Certificate is on file (its nationality can be read) */
+  hasCertificate?: boolean;
 }
 
 export interface EsopPrep {
@@ -83,6 +85,8 @@ export interface EsopSource {
   prepare(ref: string): Promise<EsopPrep | null>;
   /** the holder's Letter of Grant: the original (default) or the top-up's Supplemental Letter */
   letter(holderId: string, which?: "original" | "top-up"): Promise<Uint8Array | null>;
+  /** 0329: the holder's earlier Option Certificates on the dashboard, latest first (at most `max`) */
+  certificates(holderId: string, max?: number): Promise<Array<{ fileName: string; tranche: number | null; bytes: Uint8Array }>>;
   /** for the Letter of Grant check: who the holder is, and who they are not */
   holderNames(holderId: string): Promise<{ name: string; legalName: string; director: string; contact: string }>;
   saveHolder(holderId: string, v: { legal_name?: string; id_no?: string; nationality?: string; grant_date?: string | null }, by: string): Promise<void>;
@@ -136,6 +140,7 @@ function supabaseSource(): EsopSource {
       const certs = (must(await db.from("esop_certificates").select("holder_id, number").eq("company_id", c.id).eq("ref", ref)) ?? []) as Array<{ holder_id: string; number: number }>;
       const ids = rows.map((r) => r.id);
       const letters = ids.length ? ((must(await db.from("esop_documents").select("holder_id").eq("kind", "letter_of_grant").in("holder_id", ids)) ?? []) as Array<{ holder_id: string }>) : [];
+      const certDocs = ids.length ? ((must(await db.from("esop_documents").select("holder_id").eq("kind", "certificate").not("path", "is", null).in("holder_id", ids)) ?? []) as Array<{ holder_id: string }>) : [];
       const sim = c.email_override?.trim() || null;
       return {
         ref,
@@ -169,6 +174,7 @@ function supabaseSource(): EsopSource {
             options: r.options_per_tranche,
             certificateNo: certs.find((x) => x.holder_id === r.id)?.number ?? null,
             hasLetter: letters.some((l) => l.holder_id === r.id),
+            hasCertificate: certDocs.some((d) => d.holder_id === r.id),
           })),
         leavers: rows.filter((r) => r.status !== "Active").map((r) => r.name),
       };
@@ -187,6 +193,18 @@ function supabaseSource(): EsopSource {
       const f = await db.storage.from("esop-docs").download(d.path);
       if (f.error || !f.data) throw new Error(f.error?.message ?? "letter not found");
       return new Uint8Array(await f.data.arrayBuffer());
+    },
+    async certificates(holderId, max = 4) {
+      type D = { path: string | null; file_name: string; tranche: number | null; uploaded_at: string };
+      const docs = ((must(await db.from("esop_documents").select("path, file_name, tranche, uploaded_at").eq("holder_id", holderId).eq("kind", "certificate").not("path", "is", null)) ?? []) as D[])
+        .sort((a, b) => (b.tranche ?? 0) - (a.tranche ?? 0) || b.uploaded_at.localeCompare(a.uploaded_at))
+        .slice(0, max);
+      const out: Array<{ fileName: string; tranche: number | null; bytes: Uint8Array }> = [];
+      for (const d of docs) {
+        const f = await db.storage.from("esop-docs").download(d.path!);
+        if (!f.error && f.data) out.push({ fileName: d.file_name, tranche: d.tranche, bytes: new Uint8Array(await f.data.arrayBuffer()) });
+      }
+      return out;
     },
     async holderNames(holderId) {
       const h = must(await db.from("esop_holders").select("name, legal_name, company_id").eq("id", holderId).maybeSingle()) as { name: string; legal_name: string | null; company_id: string } | null;
@@ -233,6 +251,9 @@ function memorySource(): EsopSource {
     },
     async letter() {
       return null;
+    },
+    async certificates() {
+      return [];
     },
     async holderNames() {
       return { name: "", legalName: "", director: "Specimen Director", contact: "" };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { addsToName, sameName } from "@/lib/sign/prior-certificate";
 
 /* FD Sign step 1, "From the ESOP dashboard": pick an approved vesting, check
    each holder's certificate details (filled from the dashboard, or read from
@@ -27,6 +28,8 @@ interface Holder {
   options: number;
   certificateNo: number | null;
   hasLetter: boolean;
+  /** 0329: an earlier Option Certificate is on file */
+  hasCertificate?: boolean;
 }
 interface Prep {
   ref: string;
@@ -147,16 +150,69 @@ export default function EsopPrepare({
       }
       patch.read = read;
       const warn = j.warnings?.length ? ` ⚠ ${j.warnings.join(" ")}` : "";
-      patch.note = (read.length ? `Read from the Letter of Grant: ${j.found?.join(", ")}. Nationality is not in the letter: type it, or leave it empty to show "[to be confirmed]".` : "Nothing could be read from this letter: please type the details.") + warn;
+      patch.note = (read.length ? `Read from the Letter of Grant: ${j.found?.join(", ")}.${h.hasCertificate ? "" : ' Nationality is not in the letter: type it, or leave it empty to show "[to be confirmed]".'}` : "Nothing could be read from this letter: please type the details.") + warn;
       set(h.id, patch);
+      /* 0329: the nationality (not in the letter) from the holder's earlier certificate */
+      if (h.hasCertificate) await readPrevious(h, { legalName: patch.legalName, idNo: patch.idNo, read, note: patch.note });
     } catch (e) {
       set(h.id, { note: e instanceof Error ? e.message : "Could not read it." });
+    }
+  }
+
+  /** 0329 (Rachel, 2 Dec 2026): an existing holder's last Option Certificate has their nationality, and
+      the full legal name and ID number as they were certified before: fill the nationality, add a
+      middle name the dashboard is missing, and flag anything that differs. */
+  async function readPrevious(h: Holder, after?: { legalName?: string; idNo?: string; read?: string[]; note?: string }) {
+    const cur = { ...edit[h.id], ...Object.fromEntries(Object.entries(after ?? {}).filter(([, v]) => v !== undefined)) } as Edit;
+    const before = after?.note ? `${after.note} ` : "";
+    set(h.id, { note: `${before}Reading the last Option Certificate…` });
+    try {
+      const res = await fetch("/api/sign/esop/previous", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ holderId: h.id }) });
+      const j = (await res.json()) as { error?: string; number?: number | null; tranche?: number | null; legalName?: string | null; nationality?: string | null; idNo?: string | null; warnings?: string[] };
+      if (!res.ok) throw new Error(j.error || "Could not read it.");
+      const read = [...(after?.read ?? cur.read ?? [])];
+      const patch: Partial<Edit> = {};
+      const said: string[] = [];
+      const from = `Certificate No. ${j.number ?? "?"}${j.tranche ? ` (Tranche ${j.tranche})` : ""}`;
+      if (j.nationality && !String(cur.nationality ?? "").trim()) {
+        patch.nationality = j.nationality;
+        read.push("nationality");
+        said.push(`nationality "${j.nationality}"`);
+      }
+      const name = String(cur.legalName ?? "").trim();
+      if (j.legalName && name && !sameName(name, j.legalName)) {
+        if (addsToName(name, j.legalName)) {
+          patch.legalName = j.legalName;
+          if (!read.includes("legalName")) read.push("legalName");
+          said.push(`full name "${j.legalName}"`);
+        } else said.push(`⚠ the name there reads "${j.legalName}": check which is right`);
+      } else if (j.legalName && !name) {
+        patch.legalName = j.legalName;
+        read.push("legalName");
+        said.push(`name "${j.legalName}"`);
+      }
+      const id = String(cur.idNo ?? "").trim();
+      if (j.idNo && !id) {
+        patch.idNo = j.idNo;
+        read.push("idNo");
+        said.push("ID number");
+      } else if (j.idNo && id && id.replace(/\W/g, "").toUpperCase() !== j.idNo.replace(/\W/g, "").toUpperCase()) said.push("⚠ the ID number there is different: check it");
+      const warn = j.warnings?.length ? ` ⚠ ${j.warnings.join(" ")}` : "";
+      patch.read = read;
+      patch.note = `${before}From ${from}: ${said.length ? said.join(", ") : "nothing new"}.${warn}`;
+      set(h.id, patch);
+    } catch (e) {
+      set(h.id, { note: `${before}${e instanceof Error ? e.message : "Could not read the last certificate."}` });
     }
   }
   async function readAll() {
     if (!prep) return;
     setBusy("letters");
-    for (const h of prep.holders) if (h.hasLetter && edit[h.id]?.on) await readLetter(h);
+    for (const h of prep.holders) {
+      if (!edit[h.id]?.on) continue;
+      if (h.hasLetter) await readLetter(h);
+      else if (h.hasCertificate) await readPrevious(h);
+    }
     setBusy("");
   }
 
@@ -213,8 +269,8 @@ export default function EsopPrepare({
               <b>{prep.holders.length}</b> active holder{prep.holders.length === 1 ? "" : "s"} · {prep.company.name}
               {prep.leavers.length ? ` · ${prep.leavers.length} leaver${prep.leavers.length === 1 ? "" : "s"} (no certificate)` : ""}
             </span>
-            <button className="dbtn" disabled={!!busy || !prep.holders.some((h) => h.hasLetter)} onClick={() => void readAll()}>
-              {busy === "letters" ? "Reading letters…" : "Read all Letters of Grant"}
+            <button className="dbtn" disabled={!!busy || !prep.holders.some((h) => h.hasLetter || h.hasCertificate)} onClick={() => void readAll()}>
+              {busy === "letters" ? "Reading…" : prep.holders.some((h) => h.hasCertificate) ? "Read all Letters of Grant + last certificates" : "Read all Letters of Grant"}
             </button>
           </div>
           {prep.holders.map((h) => {
@@ -230,8 +286,13 @@ export default function EsopPrepare({
                   <span className="fs-hint">
                     Certificate No. <b>{h.certificateNo ?? "—"}</b> · {prep.simulation ? `email goes to ${prep.simulation}` : h.email || "no email on the dashboard"}
                   </span>
-                  <button className="dbtn" disabled={!h.hasLetter || !!busy} onClick={() => void readLetter(h)} title={h.hasLetter ? "Fill the details from the uploaded Letter of Grant" : "No Letter of Grant uploaded for this holder"}>
-                    {h.hasLetter ? "Read Letter of Grant" : "No letter uploaded"}
+                  <button
+                    className="dbtn"
+                    disabled={!(h.hasLetter || h.hasCertificate) || !!busy}
+                    onClick={() => void (h.hasLetter ? readLetter(h) : readPrevious(h))}
+                    title={h.hasLetter ? `Fill the details from the uploaded Letter of Grant${h.hasCertificate ? ", and the nationality from the last Option Certificate" : ""}` : h.hasCertificate ? "Fill the details from the last Option Certificate" : "No Letter of Grant uploaded for this holder"}
+                  >
+                    {h.hasLetter ? (h.hasCertificate ? "Read letter + last certificate" : "Read Letter of Grant") : h.hasCertificate ? "Read last certificate" : "No letter uploaded"}
                   </button>
                 </div>
                 {e.on && (
@@ -250,7 +311,7 @@ export default function EsopPrepare({
           })}
           <div className="fs-esop-nat">
             <span>
-              <b>Nationality</b> isn&rsquo;t in the Letter of Grant.
+              <b>Nationality</b> isn&rsquo;t in the Letter of Grant{prep.holders.some((h) => h.hasCertificate) ? <>: it is read from the holder&rsquo;s last Option Certificate when there is one</> : null}.
             </span>
             <div className="fs-seg">
               <button className={nat === "include" ? "on" : ""} onClick={() => setNat("include")}>
