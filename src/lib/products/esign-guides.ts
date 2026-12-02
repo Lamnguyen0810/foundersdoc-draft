@@ -18,8 +18,8 @@ import { ETA_URL, FD_SIGN_RECORD, LAW_PATH } from "./esign-law";
  */
 
 export const GUIDES_CHECKED = "18 November 2026";
-/** For the sitemap. */
-export const GUIDES_UPDATED = "2026-11-18";
+/** For the sitemap (0328: two guides added 2 Dec). */
+export const GUIDES_UPDATED = "2026-12-02";
 
 const sgd = (c: number | null) => `S$${((c ?? 0) / 100).toFixed(2).replace(/\.00$/, "")}`;
 const FROM = `${sgd(SIGN_PLANS.sign_personal.amountCents)} a month`;
@@ -283,6 +283,120 @@ export const GUIDES: Guide[] = [
     ],
     band: { title: "Send your next contract with FD Sign", text: "For the contracts that need no witness: a private link, an email code and an audit trail attached to the signed PDF." },
   },
+  /* 0328 (2 Dec 2026): two more guides. Companies Act 1967 s 184A, 184C, 184DA, 184F; Companies (Model
+     Constitutions) Regulations 2015, First Schedule para 93; Electronic Transactions Act 2010 s 8, read on
+     Singapore Statutes Online on 2 December 2026. For a Founders Doc lawyer to check before they go live. */
+  {
+    slug: "sign-company-resolutions-online",
+    short: "Sign resolutions online",
+    kicker: "FD Sign · Companies",
+    title: "How to Sign Company Resolutions Online in Singapore | FD Sign",
+    description: "How Singapore companies pass directors' and members' written resolutions, what the Companies Act asks for, and how to collect the signatures online.",
+    h1: "How to sign company resolutions online in Singapore",
+    lead: "Most private companies in Singapore make decisions by written resolution instead of holding a meeting. Directors' resolutions follow the company's constitution. Members' (shareholders') resolutions follow sections 184A to 184F of the Companies Act 1967. Both can usually be signed online, as long as a few rules are followed.",
+    sections: [
+      {
+        id: "directors",
+        h2: "Directors' resolutions in writing",
+        paras: [
+          "A directors' resolution in writing is governed by the company's constitution. Under the model constitution for private companies limited by shares, a resolution in writing signed by all the directors entitled to notice of a directors' meeting is as valid as one passed at a meeting. It may be made up of several copies in the same form, each signed by one or more directors.",
+          "So every director signs, not a majority, unless your constitution says otherwise. Check your own constitution first: many have been changed from the model, and some set their own rules for written or electronic resolutions.",
+        ],
+      },
+      {
+        id: "members",
+        h2: "Members' (shareholders') written resolutions",
+        points: [
+          { label: "Who can use them", text: "Private companies and unlisted public companies (section 184A(1))." },
+          { label: "Ordinary resolution", text: "Passed when members holding a majority of the total voting rights have agreed (section 184A(4))." },
+          { label: "Special resolution", text: "Must say it is a special resolution, and is passed when members holding at least 75% of the total voting rights have agreed (section 184A(3))." },
+          { label: "How a member agrees", text: "By a document that includes the text of the resolution and shows the member's agreement by signature, or another method the constitution allows. It can be sent in a form agreed between the company and the member, such as an electronic one (section 184A(5) and (6A))." },
+          { label: "Sending it out", text: "The directors send the text of the resolution to every member who can vote on it, at the same time where practicable (section 184C)." },
+          { label: "Time limit", text: "Unless the constitution says otherwise, the resolution lapses if it is not passed within 28 days from the day it was sent out (section 184DA)." },
+          { label: "Not for every resolution", text: "A resolution that needs special notice, and a resolution to stop holding annual general meetings, cannot be passed this way (section 184A(2))." },
+          { label: "Keep a record", text: "The company records the resolution and each member's agreement in its minute book, like the minutes of a general meeting (section 184F)." },
+        ],
+        gold: true,
+      },
+      {
+        id: "online",
+        h2: "Signing a resolution online, step by step",
+        steps: [
+          { title: "Check the constitution", text: "Confirm who must sign (every director, or members holding enough votes) and whether the constitution sets rules for signing electronically." },
+          { title: "Upload the final resolution", text: "Upload the PDF or Word file to FD Sign. The signing-ready check flags blanks and placeholders before anyone signs." },
+          { title: "Add everyone who signs", text: "Add each director or member. Let them sign at the same time so nobody waits for anyone else, or set an order. Add an approver, such as the company secretary, if someone should check it first." },
+          { title: "Collect and file", text: "When the last person signs, everyone gets the signed PDF with its audit trail. Keep it in the company's minute book." },
+        ],
+      },
+      {
+        id: "fdsign",
+        h2: "What FD Sign records for each signature",
+        points: FD_SIGN_RECORD,
+        note: "Based on the Companies Act 1967 and the Companies (Model Constitutions) Regulations 2015, as read on Singapore Statutes Online, 2 December 2026.",
+      },
+    ],
+    faqs: [
+      { q: "Can directors sign a resolution electronically in Singapore?", a: "Generally yes, unless the constitution says otherwise. The Electronic Transactions Act 2010 lets an electronic signature meet a legal need for a signature if the method identifies the signer, shows their intention and is reliable enough for the purpose (section 8). Check your constitution first." },
+      { q: "Do all directors need to sign a written resolution?", a: "Under the model constitution, yes: every director entitled to notice of a directors' meeting. Your constitution may say something different." },
+      { q: "Can each director sign a separate copy?", a: "Under the model constitution, yes. The resolution may be several copies in the same form, each signed by one or more directors. With FD Sign, everyone signs the same document instead." },
+      { q: "How long do shareholders have to sign a written resolution?", a: "28 days from the day it is sent out, unless the constitution sets a different period (Companies Act 1967, section 184DA). Agreement given after that does not count." },
+      { q: "Do resolutions need a witness?", a: "Not usually. Neither the Companies Act's rules on written resolutions nor the model constitution's rule on directors' resolutions asks for a witness." },
+    ],
+    band: { title: "Send your next resolution with FD Sign", text: "Every director or member signs from their own email, at the same time, with an audit trail on the signed PDF." },
+  },
+  {
+    slug: "is-a-scanned-signature-valid",
+    short: "Scanned and pasted signatures",
+    kicker: "FD Sign · Singapore law",
+    title: "Is a Scanned or Pasted Signature Valid in Singapore? | FD Sign",
+    description: "A scanned or pasted image of a signature is an electronic signature. When it is valid in Singapore, why it is weak evidence, and what to use instead.",
+    h1: "Is a scanned or pasted signature valid in Singapore?",
+    lead: "Usually, yes. A scan of a signed page, or a picture of your signature pasted into a PDF, is a form of electronic signature, and under Singapore's Electronic Transactions Act 2010 it can meet a legal need for a signature. The weak point is proof: anyone with the picture can paste it again, so if the signature is ever questioned, you need other evidence of who signed.",
+    sections: [
+      {
+        id: "kinds",
+        h2: "Three ways people sign from a distance",
+        points: [
+          { label: "Print, sign and scan", text: "The page is signed in ink, then scanned or photographed and emailed. What the other side receives is an electronic copy." },
+          { label: "Pasted picture", text: "A picture of a signature is inserted into a PDF or Word file. Anyone who has the picture can paste it again." },
+          { label: "An e-signature tool", text: "The signer opens a private link, confirms who they are and signs, and the tool records each step." },
+        ],
+      },
+      {
+        id: "law",
+        h2: "What Singapore law says",
+        paras: [
+          "Under section 8 of the Electronic Transactions Act 2010, where a rule of law requires a signature, an electronic record meets it if a method is used to identify the person and show their intention, and the method is either as reliable as appropriate for the purpose, or proven in fact to have done those things, alone or with other evidence.",
+          "The Act does not name any method. A scanned or pasted signature is judged by the same test as any other: did it identify the signer and show they meant to sign, and was it reliable enough in the circumstances, or can that be proven with other evidence?",
+          "The Act's e-signature rules do not cover a short list of documents, such as wills, powers of attorney, deeds between parties and documents that sell or transfer land (section 4 and the First Schedule). Those are usually signed in ink.",
+        ],
+      },
+      {
+        id: "weak",
+        h2: "Why a pasted picture is weak evidence",
+        list: [
+          "It shows nothing about who placed it: anyone with the picture can paste it.",
+          "There is no record of when it was signed, or on which device.",
+          "Nothing shows which version was signed, so pages can be swapped later.",
+          "If it is questioned, you rely on emails and memories to show who sent it.",
+        ],
+      },
+      {
+        id: "better",
+        h2: "A stronger way to sign electronically",
+        intro: "An e-signature tool keeps the evidence that a picture cannot. For every signature, FD Sign records:",
+        points: FD_SIGN_RECORD,
+        note: "Based on the Electronic Transactions Act 2010, as read on Singapore Statutes Online, 2 December 2026.",
+      },
+    ],
+    faqs: [
+      { q: "Is a scanned signature legally binding in Singapore?", a: "For most contracts, it can be. The Electronic Transactions Act 2010 accepts an electronic signature if the method identifies the signer and shows their intention, and is reliable enough for the purpose or proven to have done so (section 8). Excluded documents, such as wills and land transfers, are still signed in ink." },
+      { q: "Can I paste my signature into a PDF?", a: "You can, and many people do for everyday documents. For anything that matters, use a method that records who signed and when, so the signature can be proved if it is questioned." },
+      { q: "Is a photo of a signed page valid?", a: "A photo or scan of a page signed in ink is a copy of an ink signature. It is often accepted, but check whether the contract or the other side asks for the original." },
+      { q: "What makes an electronic signature stronger evidence?", a: "A record that ties it to one person: a link sent to their own email, a code they confirmed, the time and browser, and a fingerprint of the exact file they signed." },
+    ],
+    band: { title: "Sign with evidence, not a picture", text: "A private link, an email code and an audit trail attached to every signed PDF." },
+  },
 ];
 
 /** 0246: the guides as a block of their own near the top of the FD Sign page (/e-signature#guides), which the
@@ -292,6 +406,8 @@ export const GUIDE_CARDS: { href: string; title: string; text: string }[] = [
   { href: "/e-signature/electronic-signature-vs-digital-signature", title: "Electronic vs digital signature", text: "What each one is, and which you need." },
   { href: "/e-signature/do-e-signatures-need-a-witness", title: "Do e-signatures need a witness?", text: "Which documents do, and why those are signed in ink." },
   { href: LAW_PATH, title: "Is e-signature legal in Singapore?", text: "The Electronic Transactions Act in plain English." },
+  { href: "/e-signature/sign-company-resolutions-online", title: "Sign company resolutions online", text: "Directors' and members' written resolutions, step by step." },
+  { href: "/e-signature/is-a-scanned-signature-valid", title: "Is a scanned signature valid?", text: "Scanned and pasted signatures, and what to use instead." },
   { href: COMPARE_PATH, title: "Best DocuSign alternatives", text: "DocuSign, Dropbox Sign, PandaDoc and FD Sign compared." },
 ];
 

@@ -43,6 +43,8 @@
 - [How to sign a PDF online](https://foundersdoc.com/e-signature/how-to-sign-a-pdf-online): the four steps to send a PDF or Word file for signature and how the other person signs, with the real screens
 - [Electronic signature vs digital signature](https://foundersdoc.com/e-signature/electronic-signature-vs-digital-signature): what each one is, what Singapore's Electronic Transactions Act says about them, and which one a contract needs
 - [Do e-signatures need a witness in Singapore?](https://foundersdoc.com/e-signature/do-e-signatures-need-a-witness): most contracts need no witness; the documents that do (wills, deeds) and why those are signed in ink
+- [How to sign company resolutions online in Singapore](https://foundersdoc.com/e-signature/sign-company-resolutions-online): directors' and members' written resolutions under the Companies Act 1967 (who signs, 75% for special resolutions, the 28-day limit) and how to collect the signatures online
+- [Is a scanned or pasted signature valid in Singapore?](https://foundersdoc.com/e-signature/is-a-scanned-signature-valid): what the Electronic Transactions Act 2010 says about scanned and pasted signatures, why they are weak evidence, and what to use instead
 - [ESOP dashboard](https://foundersdoc.com/esop-software): track option holders, vesting dates and certificates, with approvals, vesting alerts and e-signing; any company can create one
 
 ## Talk to a lawyer
