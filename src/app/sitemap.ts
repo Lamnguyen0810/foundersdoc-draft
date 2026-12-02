@@ -7,7 +7,6 @@ import { PUBLIC_PAGES, SITE } from "@/lib/seo";
 import { COMPARE_PATH } from "@/lib/products/compare";
 import { LAW_PATH } from "@/lib/products/esign-law";
 import { GUIDES, GUIDES_UPDATED, guidePath } from "@/lib/products/esign-guides";
-import { MANAGED_PATH } from "@/lib/products/managed-signing";
 import { TEMPLATES_UPDATED, templatePaths } from "@/lib/templates/data";
 
 /**
@@ -41,8 +40,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page(LAW_PATH, 0.7),
     /* 0242: the FD Sign guides (how to sign a PDF online, electronic vs digital signature, witnesses) */
     ...GUIDES.map((g) => page(guidePath(g), 0.7, GUIDES_UPDATED)),
-    /* 0327: managed signing, the done-for-you service */
-    page(MANAGED_PATH, 0.7, "2026-12-02"),
     ...docs.map((d) => page(draftHref(d.slug), d.slug === "nda" ? 0.9 : 0.8)),
     ...templatePaths().map((p) => page(p, p.split("/").length > 3 ? 0.8 : 0.7, TEMPLATES_UPDATED)),
     ...STATIC_ARTICLES.map((a) => page(`/resources/${a.slug}`, 0.7)),
