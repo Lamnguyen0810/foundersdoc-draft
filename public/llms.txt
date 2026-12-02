@@ -37,6 +37,7 @@
 ## Other Founders Doc tools
 
 - [FD Sign](https://foundersdoc.com/e-signature): send PDF or Word documents for e-signature; signers need no account (private link + email code), with an audit trail
+- [Managed signing](https://foundersdoc.com/e-signature/managed-signing): Founders Doc runs the signing for you on FD Sign (sets up, sends, follows up with every signer, files the signed copy); a fixed price per document by the number of signatories, from S$150
 - [DocuSign alternatives compared](https://foundersdoc.com/e-signature/docusign-alternatives): DocuSign, Dropbox Sign (HelloSign), PandaDoc and FD Sign side by side: prices, sending limits and who each suits
 - [Is e-signature legal in Singapore?](https://foundersdoc.com/e-signature/is-e-signature-legal-in-singapore): what the Electronic Transactions Act 2010 says, the documents that still need wet ink (wills, trusts, powers of attorney, land), and a checklist before you e-sign
 - [How to sign a PDF online](https://foundersdoc.com/e-signature/how-to-sign-a-pdf-online): the four steps to send a PDF or Word file for signature and how the other person signs, with the real screens

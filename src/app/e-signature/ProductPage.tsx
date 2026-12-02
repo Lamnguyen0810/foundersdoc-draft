@@ -5,6 +5,7 @@ import type { Product } from "@/lib/products/data";
 import { COMPARE_PATH, TOOLS } from "@/lib/products/compare";
 import { LAW_PATH } from "@/lib/products/esign-law";
 import { GUIDES, GUIDE_CARDS, guidePath } from "@/lib/products/esign-guides";
+import { MANAGED_PATH, MANAGED_PRICES } from "@/lib/products/managed-signing";
 import { Breadcrumbs, Disclaimer, Faqs, MoreTemplates, TemplateLd } from "../templates/parts";
 import TemplateCta from "../templates/TemplateCta";
 import "../templates/templates.css";
@@ -119,6 +120,41 @@ export default function ProductPage({ p }: { p: Product }) {
             ))}
           </dl>
         </section>
+
+        {/* 0327: the done-for-you service, priced by the number of signatories */}
+        {p.slug === "e-signature" && (
+          <section className="tpl-section" id="managed" aria-labelledby="pp-managed">
+            <h2 id="pp-managed">Rather we ran it for you?</h2>
+            <p style={{ marginBottom: 14 }}>
+              With managed signing, the Founders Doc team sets up the document, sends it, follows up with every signer and sends you the signed copy. One fixed price per document, by the number of signatories.
+            </p>
+            <dl className="tpl-points tpl-points-law">
+              <div>
+                <dt>1 to 3 signatories</dt>
+                <dd>S${MANAGED_PRICES.upTo3}</dd>
+              </div>
+              <div>
+                <dt>4 to 6 signatories</dt>
+                <dd>S${MANAGED_PRICES.upTo6}</dd>
+              </div>
+              <div>
+                <dt>7 to 10 signatories</dt>
+                <dd>S${MANAGED_PRICES.upTo10}</dd>
+              </div>
+              <div>
+                <dt>More than 10 signatories</dt>
+                <dd>
+                  S${MANAGED_PRICES.upTo10}, plus S${MANAGED_PRICES.extra} for each signatory after the 10th
+                </dd>
+              </div>
+            </dl>
+            <p style={{ marginTop: 14 }}>
+              <Link className="tpl-link" href={MANAGED_PATH}>
+                How managed signing works ›
+              </Link>
+            </p>
+          </section>
+        )}
 
         <Faqs items={p.faqs} />
 

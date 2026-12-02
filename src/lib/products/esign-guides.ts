@@ -62,6 +62,10 @@ export interface Guide {
   sections: GuideSection[];
   faqs: Faq[];
   band: { title: string; text: string };
+  /** 0327: the page's own button (default: send a document on FD Sign). */
+  cta?: { href: string; label: string };
+  /** 0327: what is sold on the page, for the Service structured data (S$). */
+  offers?: { name: string; price: number }[];
 }
 
 const IMG = (name: string, alt: string, width: number, height: number): GuideImage => ({ src: `/e-signature/guide/${name}.webp`, alt, width, height });
