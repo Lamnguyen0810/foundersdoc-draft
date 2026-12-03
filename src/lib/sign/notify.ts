@@ -127,7 +127,8 @@ export async function notify(mail: SignMail): Promise<boolean> {
     });
   }
   const from = mail.sender?.name;
-  const first = mail.name.split(/\s+/)[0];
+  /* 0334: "Founders Doc, please review and approve", never "Founders, …" */
+  const first = /^founders doc$/i.test(mail.name.trim()) ? mail.name.trim() : mail.name.split(/\s+/)[0];
   /* 0313: an approver is asked to approve, someone who only fills in to complete; everyone else to sign */
   const asks = mail.asks ?? "sign";
   const verb = asks === "approve" ? "approve" : asks === "complete" ? "complete" : asks === "approve-sign" ? "approve and sign" : "sign";

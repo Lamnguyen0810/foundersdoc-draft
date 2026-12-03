@@ -223,6 +223,8 @@ export default function SignClient({
   const [applied, setApplied] = useState<Set<string>>(() => new Set());
   const pending = useRef<string | null>(null);
   const [jump, setJump] = useState<string | null>(null);
+  /* 0334: say so when the next place is on another document (a batch), so nobody wonders where they are */
+  const [moved, setMoved] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
@@ -310,7 +312,7 @@ export default function SignClient({
     let tries = 0;
     const t = setInterval(() => {
       const el = document.querySelector(`[data-key="${jump}"]`);
-      if (el || ++tries > 25) {
+      if (el || ++tries > 60) {
         clearInterval(t);
         el?.scrollIntoView({ behavior: "smooth", block: "center" });
         setJump(null);
@@ -320,9 +322,17 @@ export default function SignClient({
   }, [jump, doc]);
   function goTo(k: string) {
     const di = Number(k.split(":")[0]);
-    if (di !== doc) setDoc(di);
+    if (di !== doc) {
+      setDoc(di);
+      setMoved(`Now showing document ${di + 1} of ${n}: ${view.documents[di]?.title ?? ""}`);
+    }
     setJump(k);
   }
+  useEffect(() => {
+    if (!moved) return;
+    const t = setTimeout(() => setMoved(""), 5000);
+    return () => clearTimeout(t);
+  }, [moved]);
   function gotoBox() {
     const next = todo[0] ?? signSpots[0];
     if (next) goTo(next.k);
@@ -360,7 +370,14 @@ export default function SignClient({
   function nextOrFinish() {
     if (fillOnly) return todo[0] ? goTo(todo[0].k) : void sign();
     if (!adopted) return openSheet(signLeft[0]?.k ?? null);
-    if (todo[0]) return goTo(todo[0].k);
+    /* 0334 (Lam acting as the Director, 3 Dec): with a signature adopted, the button SIGNS the next place
+       (and shows it), like tapping the box; before, it only scrolled there, so pressing it seemed to do nothing */
+    const next = todo[0];
+    if (next && (next.f.kind === "signature" || next.f.kind === "initials")) {
+      setApplied((a) => new Set(a).add(next.k));
+      return goTo(next.k);
+    }
+    if (next) return goTo(next.k);
     void sign();
   }
 
@@ -451,24 +468,88 @@ export default function SignClient({
               </p>
             </div>
           </div>
+          {/* 0334 (Lam, 3 Dec): two clear blocks instead of one row of look-alike pills:
+              which documents are in this request (and where I am with each), and who signs the one on screen, in order */}
           {n > 1 && (
-            <div className="fs-tabs" role="tablist">
-              {view.documents.map((x, i) => (
-                <button key={x.envelopeId} role="tab" aria-selected={i === doc} className={i === doc ? "on" : ""} onClick={() => setDoc(i)}>
-                  {i + 1}. {x.title}
-                </button>
-              ))}
+            <div className="fs-dpick">
+              <div className="fs-dpick-h">
+                <b>Documents in this request</b>
+                <span>
+                  {n} documents · showing {doc + 1} of {n}
+                </span>
+              </div>
+              <div className="fs-dlist" role="tablist">
+                {view.documents.map((x, i) => {
+                  const total = signSpots.filter((o) => o.di === i).length;
+                  const left = signLeft.filter((o) => o.di === i).length;
+                  const state =
+                    view.state === "signed"
+                      ? approveOnly
+                        ? "✓ Approved"
+                        : "✓ Done"
+                      : !ready
+                        ? ""
+                        : fillOnly
+                          ? i === doc
+                            ? "Reading now"
+                            : "Tap to read"
+                          : total === 0
+                            ? "Signed on the record page"
+                            : left === 0
+                              ? "✓ Signed by you"
+                              : `${left} place${left === 1 ? "" : "s"} to sign`;
+                  return (
+                    <button key={x.envelopeId} role="tab" aria-selected={i === doc} className={`fs-ditem ${i === doc ? "on" : ""} ${/✓/.test(state) ? "ok" : ""}`} onClick={() => setDoc(i)}>
+                      <i>{i + 1}</i>
+                      <span className="t">{x.title}</span>
+                      {state && <span className="s">{state}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
-          <div className="fs-people">
-            {d.signers.map((s, i) => (
-              <span key={i} className={`fs-chip ${s.status}`}>
-                {s.status === "signed" ? "✓" : s.status === "invited" ? "✍" : "⏳"} {s.name} · {s.role}
-                {s.me ? " (you)" : ""}
-                {s.signedAt ? ` · ${fmt(s.signedAt)}` : ""}
-              </span>
-            ))}
+          <div className="fs-order-box">
+            <b>{n > 1 ? `Who signs document ${doc + 1}, in order` : "Who signs, in order"}</b>
+            <ol className="fs-order-line">
+              {d.signers.map((s, i) => {
+                const firstWaiting = d.signers.findIndex((x) => x.status === "waiting");
+                const isApprover = /approver/i.test(s.role);
+                const what =
+                  s.status === "signed"
+                    ? `${isApprover ? "Approved" : "Signed"}${s.signedAt ? ` ${fmt(s.signedAt)}` : ""}`
+                    : s.me && ready
+                      ? approveOnly
+                        ? "You approve now"
+                        : fillOnly
+                          ? "You complete now"
+                          : "You sign now"
+                      : s.status === "invited"
+                        ? "Their turn now"
+                        : i === firstWaiting
+                          ? "Next"
+                          : "After that";
+                return (
+                  <li key={i} className={`${s.status} ${s.me ? "me" : ""}`}>
+                    <i>{s.status === "signed" ? "✓" : i + 1}</i>
+                    <span className="who">
+                      <b>
+                        {s.name}
+                        {s.me ? " (you)" : ""}
+                      </b>
+                      <small>{s.role}</small>
+                    </span>
+                    <span className="what">{what}</span>
+                  </li>
+                );
+              })}
+            </ol>
           </div>
+          {moved && (
+            <p className="fs-moved" role="status">
+              ↪ {moved}
+            </p>
+          )}
           {view.laterNote && !done && <p className="fs-later-note">⏳ {view.laterNote}</p>}
           {/* 0319: an approver who also signs */}
           {view.approvesFor && view.state === "ready" && (
@@ -669,7 +750,9 @@ export default function SignClient({
               <h2>{approveOnly ? "Review and approve" : "Fill in and finish"}</h2>
               <p className="fs-small fs-tight">
                 {approveOnly
-                  ? "No signature is needed from you. Please read the document, then approve it: the next person is asked to sign once you have."
+                  ? n > 1
+                    ? `No signature is needed from you. Please read the ${n} documents (tap each one above), then approve them: the next person is asked to sign once you have.`
+                    : "No signature is needed from you. Please read the document, then approve it: the next person is asked to sign once you have."
                   : "No signature is needed from you. Fill in your boxes, then press Finish."}
               </p>
               {/* 0332: Founders Doc's own approver sees each holder's documents on the ESOP dashboard, to check against */}
@@ -695,7 +778,7 @@ export default function SignClient({
               )}
               <label className="fs-consent">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                <span>{approveOnly ? "I have reviewed this document and approve it." : "I agree to complete this document electronically."}</span>
+                <span>{approveOnly ? (n > 1 ? `I have reviewed these ${n} documents and approve them.` : "I have reviewed this document and approve it.") : "I agree to complete this document electronically."}</span>
               </label>
               {err && <p className="fs-err">{err}</p>}
               <button className="fs-btn primary" disabled={busy} onClick={nextOrFinish}>
@@ -723,6 +806,7 @@ export default function SignClient({
               ) : (
                 <p className="fs-small fs-tight">Tap a yellow <b>Sign here</b> box on the document, or start here.</p>
               )}
+              {adopted && todo.length > 0 && <p className="fs-small fs-tight">Press the button below (or tap each yellow box) to put your signature on the next place.</p>}
               <div className="fs-progress" aria-live="polite">
                 <span>
                   {signSpots.length
@@ -738,7 +822,17 @@ export default function SignClient({
               </div>
               {err && <p className="fs-err">{err}</p>}
               <button className="fs-btn primary" disabled={busy} onClick={nextOrFinish}>
-                {busy ? "Signing…" : !adopted ? "Start signing" : todo.length ? `Next: ${todo[0].f.kind === "text" || todo[0].f.kind === "checkbox" ? "fill in" : "sign here"} ↓` : n > 1 ? `Finish: sign all ${n} documents` : "Finish"}
+                {busy
+                  ? "Signing…"
+                  : !adopted
+                    ? "Start signing"
+                    : todo.length
+                      ? todo[0].f.kind === "text" || todo[0].f.kind === "checkbox"
+                        ? "Next: fill in ↓"
+                        : `Sign place ${signSpots.length - signLeft.length + 1} of ${signSpots.length}${n > 1 ? ` (document ${todo[0].di + 1})` : ""}`
+                      : n > 1
+                        ? `Finish: sign all ${n} documents`
+                        : "Finish"}
               </button>
               <p className="fs-small">
                 Signing as <b>{view.signerName}</b> ({view.signerEmail}). We record the time, your IP address and browser in the audit trail.
@@ -792,9 +886,9 @@ export default function SignClient({
       )}
       {view.state === "ready" && ok && !fillOnly && (
         <div className="fs-mbar">
-          <span>{!adopted ? "Tap Start, or a yellow box" : todo.length ? `${todo.length} left` : "All done"}</span>
+          <span>{!adopted ? "Tap Start, or a yellow box" : todo.length ? `${todo.length} left` : "All signed: press Finish"}</span>
           <button className="fs-btn primary" disabled={busy} onClick={nextOrFinish}>
-            {busy ? "Signing…" : !adopted ? "Start signing" : todo.length ? "Next ↓" : "Finish"}
+            {busy ? "Signing…" : !adopted ? "Start signing" : todo.length ? (todo[0].f.kind === "text" || todo[0].f.kind === "checkbox" ? "Fill in ↓" : "Sign next") : "Finish"}
           </button>
         </div>
       )}

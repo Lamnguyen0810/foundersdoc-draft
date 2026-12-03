@@ -36,7 +36,7 @@ test("documents shown to the approver: Letter of Grant first, then certificates 
 
 test("Founders Doc approves (no code, no signature), then the Director gets one email for the batch, then the holders", async () => {
   const s = signStore() as SignStore;
-  const sent: Array<{ to: string; kind: string; link?: string; subject?: string }> = [];
+  const sent: Array<{ to: string; kind: string; link?: string; subject?: string; heading?: string }> = [];
   process.env.SIGN_HOOK_URL = "https://hooks.zapier.com/hooks/catch/0/test/";
   globalThis.fetch = (async (_u: RequestInfo | URL, init?: RequestInit) => {
     sent.push(JSON.parse(String(init?.body ?? "{}")));
@@ -63,6 +63,8 @@ test("Founders Doc approves (no code, no signature), then the Director gets one 
   /* only Founders Doc is emailed at first: one link for both certificates */
   assert.deepEqual([...new Set(sent.filter((x) => x.kind === "invite").map((x) => x.to))], ["administrator@foundersdoc.com"]);
   const t = link("administrator@foundersdoc.com")!;
+  /* 0334: the greeting uses the whole name for Founders Doc, never "Founders, …" */
+  assert.match(sent.find((x) => x.to === "administrator@foundersdoc.com" && x.kind === "invite")?.heading ?? "", /^Founders Doc, please review and approve/);
   assert.equal(await codeNeeded(s, t), false, "an approver who only approves needs no code");
   const v = await viewForToken(s, t, null);
   assert.equal(v?.approveOnly, true);

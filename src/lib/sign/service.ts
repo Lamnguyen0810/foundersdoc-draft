@@ -665,7 +665,7 @@ export async function tellControllers(store: SignStore, envelopeId: string, even
   if (!env) return 0;
   const signers = (await store.signers(envelopeId)).sort((a, b) => a.position - b.position);
   const ord = await orderOf(store, envelopeId, signers.length);
-  const nameAt = (p: number) => signers.find((x) => x.position === p)?.name.split(/\s+/)[0] ?? `person ${p}`;
+  const nameAt = (p: number) => ((n) => (n && /^founders doc$/i.test(n.trim()) ? n.trim() : n?.split(/\s+/)[0]))(signers.find((x) => x.position === p)?.name) ?? `person ${p}`;
   const rows = signers.map((s) => ({
     name: s.name,
     role: s.role,
