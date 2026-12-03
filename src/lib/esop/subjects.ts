@@ -10,12 +10,13 @@
  *   FD x HitPay ESOP: Please Sign 3 Option Certificates | Vesting 1 Dec 2026
  *   FD x HitPay ESOP: Signed Option Certificate | Vesting 1 Dec 2026
  *   FD x HitPay ESOP: Your Signing Code 123456 | Vesting 1 Dec 2026   (0258)
+ *   FD x HitPay ESOP: Please Approve 3 Option Certificates | Vesting 1 Dec 2026   (0332, Founders Doc's own check)
  *
  * No names in a subject (they are in the email), and the same words in a simulation and for real.
  * Pure, so it can be tested on its own.
  */
 
-export type EsopMail = "approval" | "payment" | "vested" | "sign" | "signed" | "code";
+export type EsopMail = "approval" | "payment" | "vested" | "sign" | "signed" | "code" | "review";
 
 const clean = (c?: string | null) => (c ?? "").replace(/\s*\(test\)\s*/i, "").trim();
 
@@ -35,7 +36,9 @@ export function esopSubject(kind: EsopMail, p: { company?: string | null; vest_d
             ? n === 1
               ? "Please Sign Your Option Certificate"
               : `Please Sign ${n} Option Certificates`
-            : kind === "code"
+            : kind === "review"
+              ? `Please Approve ${n} Option Certificate${n === 1 ? "" : "s"}`
+              : kind === "code"
               ? /* the code stays in the subject, so it can be read off a phone's notification */
                 `Your Signing Code${p.code?.trim() ? ` ${p.code.trim()}` : ""}`
               : "Signed Option Certificate";

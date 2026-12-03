@@ -17,7 +17,7 @@ import type { Envelope } from "./store";
  * requests keep their subjects. 0258: the code email of a certificate carries the line too
  * ("… Your Signing Code 123456 | Vesting …"); any other code email stays "Your FD Sign code: 123456".
  */
-export async function certificateSubject(envelopes: Array<Envelope | null>, kind: "sign" | "signed" | "code", reminder = false, code?: string): Promise<string | null> {
+export async function certificateSubject(envelopes: Array<Envelope | null>, kind: "sign" | "signed" | "code" | "review", reminder = false, code?: string): Promise<string | null> {
   const first = envelopes[0];
   if (!first || envelopes.some((e) => !e?.esop_holder_id || !e.esop_tranche)) return null;
   if (!isSupabaseConfigured() || !isAdminClientConfigured()) return null;

@@ -6,6 +6,7 @@ import { adminEmail, who } from "@/lib/sign/http";
 import { isHookConfigured } from "@/lib/sign/notify";
 import { codeRequired } from "@/lib/sign/code";
 import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
+import { cleanChannel } from "@/lib/sign/watch";
 
 /**
  * POST /api/sign/envelopes — Founders Doc admins send documents for signing.
@@ -14,6 +15,9 @@ import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
  *            docs: [{ title, holderId?, tranche?, signers: [{ name, email, role }],
  *                     fields?: [{ position, kind: signature|date|name, page, x, y, w, h }] }] }
  *   fields = the boxes on the signature lines (fractions of the page, from top-left)
+ *   controllers?: [email] (≤ 3), slackChannel?: channel ID, remindDaily?: true (0333: as FD Sign's own sends)
+ *   approver?: { email } (0332) = Founders Doc approves every document first (no signature, no code),
+ *            and only then does the first signer (the Director) get their link
  * Returns the signing links (also emailed through Zapier when SIGN_HOOK_URL is set).
  */
 export const runtime = "nodejs";
@@ -35,7 +39,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Send the form with the files." }, { status: 400 });
   }
-  let meta: { batch?: unknown; message?: unknown; docs?: unknown; cc?: unknown };
+  let meta: { batch?: unknown; message?: unknown; docs?: unknown; cc?: unknown; approver?: unknown; controllers?: unknown; slackChannel?: unknown; remindDaily?: unknown };
   try {
     meta = JSON.parse(String(form.get("meta") ?? ""));
   } catch {
@@ -50,6 +54,17 @@ export async function POST(req: NextRequest) {
     .filter(Boolean)
     .slice(0, 5);
   if (cc.some((e) => !EMAIL.test(e) || e.length > 200)) return NextResponse.json({ error: "One of the copy (CC) emails is not valid." }, { status: 400 });
+  /* 0332 (Rachel, 3 Dec 2026): Founders Doc approves the certificates before they go to the Director */
+  const apIn = meta.approver && typeof meta.approver === "object" ? String((meta.approver as { email?: unknown }).email ?? "").trim().toLowerCase() : "";
+  if (apIn && (!EMAIL.test(apIn) || apIn.length > 200)) return NextResponse.json({ error: "The Founders Doc approver's email is not valid." }, { status: 400 });
+  const approver = apIn ? { name: "Founders Doc", email: apIn, role: "Approver" } : null;
+  /* 0333: the extras FD Sign's own sends have (the AppWorks envelopes) */
+  const controllers = [...new Set((Array.isArray(meta.controllers) ? meta.controllers : []).map((e) => String(e ?? "").trim().toLowerCase()).filter(Boolean))];
+  if (controllers.length > 3 || controllers.some((e) => !EMAIL.test(e) || e.length > 200)) return NextResponse.json({ error: "Status updates: up to 3 valid email addresses." }, { status: 400 });
+  if (controllers.length && !(await store.controllersReady())) return NextResponse.json({ error: "Status updates are being set up (run supabase/149_fd_sign_supplements_controllers.sql)." }, { status: 503 });
+  const slackChannel = cleanChannel(meta.slackChannel);
+  if (slackChannel === "bad") return NextResponse.json({ error: "Slack updates: paste the channel ID (it starts with C, e.g. C0123ABCD45)." }, { status: 400 });
+  const remindDaily = meta.remindDaily === true;
   const docs: DocInput[] = [];
   for (let i = 0; i < docsIn.length; i++) {
     const d = docsIn[i] as Record<string, unknown>;
@@ -67,15 +82,21 @@ export async function POST(req: NextRequest) {
     if (bad) return NextResponse.json({ error: `${file.name}: every signer needs a name and a valid email.` }, { status: 400 });
     const holderId = typeof d.holderId === "string" && UUID.test(d.holderId) ? d.holderId : null;
     const tranche = Number.isInteger(d.tranche) && (d.tranche as number) >= 1 && (d.tranche as number) <= 10 ? (d.tranche as number) : null;
+    const fields = parseFields(d.fields, signers.length);
     docs.push({
       title: String(d.title ?? "").trim().slice(0, 200) || file.name.replace(/\.pdf$/i, ""),
       fileName: file.name.slice(0, 200),
       bytes,
       esopHolderId: holderId,
       esopTranche: tranche,
-      signers,
-      fields: parseFields(d.fields, signers.length),
+      /* 0332: the approver comes first (position 1, no boxes); everyone else moves down one */
+      signers: approver ? [approver, ...signers] : signers,
+      fields: approver ? fields.map((f) => ({ ...f, position: f.position + 1 })) : fields,
+      ...(approver ? { order: { steps: Array.from({ length: signers.length + 1 }, (_, k) => k + 1), fill: [], approve: [[1, 2]] as Array<[number, number]> } } : {}),
       cc: [...new Set(cc)],
+      ...(controllers.length ? { controllers } : {}),
+      ...(slackChannel ? { slackChannel } : {}),
+      ...(remindDaily ? { remindDaily } : {}),
     });
   }
 

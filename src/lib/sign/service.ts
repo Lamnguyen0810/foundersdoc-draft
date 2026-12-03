@@ -15,6 +15,7 @@ import { cleanText, signerSize } from "./fields";
 import { statusMail, type StatusEvent } from "./controller";
 import { isHookConfigured, sendEmail } from "./notify";
 import { approversOf, approves, alsoSigns, approvesOnly, orderLine, parseOrder, type Order } from "./order";
+import { isReviewer, reviewDocs, type ReviewHolder } from "./esop-review";
 
 /**
  * FD Sign rules, in one place:
@@ -125,9 +126,10 @@ async function invite(store: SignStore, rows: Signer[], titles: string[], origin
   const link = linkFor(origin, token);
   const sender = await senderOf(store, first.envelope_id);
   /* 0257: option certificates carry the vesting's own subject line; anything else keeps FD Sign's */
-  const subject = reason !== "link" && !sender ? await certificateSubject(await Promise.all(rows.map((r) => store.envelope(r.envelope_id))), "sign", reason === "reminded") : null;
   /* 0313: an approver's email says "to approve", someone who only fills in "to complete" */
   const ord = await orderOf(store, first.envelope_id, (await store.signers(first.envelope_id)).length);
+  /* 0332: Founders Doc's own approval of the certificates says "Please Approve" */
+  const subject = reason !== "link" && !sender ? await certificateSubject(await Promise.all(rows.map((r) => store.envelope(r.envelope_id))), approvesOnly(ord, first.position) ? "review" : "sign", reason === "reminded") : null;
   const asks = alsoSigns(ord, first.position) ? ("approve-sign" as const) : approves(ord, first.position) ? ("approve" as const) : fillsOnly(ord, first) ? ("complete" as const) : null;
   /* 0316: say who fills in boxes after everyone has signed (e.g. Founders Doc dating the resolutions) */
   const everyone = await store.signers(first.envelope_id);
@@ -299,6 +301,8 @@ export interface SignView {
   approveOnly?: boolean;
   /** 0319: this person approves AND signs: their signature also approves it for this person */
   approvesFor?: string | null;
+  /** 0332: Founders Doc's approver only: each holder's Letter of Grant and certificates on the ESOP dashboard */
+  review?: ReviewHolder[];
 }
 
 /** What a signing link shows. Null when the link is unknown. */
@@ -313,9 +317,11 @@ export async function viewForToken(store: SignStore, token: string, who: Who | n
   let approveOnly = false;
   let approvesFor: string | null = null;
   const notes: string[] = [];
+  const holderIds: string[] = [];
   for (const me of mine) {
     const env = await store.envelope(me.envelope_id);
     if (!env) continue;
+    if (env.esop_holder_id) holderIds.push(env.esop_holder_id);
     message = message ?? env.message;
     const all = await store.signers(env.id);
     const o = await orderOf(store, env.id, all.length);
@@ -374,6 +380,8 @@ export async function viewForToken(store: SignStore, token: string, who: Who | n
     approveOnly,
     approvesFor,
     laterNote: voided || allSigned ? null : notes.join(" ") || null,
+    /* 0332: the holders' documents, for Founders Doc's own approver only (never a client or a holder) */
+    ...(approveOnly && isReviewer(first.email) && holderIds.length && store.kind !== "memory" ? { review: await reviewDocs(holderIds).catch(() => []) } : {}),
   };
 }
 
@@ -737,7 +745,9 @@ export async function remind(store: SignStore, ownerId: string, envelopeId: stri
  * requests only. Returns how many people were reminded.
  */
 export async function remindDaily(store: SignStore, origin: string): Promise<number> {
-  let n = 0;
+  /* 0333: in a batch (e.g. a vesting's certificates), one person waiting on several documents gets ONE reminder
+     with one link for all of them; reminding each document on its own would split their single link into several */
+  const groups = new Map<string, { rows: Signer[]; titles: string[]; message: string | null }>();
   for (const id of await store.dailyReminders()) {
     const env = await store.envelope(id);
     if (!env || env.status !== "sent") continue;
@@ -747,9 +757,17 @@ export async function remindDaily(store: SignStore, origin: string): Promise<num
     for (const s of everyone.filter((x) => x.status === "invited" && !isExpired(x) && !needless(ord, x, everyone))) {
       const last = events.filter((e) => e.signer_id === s.id && (e.event === "invited" || e.event === "reminded" || e.event === "link")).pop();
       if (last && Date.now() - Date.parse(last.at) < 20 * 3_600_000) continue;
-      await invite(store, [s], [env.title], origin, env.message, { ip: null, ua: "daily reminder" }, "reminded");
-      n++;
+      const k = env.batch_id ? `${env.batch_id}|${person(s)}` : s.id;
+      const g = groups.get(k) ?? { rows: [], titles: [], message: env.message };
+      g.rows.push(s);
+      g.titles.push(env.title);
+      groups.set(k, g);
     }
+  }
+  let n = 0;
+  for (const g of groups.values()) {
+    await invite(store, g.rows, g.titles, origin, g.message, { ip: null, ua: "daily reminder" }, "reminded");
+    n++;
   }
   return n;
 }
