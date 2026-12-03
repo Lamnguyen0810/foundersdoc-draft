@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import type { SignView } from "@/lib/sign/service";
 import { TEXT_MAX, signerSize } from "@/lib/sign/fields";
 import { CHANNEL_TEXT, type CodeChannel } from "@/lib/sign/phone-format";
+import { closedWords } from "@/lib/sign/closed-page";
 
 /* The signing screen: the document(s) with this signer's "Sign here" boxes on
    the signature lines. As on DocuSign (Rachel, 6 Nov: "I signed directly on the
@@ -232,6 +233,8 @@ export default function SignClient({
   const d = view.documents[doc];
   const n = view.documents.length;
   const done = d?.status === "completed";
+  /* 0335: cancelled or expired: say so at the top and in the order, not only in the card on the right */
+  const closed = closedWords(view.state, view.sender);
   const fileUrl = (i: number, signed: boolean, download = false) =>
     `/api/sign/file?e=${view.documents[i].envelopeId}&t=${encodeURIComponent(token)}${signed ? "&signed=1" : ""}${download ? "&download=1" : ""}`;
 
@@ -439,7 +442,9 @@ export default function SignClient({
           <div className="fs-doc-top">
             <div>
               <h1>
-                {view.state === "signed"
+                {closed
+                  ? closed.heading
+                  : view.state === "signed"
                   ? approveOnly
                     ? "Thank you, you've approved"
                     : fillOnly
@@ -456,7 +461,9 @@ export default function SignClient({
                         : "Please review and sign"}
               </h1>
               <p className="fs-sub">
-                {view.state === "signed"
+                {closed
+                  ? closed.sub
+                  : view.state === "signed"
                   ? done
                     ? "Everyone has signed. Download the signed copy below."
                     : "We'll email you the signed copy once everyone has signed."
@@ -518,7 +525,9 @@ export default function SignClient({
                 const what =
                   s.status === "signed"
                     ? `${isApprover ? "Approved" : "Signed"}${s.signedAt ? ` ${fmt(s.signedAt)}` : ""}`
-                    : s.me && ready
+                    : closed
+                      ? closed.pending
+                      : s.me && ready
                       ? approveOnly
                         ? "You approve now"
                         : fillOnly
@@ -530,7 +539,7 @@ export default function SignClient({
                           ? "Next"
                           : "After that";
                 return (
-                  <li key={i} className={`${s.status} ${s.me ? "me" : ""}`}>
+                  <li key={i} className={`${s.status} ${s.me ? "me" : ""} ${closed && s.status !== "signed" ? "closed" : ""}`}>
                     <i>{s.status === "signed" ? "✓" : i + 1}</i>
                     <span className="who">
                       <b>
@@ -550,7 +559,7 @@ export default function SignClient({
               ↪ {moved}
             </p>
           )}
-          {view.laterNote && !done && <p className="fs-later-note">⏳ {view.laterNote}</p>}
+          {view.laterNote && !done && !closed && <p className="fs-later-note">⏳ {view.laterNote}</p>}
           {/* 0319: an approver who also signs */}
           {view.approvesFor && view.state === "ready" && (
             <p className="fs-later-note">✓ Your signature also counts as your approval: once you sign, {view.approvesFor} can sign.</p>
