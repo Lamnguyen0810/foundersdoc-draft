@@ -402,6 +402,10 @@ body:has(.fdsign:not(.fs-adm)) .strip-warn {
 .fs-order-line li.me i { background: var(--gold); color: #141416; }
 .fs-order-line li.me .what { color: var(--gold-deep); font-weight: 600; }
 .fs-order-line li.invited:not(.me) .what { color: var(--gold-deep); }
+/* 0335: a cancelled or expired request: nobody is "on now" */
+.fs-order-line li.closed { border-color: var(--fs-line); background: var(--fs-card); }
+.fs-order-line li.closed i { background: var(--grey-1); color: var(--grey-5); }
+.fs-order-line li.closed .what { color: var(--grey-5); font-weight: 400; }
 .fs-moved { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, #3b6fd1 12%, transparent); color: #3b6fd1; font-size: 13px; }
 @media (max-width: 640px) {
   .fs-order-line { flex-direction: column; }
