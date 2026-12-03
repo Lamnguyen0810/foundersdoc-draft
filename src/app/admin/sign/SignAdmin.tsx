@@ -47,6 +47,8 @@ interface Sent {
 }
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/** 0333: #hitpay-esop, where certificates made from the HitPay ESOP dashboard report their progress */
+const HITPAY_ESOP_CHANNEL = "C03PZFVSKME";
 const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const initials = (n: string) =>
@@ -94,6 +96,12 @@ export default function SignAdmin({
   const [message, setMessage] = useState("");
   const [source, setSource] = useState<"esop" | "upload">("esop");
   const [cc, setCc] = useState("rachel.wong@foundersdoc.com");
+  /* 0332: Founders Doc's own approval before the Director (on for certificates made from the dashboard) */
+  const [fd, setFd] = useState({ on: false, email: "administrator@foundersdoc.com" });
+  /* 0333: the same extras as FD Sign's own sends (the AppWorks envelopes): Slack updates, daily reminders, key controllers */
+  const [slackCh, setSlackCh] = useState("");
+  const [daily, setDaily] = useState(false);
+  const [ctl, setCtl] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sent, setSent] = useState<Sent[] | null>(null);
@@ -157,6 +165,12 @@ export default function SignAdmin({
   /* certificates made from the ESOP dashboard: holder, tranche, signer and Director already known */
   function addPrepared(p: { files: Prepared[]; director: { name: string; email: string; realEmail: string | null }; simulation: string | null; copies?: string; label: string }) {
     setErr("");
+    /* 0332: certificates from the dashboard are approved by Founders Doc first, as part of the process */
+    setFd((f) => ({ ...f, on: true }));
+    /* 0333: and, like the AppWorks envelopes, progress in #hitpay-esop, a daily reminder and status emails */
+    setSlackCh((c) => c || HITPAY_ESOP_CHANNEL);
+    setDaily(true);
+    setCtl((c) => c || "administrator@foundersdoc.com");
     setSent(null);
     const made: Row[] = p.files.map((f, i) => {
       const bytes = Uint8Array.from(atob(f.pdf), (c) => c.charCodeAt(0));
@@ -219,6 +233,10 @@ export default function SignAdmin({
     setErr("");
     if (!n) return setErr("Add at least one PDF in step 1.");
     if (!dir.name.trim() || !EMAIL.test(dir.email.trim())) return setErr("Step 3: fill in the first signer's name and email.");
+    if (fd.on && !EMAIL.test(fd.email.trim())) return setErr("Step 3: fill in the Founders Doc approver's email.");
+    const ctlList = ctl.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+    if (ctlList.length > 3 || ctlList.some((e) => !EMAIL.test(e))) return setErr("Step 5 · Status updates: up to 3 valid email addresses.");
+    if (slackCh.trim() && !/^[CG][A-Z0-9]{8,12}$/i.test(slackCh.trim())) return setErr("Step 5 · Slack updates: paste the channel ID (it starts with C, e.g. C0123ABCD45).");
     for (const r of rows) for (const s of r.signers) if (!s.name.trim() || !EMAIL.test(s.email.trim())) return setErr(`Step 3 · ${r.title}: every signer needs a name and an email.`);
     for (const r of rows) {
       const missing = [dir, ...r.signers].filter((_, k) => !r.boxes.some((b) => b.kind === "signature" && b.position === k + 1));
@@ -231,6 +249,10 @@ export default function SignAdmin({
       JSON.stringify({
         batch,
         message,
+        ...(fd.on ? { approver: { email: fd.email.trim() } } : {}),
+        controllers: ctl.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean),
+        slackChannel: slackCh.trim() || null,
+        remindDaily: daily,
         cc: cc
           .split(/[\s,;]+/)
           .map((x) => x.trim())
@@ -486,9 +508,27 @@ export default function SignAdmin({
                   <span className="fs-num">3</span>
                   <div>
                     <h2>Signers and order</h2>
-                    <p>The first signer signs every document first. Each holder gets their link only after that.</p>
+                    <p>{fd.on ? "Founders Doc approves every document first, then the first signer signs them all. Each holder gets their link only after that." : "The first signer signs every document first. Each holder gets their link only after that."}</p>
                   </div>
                 </header>
+                {/* 0332 (Rachel, 3 Dec 2026): Founders Doc approves before the certificates go to the Director */}
+                <div className={`fs-signer fs-fdapprove ${fd.on ? "" : "off"}`}>
+                  <span className="fs-av">FD</span>
+                  <div className="fs-signer-f">
+                    <label className="fs-fdapprove-on">
+                      <input type="checkbox" checked={fd.on} onChange={(e) => setFd({ ...fd, on: e.target.checked })} />
+                      Founders Doc approves first (no signature, no code)
+                    </label>
+                    {fd.on && (
+                      <label>
+                        Approver&rsquo;s email
+                        <input className="input" value={fd.email} onChange={(e) => setFd({ ...fd, email: e.target.value })} placeholder="administrator@foundersdoc.com" />
+                      </label>
+                    )}
+                  </div>
+                  <span className="fs-order">{fd.on ? "Approves 1st" : "Off"}</span>
+                  <span />
+                </div>
                 <div className="fs-signer first">
                   <span className="fs-av">{initials(dir.name)}</span>
                   <div className="fs-signer-f">
@@ -505,7 +545,7 @@ export default function SignAdmin({
                       <input className="input" value={dir.role} onChange={(e) => setDir({ ...dir, role: e.target.value })} />
                     </label>
                   </div>
-                  <span className="fs-order">Signs 1st, on every document</span>
+                  <span className="fs-order">{fd.on ? "Signs 2nd, on every document" : "Signs 1st, on every document"}</span>
                   <span />
                 </div>
                 {rows.map((r, d) => (
@@ -534,7 +574,7 @@ export default function SignAdmin({
                             <input className="input" value={s.role} onChange={(e) => setSigner(r, i, { role: e.target.value })} />
                           </label>
                         </div>
-                        <span className="fs-order">Signs {i + 2 === 2 ? "2nd" : i + 2 === 3 ? "3rd" : `${i + 2}th`}</span>
+                        <span className="fs-order">Signs {((k) => (k === 2 ? "2nd" : k === 3 ? "3rd" : `${k}th`))(i + 2 + (fd.on ? 1 : 0))}</span>
                         {r.signers.length > 1 ? (
                           <button className="fs-icon" onClick={() => removeSigner(r, i)} aria-label={`Remove ${s.name || "this signer"}`} title="Remove this signer">
                             ✕
@@ -653,6 +693,12 @@ export default function SignAdmin({
                   </div>
                 </header>
                 <ol className="fs-flow">
+                  {fd.on && (
+                    <li>
+                      <b>Founders Doc approves first</b>
+                      <span>{fd.email.trim() || "The approver"} gets one email to review and approve {n > 1 ? `all ${n} certificates` : "the certificate"}: no signature, no code.</span>
+                    </li>
+                  )}
                   <li>
                     <b>
                       {first} gets {plural(dirEmails, "email")}
@@ -660,7 +706,7 @@ export default function SignAdmin({
                     <span>{batch ? `One link for all ${n} certificates, signed once.` : n > 1 ? `One link per certificate (${n} links).` : "One link to sign the certificate."}</span>
                   </li>
                   <li>
-                    <b>Then each holder gets their own email</b>
+                    <b>Then each holder gets their own email, all at the same time</b>
                     <span>{n ? holderNames.join(", ") : "One per document."}</span>
                   </li>
                   <li>
@@ -680,6 +726,24 @@ export default function SignAdmin({
                   </span>
                   <input className="input" value={cc} onChange={(e) => setCc(e.target.value)} placeholder="rachel.wong@foundersdoc.com, hr@company.com" />
                   <small className="fs-hint">When everyone has signed, each gets an email with the signed certificate. Separate several with commas.</small>
+                </label>
+                {/* 0333: the same extras as FD Sign's own sends (the AppWorks envelopes) */}
+                <label className="fs-check">
+                  <input type="checkbox" checked={daily} onChange={(e) => setDaily(e.target.checked)} /> Remind daily until signed (an email each morning to whoever&rsquo;s turn it is)
+                </label>
+                <label className="fs-field">
+                  <span>
+                    Status updates to a key controller <em>optional</em>
+                  </span>
+                  <input className="input" value={ctl} onChange={(e) => setCtl(e.target.value)} placeholder="administrator@foundersdoc.com" />
+                  <small className="fs-hint">They get an email each time someone approves or signs, showing who has and who hasn&rsquo;t. They don&rsquo;t sign. Up to 3.</small>
+                </label>
+                <label className="fs-field">
+                  <span>
+                    Slack updates to a channel <em>optional</em>
+                  </span>
+                  <input className="input" value={slackCh} onChange={(e) => setSlackCh(e.target.value)} placeholder="Channel ID, e.g. C0123ABCD45" autoComplete="off" spellCheck={false} />
+                  <small className="fs-hint">A line in that channel each time someone opens it, confirms their code, approves or signs, and when everyone has. Certificates from the ESOP dashboard post to #hitpay-esop. A private channel needs the Zapier app in it first (<i>/invite @Zapier</i>).</small>
                 </label>
                 {err && <p className="fs-err">{err}</p>}
                 <div className="fs-sendbar">

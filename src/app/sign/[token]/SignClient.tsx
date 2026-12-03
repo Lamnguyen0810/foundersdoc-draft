@@ -672,6 +672,27 @@ export default function SignClient({
                   ? "No signature is needed from you. Please read the document, then approve it: the next person is asked to sign once you have."
                   : "No signature is needed from you. Fill in your boxes, then press Finish."}
               </p>
+              {/* 0332: Founders Doc's own approver sees each holder's documents on the ESOP dashboard, to check against */}
+              {approveOnly && !!view.review?.length && (
+                <div className="fs-review">
+                  <b>To check against (Founders Doc only)</b>
+                  <p className="fs-small fs-tight">Each holder&rsquo;s Letter of Grant and the Option Certificates signed so far, from the ESOP dashboard.</p>
+                  {view.review.map((h) => (
+                    <div key={h.holderId} className="fs-review-h">
+                      <span>{h.name}</span>
+                      <ul>
+                        {h.docs.map((d) => (
+                          <li key={d.id}>
+                            <a href={`/api/sign/review?t=${encodeURIComponent(token)}&d=${d.id}`} target="_blank" rel="noopener">
+                              {d.label} ↗
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
               <label className="fs-consent">
                 <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
                 <span>{approveOnly ? "I have reviewed this document and approve it." : "I agree to complete this document electronically."}</span>
