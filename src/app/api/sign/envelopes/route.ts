@@ -7,6 +7,7 @@ import { isHookConfigured } from "@/lib/sign/notify";
 import { codeRequired } from "@/lib/sign/code";
 import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
 import { cleanChannel } from "@/lib/sign/watch";
+import { esopSendProblem, type GuardHolder } from "@/lib/sign/esop-guard";
 
 /**
  * POST /api/sign/envelopes — Founders Doc admins send documents for signing.
@@ -105,14 +106,25 @@ export async function POST(req: NextRequest) {
   const holderIds = [...new Set(docs.map((d) => d.esopHolderId).filter((x): x is string => !!x))];
   if (holderIds.length && store.kind !== "memory" && isAdminClientConfigured()) {
     const db = supabaseAdmin();
-    const hs = ((await db.from("esop_holders").select("id, company_id").in("id", holderIds)).data ?? []) as Array<{ id: string; company_id: string }>;
+    const hs = ((await db.from("esop_holders").select("id, company_id, name, email").in("id", holderIds)).data ?? []) as Array<{ id: string; company_id: string; name: string; email: string | null }>;
     const cs = hs.length ? (((await db.from("esop_companies").select("id, email_override").in("id", [...new Set(hs.map((h) => h.company_id))])).data ?? []) as Array<{ id: string; email_override: string | null }>) : [];
     const sim = cs.map((c) => c.email_override?.trim()).find(Boolean);
+    /* 0337: a real (not simulated) certificate matched to a holder must go to that holder, never a test */
+    if (!sim) {
+      const problem = esopSendProblem(docs, new Map<string, GuardHolder>(hs.map((h) => [h.id, { name: h.name, email: h.email }])));
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+    }
     if (sim) for (const d of docs) {
       d.signers = d.signers.map((s) => ({ ...s, email: sim }));
       /* 0199: every copy goes to the simulation inbox too, so a test never reaches Rachel or admin */
       if (d.cc?.length) d.cc = [sim];
     }
+  }
+
+  /* 0337: where the dashboard can't be read (local tests), still refuse a matched send that looks like a test */
+  if (holderIds.length && !(store.kind !== "memory" && isAdminClientConfigured())) {
+    const problem = esopSendProblem(docs, null);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   }
 
   if (docs.some((d) => d.fields.length) && !(await store.boxesReady()))
