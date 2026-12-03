@@ -186,7 +186,9 @@ export async function createSend(
         ...(draft ? { status: "draft" as const } : {}),
       });
       envelopeIds.push(id);
-      await store.addEvent({ envelope_id: id, signer_id: null, event: draft ? "drafted" : "created", ip: input.who.ip, user_agent: input.who.ua, detail: input.createdBy });
+      /* 0336 (Lam, 3 Dec 2026): the audit trail on the signed copy prints this. A Founders Doc / ESOP send shows
+         "Founders Doc", never the admin's own login (the login stays in created_by, which only admins see) */
+      await store.addEvent({ envelope_id: id, signer_id: null, event: draft ? "drafted" : "created", ip: input.who.ip, user_agent: input.who.ua, detail: input.owner ? input.createdBy : FD_NAME });
       for (let i = 0; i < d.signers.length; i++) {
         const s = d.signers[i];
         const sid = await store.insertSigner({ envelope_id: id, position: i + 1, name: s.name, email: s.email.toLowerCase(), role: s.role });
@@ -637,6 +639,9 @@ export async function signedPdf(store: SignStore, envelopeId: string, opts: { au
   /* 0316: the document ID on every page (ESOP certificates keep their own design) */
   return env.esop_holder_id ? out : stampId(out, envelopeId);
 }
+
+/** 0336: how a Founders Doc admin is shown to signers, on the audit trail and in Slack */
+export const FD_NAME = "Founders Doc";
 
 /** Founders Doc cancels an open request: nobody can sign it any more; the links show "cancelled". */
 export async function voidEnvelope(store: SignStore, envelopeId: string, who: Who, by: string): Promise<boolean> {
