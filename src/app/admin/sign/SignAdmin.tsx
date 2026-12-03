@@ -49,6 +49,8 @@ interface Sent {
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 /** 0333: #hitpay-esop, where certificates made from the HitPay ESOP dashboard report their progress */
 const HITPAY_ESOP_CHANNEL = "C03PZFVSKME";
+/** 0334: the steps of a send, one at a time (like FD Sign's own wizard) */
+const WIZ_STEPS = ["Documents", "People and order", "Where each person signs", "Review and send"];
 const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
 const initials = (n: string) =>
@@ -98,6 +100,8 @@ export default function SignAdmin({
   const [cc, setCc] = useState("rachel.wong@foundersdoc.com");
   /* 0332: Founders Doc's own approval before the Director (on for certificates made from the dashboard) */
   const [fd, setFd] = useState({ on: false, email: "administrator@foundersdoc.com" });
+  /* 0334 (Lam, 3 Dec): one step at a time, like FD Sign's own "New signing request" */
+  const [wstep, setWstep] = useState(1);
   /* 0333: the same extras as FD Sign's own sends (the AppWorks envelopes): Slack updates, daily reminders, key controllers */
   const [slackCh, setSlackCh] = useState("");
   const [daily, setDaily] = useState(false);
@@ -229,15 +233,45 @@ export default function SignAdmin({
     setRow(r.key, { signers: r.signers.map((s, k) => (k === i ? { ...s, ...patch } : s)) });
   }
 
+  /* 0334: what stops a step (the same checks Send makes), so Next can say it before the last step */
+  function stepProblem(k: number): string {
+    if (k === 1 && !n) return "Add a document first: create the certificates from the ESOP dashboard, or upload PDFs.";
+    if (k === 2) {
+      if (fd.on && !EMAIL.test(fd.email.trim())) return "Fill in the Founders Doc approver's email.";
+      if (!dir.name.trim() || !EMAIL.test(dir.email.trim())) return "Fill in the first signer's name and email.";
+      for (const r of rows) for (const s of r.signers) if (!s.name.trim() || !EMAIL.test(s.email.trim())) return `${r.title}: every signer needs a name and an email.`;
+    }
+    return "";
+  }
+  function goStep(k: number) {
+    for (let i = 1; i < k; i++) {
+      const p = stepProblem(i);
+      if (p) {
+        setWstep(i);
+        return setErr(p);
+      }
+    }
+    setErr("");
+    setWstep(k);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   async function send() {
     setErr("");
+    for (const k of [1, 2]) {
+      const p = stepProblem(k);
+      if (p) {
+        setWstep(k);
+        return setErr(p);
+      }
+    }
     if (!n) return setErr("Add at least one PDF in step 1.");
-    if (!dir.name.trim() || !EMAIL.test(dir.email.trim())) return setErr("Step 3: fill in the first signer's name and email.");
-    if (fd.on && !EMAIL.test(fd.email.trim())) return setErr("Step 3: fill in the Founders Doc approver's email.");
+    if (!dir.name.trim() || !EMAIL.test(dir.email.trim())) return setErr("Step 2: fill in the first signer's name and email.");
+    if (fd.on && !EMAIL.test(fd.email.trim())) return setErr("Step 2: fill in the Founders Doc approver's email.");
     const ctlList = ctl.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
-    if (ctlList.length > 3 || ctlList.some((e) => !EMAIL.test(e))) return setErr("Step 5 · Status updates: up to 3 valid email addresses.");
-    if (slackCh.trim() && !/^[CG][A-Z0-9]{8,12}$/i.test(slackCh.trim())) return setErr("Step 5 · Slack updates: paste the channel ID (it starts with C, e.g. C0123ABCD45).");
-    for (const r of rows) for (const s of r.signers) if (!s.name.trim() || !EMAIL.test(s.email.trim())) return setErr(`Step 3 · ${r.title}: every signer needs a name and an email.`);
+    if (ctlList.length > 3 || ctlList.some((e) => !EMAIL.test(e))) return setErr("Status updates: up to 3 valid email addresses.");
+    if (slackCh.trim() && !/^[CG][A-Z0-9]{8,12}$/i.test(slackCh.trim())) return setErr("Slack updates: paste the channel ID (it starts with C, e.g. C0123ABCD45).");
+    for (const r of rows) for (const s of r.signers) if (!s.name.trim() || !EMAIL.test(s.email.trim())) return setErr(`Step 2 · ${r.title}: every signer needs a name and an email.`);
     for (const r of rows) {
       const missing = [dir, ...r.signers].filter((_, k) => !r.boxes.some((b) => b.kind === "signature" && b.position === k + 1));
       if (missing.length && !window.confirm(`${r.title}: no signature box for ${missing.map((m) => m.name || "a signer").join(", ")}. Their signature will go on the audit page instead. Send anyway?`)) return;
@@ -376,7 +410,21 @@ export default function SignAdmin({
 
         {tab === "new" && (
           <div className="fs-adm-grid">
-            <div className="fs-steps">
+            <div className="fs-steps fs-wiz">
+              {/* 0334: the steps, like FD Sign's own "New signing request" */}
+              <nav className="fs-wsteps" aria-label="Steps">
+                {WIZ_STEPS.map((t, i) => (
+                  <span key={t} style={{ display: "contents" }}>
+                    <button type="button" className={`fs-wstp ${i + 1 === wstep ? "on" : i + 1 < wstep ? "ok" : ""}`} aria-current={i + 1 === wstep ? "step" : undefined} onClick={() => goStep(i + 1)}>
+                      <i>{i + 1 < wstep ? "✓" : i + 1}</i>
+                      <span>{t}</span>
+                    </button>
+                    {i < WIZ_STEPS.length - 1 && <span className={`fs-wsl ${i + 1 < wstep ? "ok" : ""}`} />}
+                  </span>
+                ))}
+              </nav>
+              {wstep === 1 && (
+                <>
               {/* 1 · documents */}
               <section className="fs-step">
                 <header>
@@ -461,6 +509,10 @@ export default function SignAdmin({
                 )}
               </section>
 
+                </>
+              )}
+              {wstep === 2 && (
+                <>
               {/* 2 · each or batch */}
               <section className="fs-step">
                 <header>
@@ -592,6 +644,10 @@ export default function SignAdmin({
                 {n === 0 && <p className="fs-hint">Add documents in step 1 to fill in the holders.</p>}
               </section>
 
+                </>
+              )}
+              {wstep === 3 && (
+                <>
               {/* 4 · signature boxes */}
               <section className="fs-step">
                 <header>
@@ -683,6 +739,10 @@ export default function SignAdmin({
                   })()}
               </section>
 
+                </>
+              )}
+              {wstep === 4 && (
+                <>
               {/* 5 · review */}
               <section className="fs-step">
                 <header>
@@ -777,6 +837,24 @@ export default function SignAdmin({
                   </div>
                 )}
               </section>
+                </>
+              )}
+              {/* 0334: Back / Next, like the FD Sign wizard */}
+              <div className="fs-wfoot">
+                {wstep > 1 ? (
+                  <button className="btn" onClick={() => goStep(wstep - 1)}>
+                    ← Back
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {err && wstep < 4 && <p className="fs-err">{err}</p>}
+                {wstep < 4 && (
+                  <button className="btn btn-black" onClick={() => goStep(wstep + 1)} disabled={wstep === 1 && !n}>
+                    Next: {WIZ_STEPS[wstep]} →
+                  </button>
+                )}
+              </div>
             </div>
 
             <aside className="fs-how">

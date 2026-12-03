@@ -51,7 +51,7 @@ export function statusLines(signers: StatusSigner[], voided = false): Array<{ na
     if (voided) return { name: s.name, role: s.role, done: false, text: "Not signed (request cancelled)" };
     if (s.status === "invited") return { name: s.name, role: s.role, done: false, text: `${not}: their turn now` };
     /* 0312: with steps, "after" names the people of the steps before who have not signed yet */
-    const firstName = (x: StatusSigner) => x.name.split(/\s+/)[0];
+    const firstName = (x: StatusSigner) => (/^founders doc$/i.test(x.name.trim()) ? x.name.trim() : x.name.split(/\s+/)[0]);
     if (s.step !== undefined) {
       const before = signers.filter((x) => (x.step ?? 0) < s.step! && x.status !== "signed" && !x.notNeeded);
       const act = s.does === "approve" ? "approves" : s.does === "fill" ? "fills in" : "signs";
