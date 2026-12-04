@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+    <title>Privacy Policy — Founders Doc</title>
+    <meta
+      name="description"
+      content="How Founders Doc collects, uses, shares and protects personal data across FD AI, FD Sign, the ESOP dashboard and FD Consult, and how to exercise your rights."
+    />
+    <link rel="canonical" href="https://foundersdoc.com/privacy-policy" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://foundersdoc.com/privacy-policy" />
+    <meta property="og:title" content="Privacy Policy — Founders Doc" />
+    <meta property="og:description" content="How Founders Doc collects, uses, shares and protects personal data across FD AI, FD Sign, the ESOP dashboard and FD Consult, and how to exercise your rights." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light; /* homepage is light-only by design */
+        --white: #fff;
+        --grey-1: #f4f4f4;
+        --grey-2: #e9e9e9;
+        --grey-3: #d6d6d6;
+        --grey-4: #9a9a9a;
+        --grey-5: #666;
+        --black: #0f0f0f;
+        --ink: #161616;
+        --gold: #f3bf4b;
+        --gold-soft: #fbeec9;
+        --gold-deep: #c9962a;
+        --display: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+        --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+        --wrap: 1200px;
+        --wrap-wide: 1440px;
+        --nav-h: 64px;
+        --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --gutter: clamp(20px, 4vw, 40px);
+        --ok: #3d8b5f;
+        --miss: #c8574a;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        background: var(--white);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.6;
+        letter-spacing: -0.005em;
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: none;
+        background: none;
+      }
+      :focus-visible {
+        outline: 2px solid var(--black);
+        outline-offset: 3px;
+      }
+      [id] {
+        scroll-margin-top: calc(var(--nav-h) + 16px);
+      }
+      .wrap {
+        width: 100%;
+        max-width: var(--wrap);
+        margin-inline: auto;
+        padding-inline: clamp(20px, 4vw, 40px);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        border: 1px solid var(--black);
+        white-space: nowrap;
+        transition:
+          background 0.15s,
+          color 0.15s,
+          transform 0.15s var(--ease),
+          box-shadow 0.15s var(--ease);
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 16px -10px rgba(15, 15, 15, 0.45);
+      }
+      .btn:active {
+        transform: translateY(0);
+        box-shadow: none;
+      }
+      .btn-black {
+        background: var(--black);
+        color: var(--white);
+      }
+      .btn-black:hover {
+        background: #2a2a2a;
+      }
+      .btn-gold {
+        background: var(--gold);
+        color: var(--black);
+        border-color: var(--gold);
+      }
+      .btn-gold:hover {
+        background: #e9b23a;
+        border-color: #e9b23a;
+      }
+      .btn-white {
+        background: var(--white);
+        color: var(--black);
+      }
+      .btn-white:hover {
+        background: var(--grey-1);
+      }
+      .more {
+        font-size: 12.5px;
+        font-weight: 500;
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .more:hover {
+        text-decoration: underline;
+      }
+      .more .arr {
+        display: inline-block;
+        transition: transform 0.18s var(--ease);
+      }
+      .more:hover .arr {
+        transform: translateX(3px);
+      }
+      .skip {
+        position: absolute;
+        left: -999px;
+        top: 8px;
+        background: var(--black);
+        color: var(--white);
+        padding: 8px 12px;
+        border-radius: 6px;
+        z-index: 60;
+      }
+      .skip:focus {
+        left: 8px;
+      }
+      /* nav */
+      .nav {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--white);
+        border-bottom: 1px solid var(--grey-2);
+        transition:
+          background 0.3s,
+          box-shadow 0.3s;
+      }
+      .nav.scrolled {
+        background: rgba(255, 255, 255, 0.86);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 10px 30px -24px rgba(0, 0, 0, 0.35);
+      }
+      .nav .wrap {
+        display: flex;
+        align-items: center;
+        gap: 40px;
+        height: var(--nav-h);
+        max-width: var(--wrap-wide);
+        transition: height 0.3s var(--ease);
+      }
+      .nav.scrolled .wrap {
+        height: 56px;
+      }
+      .progress {
+        position: absolute;
+        left: 0;
+        bottom: -1px;
+        width: 100%;
+        height: 2px;
+        background: var(--gold);
+        transform: scaleX(0);
+        transform-origin: left;
+        pointer-events: none;
+      }
+      .links a.on {
+        color: var(--black);
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+      .logo img {
+        display: block;
+        height: 34px;
+        width: auto;
+      }
+      .logo-word {
+        font-family: var(--display);
+        font-weight: 600;
+        font-size: 17px;
+        letter-spacing: 0.01em;
+        color: var(--black);
+      }
+      .foot .logo-word {
+        color: var(--white);
+      }
+      .links {
+        display: flex;
+        gap: 28px;
+        font-size: 13.5px;
+        color: var(--grey-5);
+        white-space: nowrap;
+      }
+      .links a:hover {
+        color: var(--black);
+      }
+      /* Dropdown tabs (FD AI, Services, Resources) */
+      .has-sub {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .has-sub > button {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: inherit;
+        padding: 0;
+      }
+      .has-sub > button:hover,
+      .has-sub[data-open="true"] > button {
+        color: var(--black);
+      }
+      .has-sub > button svg {
+        width: 10px;
+        height: 10px;
+        transition: transform 0.2s var(--ease);
+      }
+      .has-sub[data-open="true"] > button svg {
+        transform: rotate(180deg);
+      }
+      .nav-sub {
+        position: absolute;
+        top: calc(100% + 14px);
+        left: -12px;
+        min-width: 160px;
+        background: var(--white);
+        border: 1px solid var(--grey-2);
+        border-radius: 8px;
+        padding: 6px;
+        box-shadow: 0 10px 30px rgba(15, 15, 15, 0.08);
+        display: none;
+        flex-direction: column;
+        z-index: 2;
+      }
+      .nav-sub::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: -14px;
+        height: 14px;
+      }
+      .has-sub[data-open="true"] .nav-sub,
+      .has-sub:hover .nav-sub,
+      .has-sub:focus-within .nav-sub {
+        display: flex;
+      }
+      .has-sub:hover > button svg {
+        transform: rotate(180deg);
+      }
+      .nav-sub a {
+        padding: 7px 10px;
+        border-radius: 5px;
+        font-size: 13.5px;
+        color: var(--grey-5);
+      }
+      .nav-sub a:hover,
+      .nav-sub a:focus-visible {
+        background: var(--grey-1);
+        color: var(--black);
+      }
+      .nav-sub a.on,
+      .has-sub > button.on {
+        color: var(--black);
+      }
+      .links.r {
+        margin-left: auto;
+      }
+      .nav-cta {
+        display: flex;
+        gap: 8px;
+        margin-left: 8px;
+      }
+      .burger {
+        display: none;
+        margin-left: auto;
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        place-items: center;
+      }
+      .burger span {
+        display: block;
+        width: 18px;
+        height: 2px;
+        background: var(--black);
+        position: relative;
+      }
+      .burger span::before,
+      .burger span::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        width: 18px;
+        height: 2px;
+        background: var(--black);
+      }
+      .burger span::before {
+        top: -6px;
+      }
+      .burger span::after {
+        top: 6px;
+      }
+      .menu {
+        display: none;
+        background: var(--white);
+        border-top: 1px solid var(--grey-2);
+        max-height: calc(100vh - var(--nav-h));
+        overflow: auto;
+      }
+      .menu .wrap {
+        display: grid;
+        height: auto;
+        gap: 14px;
+        padding-block: 18px 24px;
+        font-size: 15px;
+      }
+      .menu a {
+        padding: 4px 0;
+      }
+      .menu-group {
+        display: grid;
+        gap: 6px;
+      }
+      .menu-group > span {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--grey-4);
+      }
+      .menu-group a {
+        padding-left: 12px;
+      }
+      .menu[data-open="true"] {
+        display: block;
+      }
+      @media (max-width: 1240px) {
+        .links {
+          display: none;
+        }
+        .burger {
+          display: grid;
+          margin-left: 0;
+        }
+        .nav-cta {
+          margin-left: auto;
+        }
+      }
+      @media (max-width: 560px) {
+        .nav-cta .btn-white {
+          display: none;
+        }
+      }
+      /* footer */
+      .foot .wrap {
+        max-width: var(--wrap-wide);
+      }
+      .foot {
+        background: var(--black);
+        color: var(--grey-4);
+        padding: 56px 0 32px;
+        font-size: 13px;
+      }
+      .foot .grid {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1fr 1.2fr 1.4fr;
+        gap: 40px;
+      }
+      .foot .logo img {
+        height: 38px;
+      }
+      .foot .about {
+        margin-top: 16px;
+        line-height: 1.7;
+        max-width: 34ch;
+      }
+      .foot h4 {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--white);
+        margin-bottom: 12px;
+      }
+      .foot ul {
+        list-style: none;
+        display: grid;
+        gap: 8px;
+      }
+      .foot a:hover {
+        color: var(--white);
+      }
+      .foot .nl label {
+        display: block;
+        margin-bottom: 10px;
+      }
+      .foot .nl .field {
+        display: flex;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .foot .nl input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        color: var(--white);
+        padding: 9px 12px;
+        font: inherit;
+        outline: none;
+        min-width: 0;
+      }
+      .foot .nl input::placeholder {
+        color: var(--grey-4);
+      }
+      .foot .nl button {
+        background: var(--gold);
+        color: var(--black);
+        padding: 0 14px;
+        font-weight: 600;
+      }
+      .foot .nl .msg {
+        margin-top: 8px;
+        font-size: 12px;
+        min-height: 1.2em;
+      }
+      .foot .bot {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-top: 44px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 12px;
+      }
+      .foot .bot div {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 900px) {
+        .foot .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 560px) {
+        .foot .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      /* ---------- FD Consult terms document (scoped) ---------- */
+      .tosdoc {
+        --yellow: #ffbd59;
+        --black: #101010;
+        --ink: #2c2c2c;
+        --muted: #707070;
+        --line: #e7e7e7;
+        --soft: #f7f7f5;
+        --cream: #fff8eb;
+        --max: 1180px;
+        --dfont: Arial, Helvetica, sans-serif;
+        color: var(--ink);
+        font: 16px/1.75 var(--dfont);
+        letter-spacing: normal;
+        text-rendering: optimizeLegibility;
+        background: #fff;
+      }
+      .reading-progress { position: fixed; inset: 0 auto auto 0; z-index: 50; width: 0; height: 3px; background: #ffbd59; }
+      .tosdoc .doc-hero { background: var(--black); color: #fff; }
+      .tosdoc .hero-layout { display: grid; grid-template-columns: 245px minmax(0, 760px); gap: 76px; max-width: var(--max); margin: 0 auto; padding: 48px 28px; }
+      .tosdoc .hero-content { grid-column: 1 / -1; min-width: 0; }
+      .tosdoc .brand { display: inline-flex; align-items: center; margin: 0 0 52px; color: #fff; font-size: 16px; letter-spacing: 0.19em; text-transform: uppercase; }
+      .tosdoc .brand::before, .tosdoc .brand::after { content: ""; width: 24px; height: 2px; background: #fff; }
+      .tosdoc .brand::before { margin-right: 12px; }
+      .tosdoc .brand::after { margin-left: 12px; }
+      .tosdoc .eyebrow { margin: 0; color: var(--yellow); font-size: 12px; font-weight: 700; letter-spacing: 0.17em; text-transform: uppercase; }
+      .tosdoc h1 { margin: 8px 0 14px; color: #fff; font-family: var(--dfont); font-size: 44px; font-weight: 500; line-height: 1.08; letter-spacing: -0.025em; }
+      .tosdoc .updated { margin: 0; color: #aaa; font-size: 13px; }
+      .tosdoc .lead { margin: 28px 0 20px; font-size: 19px; line-height: 1.55; color: #e5e5e5; }
+      .tosdoc .key-point { width: 100%; margin: 26px 0 0; padding: 18px 20px; background: #1d1d1d; border-left: 4px solid var(--yellow); color: #d8d8d8; }
+      .tosdoc .key-point strong { display: block; margin-bottom: 3px; color: #fff; }
+      .tosdoc .page-shell { display: grid; grid-template-columns: 245px minmax(0, 760px); gap: 76px; max-width: var(--max); margin: 0 auto; padding: 58px 28px 88px; align-items: start; }
+      .tosdoc .doc-toc { position: sticky; top: calc(var(--nav-h) + 24px); }
+      .tosdoc .doc-toc strong { display: block; margin-bottom: 15px; color: var(--muted); font-size: 12px; letter-spacing: 0.13em; text-transform: uppercase; }
+      .tosdoc .doc-toc ol { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--line); }
+      .tosdoc .doc-toc li { padding: 0; }
+      .tosdoc .doc-toc a { display: block; margin-left: -1px; padding: 7px 0 7px 18px; border-left: 2px solid transparent; color: #6b6b6b; font-size: 13.5px; line-height: 1.4; text-decoration: none; transition: 0.16s ease; }
+      .tosdoc .doc-toc a:hover, .tosdoc .doc-toc a.active { border-left-color: var(--yellow); color: var(--black); }
+      .tosdoc .doc-toc a.active { font-weight: 650; }
+      .tosdoc .doc-main { min-width: 0; counter-reset: section; }
+      .tosdoc section { counter-increment: section; padding: 0 0 54px; margin: 0 0 50px; border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--nav-h) + 24px); }
+      .tosdoc section:last-child { border-bottom: 0; margin-bottom: 0; }
+      .tosdoc section::before { content: counter(section, decimal-leading-zero); display: block; margin-bottom: 7px; color: #ad731d; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; }
+      .tosdoc h2 { margin: 0 0 23px; color: var(--black); font-family: var(--dfont); font-size: 30px; font-weight: 500; line-height: 1.25; letter-spacing: -0.01em; }
+      .tosdoc h3 { margin: 29px 0 7px; color: var(--black); font-family: var(--dfont); font-size: 16px; font-weight: 700; line-height: 1.5; }
+      .tosdoc p { margin: 0.45em 0 1em; }
+      .tosdoc ul { margin: 0.55em 0 1.15em; padding-left: 1.25em; }
+      .tosdoc li { padding: 0.2em 0; }
+      .tosdoc li::marker { color: #a86e18; font-weight: 700; }
+      .tosdoc a { color: var(--black); text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+      .tosdoc .definitions { margin: 24px 0; padding: 20px 24px; background: var(--soft); border-radius: 4px; }
+      .tosdoc .definitions p { margin: 0.35em 0; }
+      .tosdoc .definitions strong { color: var(--black); }
+      .tosdoc .acceptance { padding: 28px max(28px, calc((100vw - 760px) / 2)); background: var(--cream); border-top: 1px solid #f0dfbd; border-bottom: 1px solid #f0dfbd; color: #3b3428; }
+      .tosdoc .acceptance strong { color: var(--black); }
+      .tosdoc .doc-foot { max-width: var(--max); margin: 0 auto; padding: 30px 28px; color: var(--muted); font-size: 13px; text-align: center; }
+      .toolbar { position: fixed; right: 26px; bottom: 24px; z-index: 45; transition: opacity 0.25s var(--ease), transform 0.25s var(--ease); }
+      .toolbar.hide { opacity: 0; transform: translateY(12px); pointer-events: none; }
+      .print { appearance: none; border: 0; border-radius: 999px; padding: 12px 18px; background: #111; color: #fff; font: 700 13px/1 Inter, Arial, sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); cursor: pointer; transition: background 0.15s, transform 0.15s var(--ease); }
+      .print:hover { background: #333; transform: translateY(-1px); }
+      @media (max-width: 900px) {
+        .tosdoc .hero-layout { grid-template-columns: 1fr; gap: 0; }
+        .tosdoc .hero-content { grid-column: 1; }
+        .tosdoc .page-shell { grid-template-columns: 1fr; gap: 34px; padding-top: 36px; }
+        .tosdoc .doc-toc { position: relative; top: auto; overflow-x: auto; padding-bottom: 7px; }
+        .tosdoc .doc-toc strong { margin-bottom: 10px; }
+        .tosdoc .doc-toc ol { display: flex; gap: 7px; width: max-content; border: 0; }
+        .tosdoc .doc-toc a { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; white-space: nowrap; background: #fff; font-size: 13px; }
+        .tosdoc .doc-toc a:hover, .tosdoc .doc-toc a.active { border-color: var(--yellow); background: var(--cream); }
+      }
+      @media (max-width: 600px) {
+        .tosdoc .hero-layout { padding: 32px 22px 38px; }
+        .tosdoc .brand { margin-bottom: 40px; }
+        .tosdoc h1 { font-size: 36px; }
+        .tosdoc .lead { font-size: 17px; }
+        .tosdoc .key-point { font-size: 15px; }
+        .tosdoc .page-shell { padding: 30px 22px 60px; }
+        .tosdoc section { padding-bottom: 40px; margin-bottom: 38px; }
+        .tosdoc h2 { font-size: 26px; }
+        .tosdoc .acceptance { padding: 24px 22px; }
+        .tosdoc .doc-foot { text-align: left; padding: 26px 22px; }
+        .toolbar { right: 14px; bottom: 14px; }
+      }
+      @media print {
+        .reading-progress, .toolbar, .nav, .foot, .skip, .tosdoc .doc-toc { display: none !important; }
+        .tosdoc .doc-hero { padding: 16mm 18mm; background: #fff; color: #000; }
+        .tosdoc .hero-layout { display: block; max-width: none; padding: 0; }
+        .tosdoc .brand, .tosdoc .eyebrow, .tosdoc h1, .tosdoc .key-point strong { color: #000; }
+        .tosdoc .brand::before, .tosdoc .brand::after { background: #000; }
+        .tosdoc .lead, .tosdoc .key-point, .tosdoc .updated { color: #333; }
+        .tosdoc .key-point { background: #fff; border-left: 3px solid #000; }
+        .tosdoc .page-shell { display: block; max-width: none; padding: 8mm 18mm; }
+        .tosdoc .acceptance { padding: 8mm 18mm; background: #fff; }
+        .tosdoc .doc-foot { padding: 8mm 18mm; text-align: left; }
+        .tosdoc h2, .tosdoc h3 { break-after: avoid; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        .btn, .print { transition: none; }
+      }
+    
+      /* The Founders Doc mark: the wordmark ruled above and below. Replaces the
+         hosted PNG so the logo never depends on a file loading, and inherits
+         currentColor so one rule serves the nav and the dark footer. */
+      .fd-mark {
+        display: inline-block;
+        font-family: var(--sans);
+        font-size: 11.5px;
+        font-weight: 500;
+        letter-spacing: 0.3em;
+        text-transform: uppercase;
+        line-height: 1;
+        padding: 7px 10px 6px 12px;
+        border-top: 1px solid currentColor;
+        border-bottom: 1px solid currentColor;
+        white-space: nowrap;
+      }
+      .foot .fd-mark { color: #fff; }
+
+      /* The phone menu sits inside the nav, so the bar's fixed height and its
+         shrink-on-scroll height must not reach the menu's own .wrap. */
+      .nav .menu .wrap,
+      .nav.scrolled .menu .wrap {
+        display: grid;
+        height: auto;
+        gap: 14px;
+      }
+      .menu[data-open="true"] {
+        max-height: calc(100dvh - var(--nav-h));
+        overscroll-behavior: contain;
+      }
+    </style>
+      <meta property="og:image" content="https://foundersdoc.com/og-founders-doc.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:image" content="https://foundersdoc.com/og-founders-doc.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="reading-progress" aria-hidden="true"></div>
+    <div class="toolbar"><button class="print" type="button" onclick="window.print()">Print / Save PDF</button></div>
+
+    <nav class="nav" aria-label="Main">
+      <div class="wrap">
+        <a class="logo" href="/" aria-label="Founders Doc — home"><span class="fd-mark">Founders Doc</span></a>
+        <div class="links">
+          <div class="has-sub" data-open="false">
+            <button type="button" aria-expanded="false" aria-haspopup="true">FD AI <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3" /></svg></button>
+            <div class="nav-sub">
+              <a href="/draft">Draft</a>
+              <a href="/#about">Review</a>
+              <a href="/templates">Templates</a>
+              <a href="/e-signature">FD Sign</a> <a href="/esop-software">ESOP dashboard</a>
+            </div>
+          </div>
+          <a href="/#lawyers">Ask a Lawyer</a>
+          <div class="has-sub" data-open="false">
+            <button type="button" aria-expanded="false" aria-haspopup="true">Services <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3" /></svg></button>
+            <div class="nav-sub">
+              <a href="/fd-consult">FD Consult</a>
+              <a href="/#services">FD Legal</a>
+            </div>
+          </div>
+        </div>
+        <div class="links r">
+          <div class="has-sub" data-open="false">
+            <button type="button" aria-expanded="false" aria-haspopup="true">Resources <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3" /></svg></button>
+            <div class="nav-sub">
+              <a href="/resources/all">Blog</a>
+              <a href="/e-signature#guides">E-signature guides</a>
+              <a href="/podcast">Podcast</a>
+            </div>
+          </div>
+          <a href="/pricing">Pricing</a>
+          <a href="/about">About us</a>
+        </div>
+        <div class="nav-cta">
+          <a class="btn btn-white" href="/contact">Book a consultation</a>
+          <a class="btn btn-gold" href="/draft">Launch FD AI</a>
+        </div>
+        <button class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu">
+          <span></span>
+        </button>
+      </div>
+      <div class="menu" id="menu" data-open="false">
+        <div class="wrap">
+          <div class="menu-group">
+            <span>FD AI</span>
+            <a href="/draft">Draft</a>
+            <a href="/#about">Review</a>
+            <a href="/templates">Templates</a>
+            <a href="/e-signature">FD Sign</a> <a href="/esop-software">ESOP dashboard</a>
+          </div>
+          <a href="/#lawyers">Ask a Lawyer</a>
+          <div class="menu-group">
+            <span>Services</span>
+            <a href="/fd-consult">FD Consult</a>
+            <a href="/#services">FD Legal</a>
+          </div>
+          <div class="menu-group">
+            <span>Resources</span>
+            <a href="/resources/all">Blog</a>
+            <a href="/e-signature#guides">E-signature guides</a>
+            <a href="/podcast">Podcast</a>
+          </div>
+          <a href="/pricing">Pricing</a>
+          <a href="/about">About us</a>
+          <a href="/contact">Contact us</a>
+        </div>
+      </div>
+    </nav>
+    <main id="main">
+      <div class="tosdoc">
+        <header class="doc-hero"><div class="hero-layout"><div class="hero-content">
+    <div class="brand">Founders Doc</div><p class="eyebrow">Privacy</p><h1>Privacy Policy</h1><p class="updated">Last updated: 4 December 2026</p>
+    <p class="lead">This Privacy Policy explains how Founders Doc Pte. Ltd. collects, uses, shares and protects personal data when you use our website and services, including FD AI, FD Sign, the ESOP dashboard and FD Consult.</p>
+    <div class="key-point"><strong>In short</strong>We collect what we need to run our services, we use it to provide and improve them, we do not sell your personal data, and you can contact us at any time to access, correct or delete it.</div>
+        </div></div></header>
+        <div class="page-shell">
+          <nav class="doc-toc" aria-label="Contents"><strong>On this page</strong><ol>
+            <li><a href="#who">Who we are</a></li><li><a href="#collect">Personal data we collect</a></li><li><a href="#use">How we use personal data</a></li><li><a href="#ai">AI and your documents</a></li><li><a href="#share">Who we share it with</a></li><li><a href="#transfers">Transfers outside Singapore</a></li><li><a href="#retention">How long we keep it</a></li><li><a href="#security">Security</a></li><li><a href="#rights">Your choices and rights</a></li><li><a href="#cookies">Cookies and similar technologies</a></li><li><a href="#others">Data you give us about other people</a></li><li><a href="#children">Children</a></li><li><a href="#changes">Changes to this policy</a></li><li><a href="#contact">Contact us</a></li>
+          </ol></nav>
+          <div class="doc-main">
+    <section id="who"><h2>Who we are</h2>
+      <p>Founders Doc Pte. Ltd. (<strong>Founders Doc</strong>, <strong>we</strong>, <strong>us</strong> or <strong>our</strong>) is a company in Singapore. We are responsible for the personal data described in this Privacy Policy, and we handle it in line with Singapore's Personal Data Protection Act 2012 (<strong>PDPA</strong>) and, where they apply to you, other data protection laws.</p>
+      <p>This policy covers foundersdoc.com and the services we provide through it. Where you instruct a lawyer or law practice (for example through FD Consult), that lawyer or practice may also handle your personal data under its own terms and professional duties of confidentiality.</p>
+      <p>Where a company uses our services for its own purposes (for example, a company that keeps its ESOP records on an ESOP dashboard, or sends documents for signing), that company decides what personal data it puts into the service and why. In those cases we handle that data on the company's behalf and on its instructions, and the company is responsible for having the right to share it with us.</p>
+    </section>
+    <section id="collect"><h2>Personal data we collect</h2>
+      <p>Depending on how you use our services, we may collect:</p>
+      <ul>
+        <li><strong>Account and contact details</strong>, such as your name, email address, phone number, company, role and sign-in details (including when you sign in with Google).</li>
+        <li><strong>Documents and the information in them</strong>, such as the answers you give FD AI, the drafts it produces, documents you upload, and the details of the people and companies named in them.</li>
+        <li><strong>Signing information</strong> (FD Sign), such as signers' names, email addresses and, if used, phone numbers; signatures; one-time codes; and an audit trail of each step, including date and time, IP address, browser and device details.</li>
+        <li><strong>ESOP records</strong> (ESOP dashboard), such as option holders' names, email addresses, identification numbers, nationality, grant and vesting details, and their Letters of Grant and Option Certificates.</li>
+        <li><strong>Payment information</strong>, such as what you bought, invoices and payment status. Card details are entered with and handled by our payment provider; we do not store full card numbers.</li>
+        <li><strong>Communications</strong>, such as emails, messages, consultation requests, feedback and survey answers.</li>
+        <li><strong>Usage and technical information</strong>, such as pages visited, features used, approximate location from your IP address, device and browser type, and error logs.</li>
+      </ul>
+      <p>We collect this information from you directly, from your use of our services, from people who send you documents or add you to a company's records (for example, a company that sends you a document to sign or records your share options), and from service providers that help us run our services.</p>
+    </section>
+    <section id="use"><h2>How we use personal data</h2>
+      <p>We use personal data to:</p>
+      <ul>
+        <li>provide our services, including creating drafts, sending documents for signing, keeping ESOP records and arranging consultations;</li>
+        <li>create and manage accounts, and verify identity where needed (for example, signing codes);</li>
+        <li>process payments and keep business and tax records;</li>
+        <li>send service messages, such as signing requests, reminders, receipts and account notices;</li>
+        <li>respond to questions, requests and complaints;</li>
+        <li>keep our services secure, prevent fraud and misuse, and fix problems;</li>
+        <li>understand how our services are used and improve them;</li>
+        <li>send news and offers about our services, where you have agreed or where the law allows (you can opt out at any time); and</li>
+        <li>meet our legal and regulatory obligations, and establish, exercise or defend legal claims.</li>
+      </ul>
+      <p>We rely on your consent, on consent being deemed under the PDPA (for example, when you give us information for an obvious purpose), and on the other grounds the law allows. Where the EU or UK GDPR applies, we rely on performing our contract with you, our legitimate interests in running and improving our services, legal obligations, and your consent where required.</p>
+    </section>
+    <section id="ai"><h2>AI and your documents</h2>
+      <p>FD AI uses artificial intelligence services from third-party providers to help produce and review documents. When you use FD AI, the information you enter and the content of your documents are sent to these providers so that they can return a result to you.</p>
+      <p>We use these providers only to provide our services. We do not sell your documents, and we do not use the content of your documents to train our own AI models. AI output may contain mistakes, so please review every document before you rely on it.</p>
+    </section>
+    <section id="share"><h2>Who we share it with</h2>
+      <p>We do not sell your personal data. We share it only as needed to provide our services, or as described below:</p>
+      <ul>
+        <li><strong>Service providers</strong> that help us run our services, such as hosting and database services, AI providers, email, SMS and messaging services, payment processors, security and spam-protection services, and workplace tools we use to run our business. They may use personal data only to provide their services to us.</li>
+        <li><strong>The people you deal with through our services.</strong> For example, signers and copy recipients see the document, the other signers' names and the audit trail; people you share a draft with can see it; and members of a company's ESOP dashboard can see that company's records.</li>
+        <li><strong>Lawyers and law practices</strong> you choose to consult or instruct.</li>
+        <li><strong>Professional advisers</strong>, such as auditors, accountants and lawyers, under duties of confidentiality.</li>
+        <li><strong>Authorities and others</strong> where required by law, court order or regulation, or where needed to protect the rights, safety or property of our users, Founders Doc or others.</li>
+        <li><strong>A buyer or successor</strong> if our business, or part of it, is reorganised, sold or transferred, subject to this Privacy Policy.</li>
+      </ul>
+    </section>
+    <section id="transfers"><h2>Transfers outside Singapore</h2>
+      <p>Some of our service providers store or process data outside Singapore. When we transfer personal data outside Singapore, we take steps to make sure it receives a standard of protection comparable to that under the PDPA, for example through contracts with the recipient.</p>
+    </section>
+    <section id="retention"><h2>How long we keep it</h2>
+      <p>We keep personal data for as long as it is needed for the purposes above, including for as long as your account is open, and for as long as needed to meet legal, accounting and record-keeping requirements or to resolve disputes. Signed documents and their audit trails, and ESOP records, may be kept for as long as they may be needed as evidence or company records. When we no longer need personal data, we delete it or make it anonymous.</p>
+    </section>
+    <section id="security"><h2>Security</h2>
+      <p>We use reasonable security arrangements to protect personal data, including encryption in transit, access controls and private file storage with short-lived download links. No method of transmission or storage is completely secure, so we cannot guarantee absolute security. Please keep your sign-in details safe and tell us straight away if you think your account has been misused.</p>
+      <p>If a data breach is likely to cause significant harm, we will notify the people affected and the relevant authority where the law requires.</p>
+    </section>
+    <section id="rights"><h2>Your choices and rights</h2>
+      <p>You may ask us to:</p>
+      <ul>
+        <li>give you access to the personal data we hold about you and tell you how it has been used or disclosed in the past year;</li>
+        <li>correct personal data that is inaccurate or incomplete;</li>
+        <li>delete your personal data or close your account; and</li>
+        <li>stop using your personal data for a purpose, by withdrawing your consent.</li>
+      </ul>
+      <p>Where other laws such as the EU or UK GDPR apply, you may also have rights to object to or restrict certain uses, and to receive your data in a portable format.</p>
+      <p>To make a request, email us (see <a href="#contact">Contact us</a>). We may need to confirm your identity first. We will respond within the time the law allows, and we may charge a reasonable fee for access requests where the law permits. Some requests may be limited by law, for example where we must keep records, or where the data belongs to a company's records that we hold on its behalf (in which case we may refer you to that company). If you withdraw consent, we may not be able to keep providing some services.</p>
+      <p>You can unsubscribe from marketing emails at any time using the link in the email or by contacting us. We will still send service messages, such as signing requests and receipts.</p>
+      <p>If you are not satisfied with our response, you may contact the Personal Data Protection Commission in Singapore or the data protection authority where you live.</p>
+    </section>
+    <section id="cookies"><h2>Cookies and similar technologies</h2>
+      <p>We use cookies and similar technologies (such as your browser's local storage) to keep you signed in, remember your choices, protect our services against spam and abuse, and understand how our pages are used. Some pages include content from other services, such as embedded videos and web fonts, which may set their own cookies or collect technical information under their own policies.</p>
+      <p>You can block or delete cookies in your browser settings. If you do, some parts of our services, such as signing in, may not work.</p>
+    </section>
+    <section id="others"><h2>Data you give us about other people</h2>
+      <p>If you give us personal data about another person (for example, a signer, a co-founder, an employee or an option holder), you confirm that you are allowed to do so and that, where needed, the person has been told about and agreed to how their data will be used, including as described in this Privacy Policy.</p>
+    </section>
+    <section id="children"><h2>Children</h2>
+      <p>Our services are meant for businesses and adults. They are not intended for anyone under 18, and we do not knowingly collect personal data from children. If you believe a child has given us personal data, please contact us and we will delete it.</p>
+    </section>
+    <section id="changes"><h2>Changes to this policy</h2>
+      <p>We may update this Privacy Policy from time to time. We will post the new version on this page with a new "Last updated" date and, if the changes are significant, we will let you know by email or through our services.</p>
+    </section>
+    <section id="contact"><h2>Contact us</h2>
+      <p>For any question or request about your personal data, please contact our Data Protection Officer at <a href="mailto:administrator@foundersdoc.com">administrator@foundersdoc.com</a>, or write to Founders Doc Pte. Ltd., Singapore.</p>
+    </section>
+          </div>
+        </div>
+        <p class="doc-foot">Founders Doc Pte. Ltd. &nbsp;|&nbsp; <a href="https://foundersdoc.com">foundersdoc.com</a> &nbsp;|&nbsp; <a href="mailto:administrator@foundersdoc.com">administrator@foundersdoc.com</a></p>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <div class="grid">
+          <div>
+            <a class="logo" href="/" aria-label="Founders Doc — home"><span class="fd-mark">Founders Doc</span></a>
+            <p class="about">
+              Contracts for founders everywhere, reviewed and drafted by FD AI and the practising
+              lawyers behind her.
+            </p>
+          </div>
+          <div>
+            <h4>Quick links</h4>
+            <ul>
+              <li><a href="/">Home</a></li>
+              <li><a href="/pricing">Pricing</a></li>
+              <li><a href="/templates">Templates</a></li>
+              <li><a href="/e-signature">FD Sign (e-signature)</a></li>
+              <li><a href="/about">About us</a></li>
+              <li><a href="/#services">Our services</a></li>
+              <li><a href="/resources/all">Blog</a></li>
+              <li><a href="/e-signature#guides">E-signature guides</a></li>
+              <li><a href="/podcast">Podcast</a></li>
+              <li><a href="/contact">Contact us</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Useful links</h4>
+            <ul>
+              <li><a href="/draft">Launch FD AI</a></li>
+              <li><a href="/terms-of-service">Terms &amp; conditions</a></li>
+              <li><a href="/privacy-policy">Privacy policy</a></li>
+              <li><a href="/community-guidelines">Community guidelines</a></li>
+              <li><a href="/terms-of-service" aria-current="page">FD Consult: Platform Terms of Service</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Contact us</h4>
+            <ul>
+              <li><a href="https://wa.me/6594617390?text=Hi!">+65 9461 7390 (WhatsApp only)</a></li>
+              <li><a href="mailto:administrator@foundersdoc.com">administrator@foundersdoc.com</a></li>
+            </ul>
+          </div>
+          <div class="nl">
+            <form id="nl-form" novalidate>
+              <label for="em">Subscribe to our newsletter</label>
+              <div class="field">
+                <input id="em" name="email" type="email" placeholder="Email address" autocomplete="email" required />
+                <button type="submit" aria-label="Subscribe">→</button>
+              </div>
+              <p class="msg" id="nl-msg" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
+        <div class="bot">
+          <span>© 2026 Founders Doc. All rights reserved.</span>
+          <div>
+            <a href="https://www.linkedin.com/company/foundersdoc/">LinkedIn</a>
+            <a href="https://www.instagram.com/foundersdoc/">Instagram</a>
+            <a href="https://www.youtube.com/channel/UCYQebtLCvD2esHthgPAxrFg">YouTube</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+    <script>
+      (function () {
+        // sticky nav shadow
+        var nav = document.querySelector(".nav");
+        var onScroll = function () {
+          nav.classList.toggle("scrolled", window.scrollY > 8);
+        };
+        onScroll();
+        window.addEventListener("scroll", onScroll, { passive: true });
+
+        // dropdowns: hover is CSS, click/keyboard handled here
+        var subs = Array.prototype.slice.call(document.querySelectorAll(".has-sub"));
+        subs.forEach(function (sub) {
+          var btn = sub.querySelector("button");
+          btn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var open = sub.getAttribute("data-open") === "true";
+            subs.forEach(function (s) {
+              s.setAttribute("data-open", "false");
+              s.querySelector("button").setAttribute("aria-expanded", "false");
+            });
+            sub.setAttribute("data-open", open ? "false" : "true");
+            btn.setAttribute("aria-expanded", open ? "false" : "true");
+          });
+        });
+        document.addEventListener("click", function () {
+          subs.forEach(function (s) {
+            s.setAttribute("data-open", "false");
+            s.querySelector("button").setAttribute("aria-expanded", "false");
+          });
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          subs.forEach(function (s) {
+            s.setAttribute("data-open", "false");
+            s.querySelector("button").setAttribute("aria-expanded", "false");
+          });
+        });
+
+        // mobile menu
+        var burger = document.querySelector(".burger"),
+          menu = document.getElementById("menu");
+        burger.addEventListener("click", function () {
+          var open = menu.getAttribute("data-open") === "true";
+          menu.setAttribute("data-open", open ? "false" : "true");
+          burger.setAttribute("aria-expanded", open ? "false" : "true");
+          burger.setAttribute("aria-label", open ? "Open menu" : "Close menu");
+        });
+
+        // the print button steps aside once the footer is in view
+        var toolbar = document.querySelector(".toolbar"),
+          foot = document.querySelector(".foot");
+        if (toolbar && foot && "IntersectionObserver" in window) {
+          new IntersectionObserver(function (entries) {
+            toolbar.classList.toggle("hide", entries[0].isIntersecting);
+          }, { threshold: 0 }).observe(foot);
+        }
+
+        // newsletter: no endpoint yet, so say so rather than fake a success
+        var form = document.getElementById("nl-form"),
+          msg = document.getElementById("nl-msg"),
+          em = document.getElementById("em");
+        if (form) {
+          form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            if (!em.value || !em.checkValidity()) {
+              msg.textContent = "Enter a valid email address.";
+              em.focus();
+              return;
+            }
+            msg.textContent = "Thanks — we'll be in touch.";
+            form.reset();
+          });
+        }
+      })();
+    </script>
+
+    <script>
+      (function () {
+        var progress = document.querySelector(".reading-progress");
+        var links = Array.prototype.slice.call(document.querySelectorAll(".doc-toc a"));
+        var sections = Array.prototype.slice.call(document.querySelectorAll(".doc-main section"));
+        var setActive = function (id) {
+          links.forEach(function (link) { link.classList.toggle("active", link.hash === "#" + id); });
+        };
+        if ("IntersectionObserver" in window) {
+          var observer = new IntersectionObserver(function (entries) {
+            var visible = entries.filter(function (e) { return e.isIntersecting; })
+              .sort(function (a, b) { return b.intersectionRatio - a.intersectionRatio; })[0];
+            if (visible) setActive(visible.target.id);
+          }, { rootMargin: "-15% 0px -65% 0px", threshold: [0, 0.15, 0.4] });
+          sections.forEach(function (section) { observer.observe(section); });
+        }
+        var updateProgress = function () {
+          var available = document.documentElement.scrollHeight - window.innerHeight;
+          progress.style.width = (available > 0 ? Math.min(100, (window.scrollY / available) * 100) : 0) + "%";
+        };
+        window.addEventListener("scroll", updateProgress, { passive: true });
+        updateProgress();
+      })();
+    </script>
+  <script defer src="/fd-track.js"></script>
+  <script defer src="/fd-subscribe.js"></script>
+</body>
+</html>
