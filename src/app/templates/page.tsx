@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE } from "@/lib/seo";
+import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import { TRIAL } from "@/lib/billing/plans";
 import { TEMPLATES, TEMPLATE_GROUPS, draftLink, pageLabel } from "@/lib/templates/data";
 import { Breadcrumbs, CtaBand, Disclaimer, TemplateLd } from "./parts";
@@ -28,6 +28,7 @@ export const metadata: Metadata = {
     url: URL,
     siteName: "Founders Doc",
     type: "website",
+    images: [SHARE_IMAGE],
   },
 };
 

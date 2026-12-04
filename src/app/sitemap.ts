@@ -31,8 +31,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
   const fromFiles = new Set(STATIC_ARTICLES.map((a) => a.slug));
   return [
-    /* the article list's canonical address ends in "/" (0215) */
-    ...PUBLIC_PAGES.map((p) => page(p ? `/${p}${p === "resources/all" ? "/" : ""}` : "", p ? 0.6 : 1)),
+    /* 0339: the article list is /resources/all, no "/" at the end: with it, the address redirects (308),
+       so Google saw a canonical that redirects and could leave the page out (0215 had added the "/") */
+    ...PUBLIC_PAGES.map((p) => page(p ? `/${p}` : "", p ? 0.6 : 1)),
     page("/draft", 0.9),
     /* 0226: FD Sign compared with DocuSign, Dropbox Sign (HelloSign) and PandaDoc, on one page */
     page(COMPARE_PATH, 0.7),

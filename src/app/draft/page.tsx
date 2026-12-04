@@ -21,7 +21,7 @@ import { loadCompanyProfile, loadPrefill } from "@/lib/settings.server";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { draftHref, PUBLIC_SLUG, slugFromParam } from "@/lib/doc-links";
-import { fdAiLd, ldJson } from "@/lib/seo";
+import { fdAiLd, ldJson, SHARE_IMAGE } from "@/lib/seo";
 
 /* The one screen in the app Google is welcome to read: a visitor can open it
    without an account, so it is what a search for "draft an NDA online" should
@@ -139,8 +139,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
     title: { absolute: title },
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, siteName: "Founders Doc", type: "website" },
-    twitter: { card: "summary", title, description },
+    openGraph: { title, description, url, siteName: "Founders Doc", type: "website", images: [SHARE_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [SHARE_IMAGE.url] },
   };
 }
 export const dynamic = "force-dynamic";

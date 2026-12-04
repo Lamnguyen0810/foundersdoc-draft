@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE } from "@/lib/seo";
+import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import { COMPARE_PATH, SIGN_LIVE } from "@/lib/products/compare";
 import { GUIDES, guidePath } from "@/lib/products/esign-guides";
 import { CHECKLIST, ETA_URL, EXCLUDED, FD_SIGN_RECORD, LAW, LAW_CHECKED, LAW_FAQS, LAW_PATH, RULES, TESTS } from "@/lib/products/esign-law";
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   description: LAW.description,
   robots: { index: true, follow: true },
   alternates: { canonical: url },
-  openGraph: { title: LAW.title, description: LAW.description, url, siteName: "Founders Doc", type: "article" },
+  openGraph: { title: LAW.title, description: LAW.description, url, siteName: "Founders Doc", type: "article", images: [SHARE_IMAGE] },
 };
 
 export default function ESignLawPage() {

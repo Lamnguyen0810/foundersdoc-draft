@@ -4,7 +4,7 @@ import { signPricingLive } from "@/lib/sign/allowance";
 import { phoneChannels } from "@/lib/sign/phone";
 import { pricedCatalogue } from "@/lib/billing/prices";
 import { MEMBERSHIPS, PACKS, TRIAL, money } from "@/lib/billing/plans";
-import { SITE, fdAiLd, ldJson } from "@/lib/seo";
+import { SITE, fdAiLd, ldJson, SHARE_IMAGE } from "@/lib/seo";
 
 /**
  * /pricing — FD AI's prices, for anybody.
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   robots: { index: true, follow: true },
   alternates: { canonical: `${SITE}/pricing` },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE}/pricing`, siteName: "Founders Doc", type: "website" },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: `${SITE}/pricing`, siteName: "Founders Doc", type: "website", images: [SHARE_IMAGE] },
 };
 
 export default async function PricingPage() {
