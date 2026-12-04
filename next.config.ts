@@ -120,7 +120,14 @@ const WWW = { source: "/:path*", has: [{ type: "host" as const, value: "www.foun
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return [WWW, ...STAND_INS.map((r) => ({ ...r, permanent: false })), ...OLD_SITE.map((r) => ({ ...r, permanent: true }))];
+    return [
+      WWW,
+      ...STAND_INS.map((r) => ({ ...r, permanent: false })),
+      ...OLD_SITE.map((r) => ({ ...r, permanent: true })),
+      /* 0341: each article also opened at /<slug> (no /resources/), a second copy Google ranked separately
+         (/nda-vs-confidentiality-agreement: 188 impressions at #52). One address: /resources/<slug>. */
+      ...RESOURCE_ARTICLES.map((p) => ({ source: `/${p}`, destination: `/resources/${p}`, permanent: true })),
+    ];
   },
   async rewrites() {
     return {
