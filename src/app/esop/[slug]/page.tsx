@@ -6,6 +6,7 @@ import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
 import { canResetSimulation } from "@/lib/esop/sim-reset";
 import type { EsopBatch, EsopCompany, EsopDocument, EsopHolder, EsopRun, EsopSettings, MemberRole } from "@/lib/esop/vesting";
 import EsopSheet from "./EsopSheet";
+import type { FileDelete, Folder } from "@/lib/esop/doc-tree";
 import { DEMO_BATCHES, DEMO_COMPANY, DEMO_DOCUMENTS, DEMO_HOLDERS, DEMO_NEW_COMPANY } from "../demo";
 import "../esop.css";
 
@@ -61,8 +62,9 @@ export default async function EsopPage({
           focusRef={null}
           supabaseUrl={null}
           supabaseKey={null}
-          settings={{ self_serve: true, holder_access: false, alert_days: [14, 7, 0], alert_emails: [], plan: "free", ready: true }}
+          settings={{ self_serve: true, holder_access: false, alert_days: [14, 7, 0], alert_emails: [], plan: "free", ready: true, file_delete: "admins" }}
           access={{ role: "ceo", canEdit: true, canManage: true }}
+          folders={[]}
         />
       );
     /* 0262 preview (?demo=client): the dashboard exactly as a client's own login sees it (View only, may approve):
@@ -84,6 +86,7 @@ export default async function EsopPage({
           settings={{ self_serve: false, holder_access: false, alert_days: [], alert_emails: [], finance_emails: [], plan: "free", ready: true }}
           access={{ role: "viewer", canEdit: false, canManage: false }}
           canDownload={false}
+          folders={[]}
         />
       );
     return (
@@ -104,8 +107,9 @@ export default async function EsopPage({
         focusRef={focusRef}
         supabaseUrl={null}
         supabaseKey={null}
-        settings={{ self_serve: false, holder_access: true, alert_days: [], alert_emails: ["hr@example.com"], finance_emails: ["finance@example.com"], plan: "premium", ready: true }}
+        settings={{ self_serve: false, holder_access: true, alert_days: [], alert_emails: ["hr@example.com"], finance_emails: ["finance@example.com"], plan: "premium", ready: true, file_delete: "fd" }}
         access={{ role: "ceo", canEdit: true, canManage: true }}
+        folders={[]}
       />
     );
   }
@@ -183,6 +187,11 @@ export default async function EsopPage({
   /* the database decides (its own clock, the same rule as the files themselves); before 135 is run there is no pass yet */
   const passRes = await supabase.rpc("esop_can_download", { p_company: company.id });
   const canDownload = admin || settings.self_serve || settings.plan === "premium" || (!passRes.error && passRes.data === true);
+  /* 0338 (SQL 151): the document tabs' folders, and who may delete files. Before 151: no folders, nobody deletes. */
+  const foldersRes = await supabase.from("esop_folders").select("id, section, parent_id, name, created_at").eq("company_id", company.id);
+  const folders = foldersRes.error ? null : ((foldersRes.data ?? []) as Folder[]);
+  const delRes = await supabase.from("esop_companies").select("file_delete").eq("id", company.id).maybeSingle();
+  if (!delRes.error) settings.file_delete = ((delRes.data as { file_delete?: FileDelete } | null)?.file_delete ?? "fd") as FileDelete;
   /* Option pool (121). Before 121 is run the column is missing: the card then says "not set". */
   const poolRes = await supabase.from("esop_companies").select("option_pool").eq("id", company.id).maybeSingle();
   const option_pool = poolRes.error ? null : ((poolRes.data as { option_pool?: number | null } | null)?.option_pool ?? null);
@@ -262,6 +271,7 @@ export default async function EsopPage({
       focusRef={focusRef}
       supabaseUrl={supabaseUrl()}
       supabaseKey={supabasePublishableKey()}
+      folders={folders}
     />
   );
 }

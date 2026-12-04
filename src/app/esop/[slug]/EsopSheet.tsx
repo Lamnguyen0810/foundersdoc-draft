@@ -26,6 +26,8 @@ import {
 import { buildXlsx, zip, type XSheet } from "@/lib/esop/xlsx";
 import BulkUpload from "./BulkUpload";
 import SettingsPage from "./SettingsPage";
+import DocsExplorer from "./DocsExplorer";
+import type { Folder } from "@/lib/esop/doc-tree";
 import "./overview.css";
 import { Ic, type IconName } from "./icons";
 import { ASK_CC, buildRows, fileSize, nf, shortNames, type Grant, type Row } from "./model";
@@ -89,6 +91,8 @@ interface Props {
   access?: { role: MemberRole | null; canEdit: boolean; canManage: boolean };
   /** 0263: may this login open, download or export? Absent = yes (Founders Doc, Premium, a paid pass, or the company's own dashboard). */
   canDownload?: boolean;
+  /** 0338 (SQL 151): the document tabs' folders; null before 151 is run */
+  folders?: Folder[] | null;
 }
 
 const BUCKET = "esop-docs";
@@ -110,20 +114,14 @@ const LEAVER: Record<LeaverType | "Active", [string, string]> = {
   Bad: ["Bad leaver", "bad"],
   Unvested: ["Unvested", "grey"],
 };
-const SECTION_TITLE: Record<Exclude<Section, "esop" | "settings">, string> = {
-  esop_rules: "ESOP rules",
-  resolution: "Resolutions",
-  letter_of_grant: "Letters of Grant",
-  certificate: "Option certificates",
-  all: "All documents",
-};
-const KIND_TEXT: Record<string, string> = { letter_of_grant: "Letter of Grant", certificate: "Option certificate", esop_rules: "ESOP rules", resolution: "Resolution", other: "Document" };
 
 export default function EsopSheet(props: Props) {
   const { company, role } = props;
   const [holders, setHolders] = useState<EsopHolder[]>(props.holders);
   const [batches, setBatches] = useState<EsopBatch[]>(props.batches);
   const [docs, setDocs] = useState<EsopDocument[]>(props.documents);
+  /* 0338: the document tabs' folders (null = SQL 151 not run yet) */
+  const [folders, setFolders] = useState<Folder[] | null>(props.folders ?? null);
   const [runs, setRuns] = useState<EsopRun[]>(props.runs);
   const [paying, setPaying] = useState("");
   const [requests, setRequests] = useState<Record<string, NonNullable<EsopRun["request"]>>>(props.requests ?? {});
@@ -163,7 +161,7 @@ export default function EsopSheet(props: Props) {
   const [busy, setBusy] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const csvRef = useRef<HTMLInputElement>(null);
-  const upTarget = useRef<{ holder: EsopHolder | null; kind: DocKind | CompanyDocKind; tranche: number | null; label: DocLabel | null } | null>(null);
+  const upTarget = useRef<{ holder: EsopHolder | null; kind: DocKind | CompanyDocKind; tranche: number | null; label: DocLabel | null; folder?: string | null } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const registerRef = useRef<HTMLDivElement>(null);
 
@@ -515,8 +513,8 @@ export default function EsopSheet(props: Props) {
 
   /* ── documents ──────────────────────────────────────────────────────── */
 
-  function pickFile(holder: EsopHolder | null, kind: DocKind | CompanyDocKind, tranche: number | null = null, label: DocLabel | null = null) {
-    upTarget.current = { holder, kind, tranche, label };
+  function pickFile(holder: EsopHolder | null, kind: DocKind | CompanyDocKind, tranche: number | null = null, label: DocLabel | null = null, folder: string | null = null) {
+    upTarget.current = { holder, kind, tranche, label, folder };
     if (fileRef.current) {
       fileRef.current.value = "";
       fileRef.current.click();
@@ -527,7 +525,7 @@ export default function EsopSheet(props: Props) {
     const t = upTarget.current;
     if (!t) return;
     if (t.holder) await uploadFor(t.holder, t.kind as DocKind, file, t.tranche, t.label);
-    else await uploadCompany(t.kind as CompanyDocKind, file);
+    else await uploadCompany(t.kind as CompanyDocKind, file, t.folder ?? null);
   }
 
   /* A holder's Letter of Grant or certificate (also used by FD's Bulk upload). True when stored. */
@@ -561,11 +559,12 @@ export default function EsopSheet(props: Props) {
   }
 
   /* The company's own documents (121): ESOP rules, Resolutions, other */
-  async function uploadCompany(kind: CompanyDocKind, file: File): Promise<boolean> {
+  async function uploadCompany(kind: CompanyDocKind, file: File, folder: string | null = null): Promise<boolean> {
     if (file.size > MAX_BYTES) return say(`${file.name} is over 10 MB.`);
     const safe = file.name.replace(/[^\w.\-]+/g, "_").slice(-80);
     const path = `${company.id}/company/${kind}-${crypto.randomUUID().slice(0, 8)}-${safe}`;
-    const row = { holder_id: null, kind, tranche: null, path, file_name: file.name.slice(0, 200), size_bytes: file.size };
+    /* 0338: "Upload here" in a folder puts it in that folder */
+    const row = { holder_id: null, kind, tranche: null, path, file_name: file.name.slice(0, 200), size_bytes: file.size, ...(folder ? { folder_id: folder } : {}) };
     if (!client) {
       setDocs((l) => [...l, { id: crypto.randomUUID(), ...row, uploaded_at: new Date().toISOString() }]);
       say(`${file.name} uploaded${local}`);
@@ -1491,16 +1490,27 @@ export default function EsopSheet(props: Props) {
                 say={say}
               />
             ) : (
-              <DocsPage
+              <DocsExplorer
+                key={section}
                 section={section}
                 docs={docs}
+                setDocs={setDocs}
                 holders={holders}
+                folders={folders}
+                setFolders={setFolders}
+                client={client}
+                companyId={company.id}
+                viewer={props.viewer}
+                canEdit={canEdit}
+                canManage={role === "admin" || !!props.access?.canManage}
+                fdAdmin={role === "admin"}
+                fileDelete={props.settings?.file_delete ?? null}
                 q={docQ}
                 setQ={setDocQ}
                 busy={busy === "zip"}
+                say={say}
                 onOpen={(d) => void openDoc(d)}
-                onUpload={(k) => pickFile(null, k)}
-                canUpload={canEdit}
+                onUpload={(k, folder) => pickFile(null, k, null, null, folder)}
                 onZip={(list, name) => void downloadZip(list, name)}
                 onHolder={(id) => setPanel({ kind: "holder", id })}
               />
@@ -2247,123 +2257,3 @@ function EditForm({ r, batches, role, live, showNotes, onCancel, onSave, say }: 
   );
 }
 
-/* ── the documents pages (sidebar: ESOP rules … All documents) ────────── */
-
-function DocsPage(p: {
-  section: Exclude<Section, "esop" | "settings">;
-  docs: EsopDocument[];
-  canUpload: boolean;
-  holders: EsopHolder[];
-  q: string;
-  setQ: (v: string) => void;
-  busy: boolean;
-  onOpen: (d: EsopDocument) => void;
-  onUpload: (kind: CompanyDocKind) => void;
-  onZip: (list: EsopDocument[], name: string) => void;
-  onHolder: (id: string) => void;
-}) {
-  const title = SECTION_TITLE[p.section];
-  const byId = new Map(p.holders.map((h) => [h.id, h]));
-  const list = p.docs
-    .filter((d) => p.section === "all" || d.kind === p.section)
-    .filter((d) => {
-      const s = p.q.trim().toLowerCase();
-      const who = d.holder_id ? (byId.get(d.holder_id)?.name ?? "") : "company";
-      const legal = d.holder_id ? (byId.get(d.holder_id)?.legal_name ?? "") : "";
-      return !s || d.file_name.toLowerCase().includes(s) || who.toLowerCase().includes(s) || legal.toLowerCase().includes(s);
-    })
-    .sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at));
-  const companyKind: CompanyDocKind | null = p.section === "esop_rules" ? "esop_rules" : p.section === "resolution" ? "resolution" : p.section === "all" ? "other" : null;
-  return (
-    <>
-      <header className="ev-title">
-        <h1>{title}</h1>
-        <span>
-          {list.length} {list.length === 1 ? "document" : "documents"}
-          {p.section === "letter_of_grant" || p.section === "certificate" ? " · upload them on each holder, under ESOP" : ""}
-        </span>
-      </header>
-      <div className="ev-oh">
-        <label className="ev-search wide">
-          <Ic n="search" w={2} />
-          <span className="ev-sr">Search documents</span>
-          <input type="search" placeholder="Search file or holder" value={p.q} onChange={(e) => p.setQ(e.target.value)} />
-        </label>
-        <div className="ev-ohb">
-          <button className="ev-btn" disabled={p.busy || !list.length} onClick={() => p.onZip(list, `${title}`)}>
-            <Ic n="download" />
-            Download all
-          </button>
-          {companyKind && p.canUpload && (
-            <button className="ev-btn gold" onClick={() => p.onUpload(companyKind)}>
-              <Ic n="upload" />
-              Upload {p.section === "all" ? "document" : title.replace(/s$/, "").replace(/^ESOP rule$/, "ESOP rules")}
-            </button>
-          )}
-        </div>
-      </div>
-      <section className="ev-reg">
-        <div className="ev-tablewrap">
-          <table className="ev-table">
-            <thead>
-              <tr>
-                <th style={{ paddingLeft: 20 }}>Document</th>
-                <th>Holder</th>
-                <th>Type</th>
-                <th>Uploaded</th>
-                <th className="ev-go" />
-              </tr>
-            </thead>
-            <tbody>
-              {list.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="ev-empty">
-                    {companyKind ? `No ${title.toLowerCase()} yet. Upload the signed copy so everyone finds it here.` : "None on file yet."}
-                  </td>
-                </tr>
-              )}
-              {list.map((d) => {
-                const h = d.holder_id ? byId.get(d.holder_id) : null;
-                return (
-                  <tr key={d.id}>
-                    <td style={{ paddingLeft: 20 }}>
-                      <button className="ev-docname" onClick={() => p.onOpen(d)}>
-                        <span className={`ev-pdf ${d.kind === "letter_of_grant" ? "red" : ""}`} aria-hidden="true">
-                          PDF
-                        </span>
-                        <span>
-                          <b>{d.file_name}</b>
-                          {d.size_bytes ? <span className="ev-sub">{fileSize(d.size_bytes)}</span> : null}
-                        </span>
-                      </button>
-                    </td>
-                    <td>
-                      {h ? (
-                        <button className="ev-link" onClick={() => p.onHolder(h.id)}>
-                          {h.legal_name?.trim() || h.name}
-                        </button>
-                      ) : (
-                        <span className="ev-muted">Company</span>
-                      )}
-                    </td>
-                    <td>
-                      {KIND_TEXT[d.kind] ?? "Document"}
-                      {d.kind === "certificate" && d.tranche ? ` · T${d.tranche}` : ""}
-                      {d.label && d.label !== "Original" ? ` · ${d.label}` : ""}
-                    </td>
-                    <td className="ev-muted">{fmtDay(d.uploaded_at.slice(0, 10))}</td>
-                    <td className="ev-go">
-                      <button onClick={() => p.onOpen(d)} aria-label={`Download ${d.file_name}`}>
-                        <Ic n="download" s={15} w={2} />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </>
-  );
-}

@@ -37,6 +37,16 @@ const P = {
   flow: <><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="7" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M6 9.5v3a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3M12 14.5v1" /></>,
   send: <path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z" />,
   note: <><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v4h4M8 12h8M8 16h5" /></>,
+  /* 0338: the file organiser */
+  trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>,
+  pencil: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></>,
+  grid: <><rect x="4" y="4" width="7" height="7" rx="1.2" /><rect x="13" y="4" width="7" height="7" rx="1.2" /><rect x="4" y="13" width="7" height="7" rx="1.2" /><rect x="13" y="13" width="7" height="7" rx="1.2" /></>,
+  list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
+  move: <><path d="M3 6h7l2 2h9v12H3z" /><path d="M9 14h7m-3-3 3 3-3 3" /></>,
+  newfolder: <><path d="M3 6h7l2 2h9v12H3z" /><path d="M12 11v6M9 14h6" /></>,
+  info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.8v.3" /></>,
+  restore: <><path d="M4 12a8 8 0 1 0 2.4-5.7" /><path d="M4 4v4h4" /></>,
+  dots: <><circle cx="5.5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="18.5" cy="12" r="1" /></>,
 } as const;
 
 export type IconName = keyof typeof P;

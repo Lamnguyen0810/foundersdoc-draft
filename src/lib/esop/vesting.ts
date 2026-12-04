@@ -34,6 +34,8 @@ export interface EsopSettings {
   plan: "free" | "premium";
   /** false until supabase/123 is run */
   ready: boolean;
+  /** 0338 (SQL 151): who may delete files; absent until 151 is run */
+  file_delete?: "fd" | "admins" | "editors";
 }
 
 /** "approver" is 107's older role: an Editor who approves (the settings show it as Editor). */
@@ -94,6 +96,10 @@ export interface EsopDocument {
   url?: string | null; // a link (a certificate made by Zapier, 106)
   file_name: string;
   uploaded_at: string;
+  /** 0338 (SQL 151): the folder it sits in, in its tab; null = the tab's top level */
+  folder_id?: string | null;
+  /** who added it: an email, or "FD Sign" for a certificate signed through FD Sign */
+  uploaded_by?: string | null;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

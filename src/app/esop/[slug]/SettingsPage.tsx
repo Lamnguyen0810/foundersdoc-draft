@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EsopCompany, EsopMember, EsopSettings, MemberRole } from "@/lib/esop/vesting";
 import { Ic } from "./icons";
 import { esopPremiumPrice } from "@/lib/billing/plans";
+import { FILE_DELETE_TEXT, type FileDelete } from "@/lib/esop/doc-tree";
 
 /**
  * Settings (Rachel, 6 Nov 2026), on every ESOP dashboard. The client's Admins change
@@ -16,6 +17,7 @@ import { esopPremiumPrice } from "@/lib/billing/plans";
  *   Access         who can open the dashboard, and what they may do
  *   Holder access  whether holders see their own options (Premium)
  *   Alerts         who is told before a vesting, and how long before
+ *   Files          who may delete documents (0338, SQL 151)
  */
 
 type Role = Exclude<MemberRole, "approver">;
@@ -68,6 +70,8 @@ export default function SettingsPage(p: {
   const [newFinance, setNewFinance] = useState("");
   const [financeDirty, setFinanceDirty] = useState(false);
   const [custom, setCustom] = useState("");
+  /* 0338: who may delete files (saved straight away, like people) */
+  const [fileDelete, setFileDelete] = useState<FileDelete | null>(p.settings.file_delete ?? null);
   const [busy, setBusy] = useState("");
   const [dirty, setDirty] = useState(false);
   const premium = p.settings.plan === "premium" || p.isAdmin;
@@ -158,6 +162,20 @@ export default function SettingsPage(p: {
     if (error) return p.say(why(error.message));
     setDirty(false);
     p.say("Settings saved");
+  }
+
+  async function saveFileDelete(v: FileDelete) {
+    const old = fileDelete;
+    setFileDelete(v);
+    if (!client) return p.say("Saved (preview, not stored)");
+    setBusy("files");
+    const { error } = await client.rpc("esop_set_file_delete", { p_company: company.id, p_who: v });
+    setBusy("");
+    if (error) {
+      setFileDelete(old);
+      return p.say(/esop_set_file_delete|does not exist/.test(error.message) ? "This needs supabase/151_esop_file_organiser.sql first." : why(error.message));
+    }
+    p.say(`Saved: ${FILE_DELETE_TEXT[v]} can delete files`);
   }
 
   async function sendAll() {
@@ -333,6 +351,27 @@ export default function SettingsPage(p: {
           </div>
         )}
         {premium && !p.settings.holder_access && <div className="ev-sub">Switch it on and save; you can then email holders their private links.</div>}
+      </section>
+
+      <section className="ev-card ev-set">
+        <div className="ev-seth">
+          <h2>Files</h2>
+          <span>Who can delete documents. Deleted files go to Recently deleted (at the bottom of each document page), where they can be restored.</span>
+        </div>
+        {fileDelete === null ? (
+          <div className="ev-sub">Needs supabase/151_esop_file_organiser.sql first. Until then nobody deletes files here.</div>
+        ) : (
+          <div className="ev-fx-choice" role="radiogroup" aria-label="Who can delete files">
+            {(Object.keys(FILE_DELETE_TEXT) as FileDelete[]).map((k) => (
+              <label key={k} className={fileDelete === k ? "on" : ""}>
+                <input type="radio" name="file-delete" checked={fileDelete === k} disabled={!can || busy === "files"} onChange={() => void saveFileDelete(k)} />
+                <b>{FILE_DELETE_TEXT[k]}</b>
+                <span>{k === "fd" ? "Your team can organise files, not delete them" : k === "admins" ? "People with the Admin role" : "Everyone except View only"}</span>
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="ev-setfoot">Everyone who can edit can make folders, move and rename files. Signed certificates from FD Sign can only be deleted by Founders Doc.</div>
       </section>
 
       <section className="ev-card ev-set">
