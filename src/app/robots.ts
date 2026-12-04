@@ -17,11 +17,11 @@ export default function robots(): MetadataRoute.Robots {
           "/admin",
           "/auth/",
           "/billing",
-          "/history",
           "/settings",
-          "/usage",
           "/login",
-          "/signup",
+          /* 0340: /history, /usage and /signup are no longer blocked: Google had listed them from links
+             without reading them ("Indexed, though blocked by robots.txt"). Reading them, it sees they are
+             not for search (noindex, or a redirect to sign in) and drops them. */
           "/zzqa",
           "/draft/",
           "/my-options/",
