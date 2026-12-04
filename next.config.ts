@@ -82,11 +82,45 @@ const OLD_SITE = [
   { source: "/fd-mxmn", destination: "/" },
   { source: "/my-account", destination: "/login" },
   { source: "/my-account/:path*", destination: "/login" },
+  /* 0340 (Search Console, 4 Dec 2026): the old WordPress addresses still in Google. Unknown addresses
+     went to the login page (noindex) or a 404, so they were dropped instead of passing their trust on. */
+  { source: "/author/:path*", destination: "/resources/all" },
+  { source: "/videos", destination: "/podcast" },
+  { source: "/courses", destination: "/resources/all" },
+  { source: "/courses/:path*", destination: "/resources/all" },
+  { source: "/case-studies", destination: "/fd-consult" },
+  { source: "/resources/:cat(operational|ma|hr|company-docs|general)", destination: "/resources/all" },
+  { source: "/resources/founder-vesting-clauses", destination: "/templates/co-founder-agreement" },
+  { source: "/wp-content/uploads/:path*", destination: "/resources/all" },
+  { source: "/terms-of-service-fdconsult", destination: "/terms-of-service" },
+  { source: "/founders-doc-about-us", destination: "/about" },
+  /* old blog posts, each to the closest page we have now */
+  { source: "/founders-doc-ai-vs-lawyer-can-chatgpts-nda-survive-legal-scrutiny", destination: "/resources/how-to-draft-an-nda-online" },
+  { source: "/employee-share-option-plans-esop-for-startups-explained", destination: "/esop-software" },
+  { source: "/lucky-shareholders-agreement", destination: "/templates/shareholders-agreement" },
+  { source: "/summary-of-shareholder-rights", destination: "/templates/shareholders-agreement" },
+  { source: "/hiring-as-a-startup", destination: "/templates/employment-contract" },
+  { source: "/preparing-your-employment-docs-for-investors", destination: "/templates/employment-contract" },
+  { source: "/depp-vs-heard-workplace-edition", destination: "/templates/employment-contract" },
+  { source: "/co-founder-dispute-video", destination: "/templates/co-founder-agreement" },
+  { source: "/fd-i-fundraising-101-world-cup-edition", destination: "/resources/what-is-a-term-sheet" },
+  { source: "/advisor-agreement", destination: "/templates" },
+  { source: "/setting-up-a-startup-in-singapore-watch-this-founders-doc", destination: "/podcast" },
+  { source: "/:slug(aunty-rachels-.*)", destination: "/templates/nda" },
+  { source: "/:slug(mcdonalds-ceo-fired-.*)", destination: "/templates/employment-contract" },
+  {
+    source:
+      "/:slug(navigating-tough-times-.*|a-quick-guide-on-companies-act|a-guide-for-start-up-explorers|ma-cheat-sheet-startup-founders|flipping-into-singapore-a-quick-guide|legal-docs-journey-monopoly|game-changer-alert-.*|founders-doc-.*)",
+    destination: "/resources/all",
+  },
 ];
+
+/* 0340: www.foundersdoc.com showed the same pages as foundersdoc.com (Google listed both); one address only */
+const WWW = { source: "/:path*", has: [{ type: "host" as const, value: "www.foundersdoc.com" }], destination: "https://foundersdoc.com/:path*", permanent: true };
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return [...STAND_INS.map((r) => ({ ...r, permanent: false })), ...OLD_SITE.map((r) => ({ ...r, permanent: true }))];
+    return [WWW, ...STAND_INS.map((r) => ({ ...r, permanent: false })), ...OLD_SITE.map((r) => ({ ...r, permanent: true }))];
   },
   async rewrites() {
     return {
