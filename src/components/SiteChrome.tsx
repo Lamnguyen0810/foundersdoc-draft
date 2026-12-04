@@ -161,7 +161,11 @@ function AccountChip({
             was reachable only from the paywall — which is to say, only once you
             had already run out. Somebody wanting to top up in advance had no
             way in but to type the URL. */}
-        <Link href="/billing">Credits</Link>
+        {/* 0342: the person's own documents in each product, first; before, FD Sign's documents and past
+            drafts were only in the footer */}
+        <Link href="/history">Past drafts</Link>
+        <Link href="/fd-sign">FD Sign · My documents</Link>
+        <Link href="/billing">Plans &amp; credits</Link>
         <Link href="/usage">Usage</Link>
         {/* 0245: the way in to the person's own ESOP dashboard. /esop opens it straight away when they
             have one, lists them when they have several, and offers to create one when they have none.
@@ -252,10 +256,12 @@ export function AppNav({
             <Link href="/templates" aria-current={here("/templates")}>
               Templates
             </Link>
-            <Link href="/e-signature" aria-current={here("/e-signature")}>
+            {/* 0342: signed in, FD Sign and ESOP dashboard open your own documents and dashboard;
+                signed out, the pages about them. Same items, same order either way. */}
+            <Link href={signedIn ? "/fd-sign" : "/e-signature"} aria-current={here(signedIn ? "/fd-sign" : "/e-signature")}>
               FD Sign
             </Link>
-            <Link href="/esop-software" aria-current={here("/esop-software")}>
+            <Link href={signedIn ? "/esop" : "/esop-software"} aria-current={here(signedIn ? "/esop" : "/esop-software")}>
               ESOP dashboard
             </Link>
           </Dropdown>
@@ -268,9 +274,10 @@ export function AppNav({
 
         <div className="links r">
           <Dropdown label="Resources" {...sub("res")}>
-            <a href="/resources">Blog</a>
+            {/* a plain link: /resources/all is the static blog page (a rewrite), not the [slug] route */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/resources/all">Blog</a>
             <Link href="/e-signature#guides">E-signature guides</Link>
-            <a href="/coming-soon?f=Courses">Courses</a>
             <a href="/podcast">Podcast</a>
           </Dropdown>
           <a href="/pricing" aria-current={here("/pricing")}>Pricing</a>
@@ -353,8 +360,8 @@ export function AppNav({
             <Link href="/draft">Draft</Link>
             <a href="/#about">Review</a>
             <Link href="/templates">Templates</Link>
-            <Link href="/e-signature">FD Sign</Link>
-            <Link href="/esop-software">ESOP dashboard</Link>
+            <Link href={signedIn ? "/fd-sign" : "/e-signature"}>FD Sign</Link>
+            <Link href={signedIn ? "/esop" : "/esop-software"}>ESOP dashboard</Link>
           </div>
           <a href="/#lawyers">Ask a Lawyer</a>
           <div className="menu-group">
@@ -364,9 +371,10 @@ export function AppNav({
           </div>
           <div className="menu-group">
             <span>Resources</span>
-            <a href="/resources">Blog</a>
+            {/* a plain link: /resources/all is the static blog page (a rewrite), not the [slug] route */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/resources/all">Blog</a>
             <Link href="/e-signature#guides">E-signature guides</Link>
-            <a href="/coming-soon?f=Courses">Courses</a>
             <a href="/podcast">Podcast</a>
           </div>
           <a href="/pricing">Pricing</a>
@@ -381,7 +389,9 @@ export function AppNav({
           {signedIn && (
             <div className="menu-group">
               <span>{userEmail}</span>
-              <Link href="/billing">Credits</Link>
+              <Link href="/history">Past drafts</Link>
+              <Link href="/fd-sign">FD Sign · My documents</Link>
+              <Link href="/billing">Plans &amp; credits</Link>
               <Link href="/usage">Usage</Link>
               <Link href="/esop">ESOP dashboard</Link>
               <Link href="/settings">Settings</Link>
@@ -426,7 +436,7 @@ export function SiteFooter() {
                 <Link href="/history">Past drafts</Link>
               </li>
               <li>
-                <Link href="/fd-sign">FD Sign</Link>
+                <Link href="/fd-sign">FD Sign · My documents</Link>
               </li>
               <li>
                 <Link href="/usage">Usage</Link>
@@ -456,10 +466,10 @@ export function SiteFooter() {
                 <a href={`${SITE}/about`}>About us</a>
               </li>
               <li>
-                <a href={`${SITE}/coming-soon?f=All%20services`}>Our services</a>
+                <a href={`${SITE}/#services`}>Our services</a>
               </li>
               <li>
-                <a href={`${SITE}/resources`}>Blog</a>
+                <a href={`${SITE}/resources/all`}>Blog</a>
               </li>
               <li>
                 <a href={`${SITE}/podcast`}>Podcast</a>

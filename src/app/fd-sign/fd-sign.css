@@ -757,3 +757,9 @@ html[data-theme="dark"] .fck-note b { color: #f3bf4b; }
 /* 0308: what a person does (signs, fills in only, approves first) */
 .fds-does { gap: 8px; }
 .fds-does select.fds-inp { height: 32px; font-size: 13px; width: auto; max-width: 100%; padding: 0 8px; }
+
+/* 0342: "Need the contract first? Draft it with FD AI" under the greeting */
+.fds-hello p:has(+ .fds-hello-ai) { margin-bottom: 4px; }
+.fds-hello .fds-hello-ai { margin: 0 0 18px; font-size: 13px; color: var(--fds-tx2); }
+.fds-hello .fds-hello-ai a { color: var(--fds-tx); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.fds-hello .fds-hello-ai a:hover { color: var(--fds-gold-tx); }

@@ -29,6 +29,8 @@ const SITE_PAGES = [
   "term-sheet-checklist",
   "term-sheet-mistakes",
   "how-to-draft-an-nda-online",
+  /* 0342: a basic Privacy Policy (was a "Coming soon" stand-in) */
+  "privacy-policy",
 ];
 
 const RESOURCE_ARTICLES = [
@@ -51,7 +53,6 @@ const RESOURCE_ARTICLES = [
  */
 const STAND_INS = [
   { source: "/terms-conditions", destination: "/terms-of-service" },
-  { source: "/privacy-policy", destination: "/coming-soon?f=Our%20privacy%20policy" },
   { source: "/community-guidelines", destination: "/coming-soon?f=Our%20community%20guidelines" },
 ];
 
@@ -77,6 +78,8 @@ const OLD_SITE = [
   { source: "/infographics", destination: "/resources/all" },
   { source: "/resources/fundraising", destination: "/resources/all" },
   { source: "/blog", destination: "/resources/all" },
+  /* 0342: one address for the blog list (menus linked to /resources, Google uses /resources/all) */
+  { source: "/resources", destination: "/resources/all" },
   { source: "/category/:path*", destination: "/resources/all" },
   { source: "/tag/:path*", destination: "/resources/all" },
   { source: "/fd-mxmn", destination: "/" },

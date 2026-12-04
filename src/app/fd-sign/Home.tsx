@@ -92,6 +92,10 @@ export default function Home() {
                   : "Upload a document, add who signs, and we'll email them. They don't need an account."
                 : "Loading…"}
             </p>
+            {/* 0342: the way back to FD AI, for a contract that isn't written yet */}
+            <p className="fds-hello-ai">
+              Need the contract first? <Link href="/draft">Draft it with FD AI</Link> or start from a <Link href="/templates">template</Link>, then send it here for signing.
+            </p>
           </div>
 
           <div className="fds-stats">
