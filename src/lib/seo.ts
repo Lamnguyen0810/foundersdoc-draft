@@ -17,6 +17,9 @@ import { MEMBERSHIPS, PACKS, TRIAL } from "./billing/plans";
 
 export const SITE = "https://foundersdoc.com";
 
+/** 0339: the picture shown when a page is shared (LinkedIn, WhatsApp, Slack, X), for pages without their own */
+export const SHARE_IMAGE = { url: `${SITE}/og-founders-doc.png`, width: 1200, height: 630, alt: "Founders Doc: legal documents and lawyers for founders" };
+
 export const ORGANIZATION = {
   "@type": "Organization",
   "@id": `${SITE}/#organization`,
@@ -26,6 +29,8 @@ export const ORGANIZATION = {
   foundingLocation: "Singapore",
   description:
     "Founders Doc is a legal practice for founders and start-ups, founded in Singapore in 2021, advising early-stage companies around the world.",
+  /* 0339: our own wordmark (the old WordPress logo address is gone) */
+  logo: { "@type": "ImageObject", url: `${SITE}/brand/founders-doc-logo.png`, width: 800, height: 200 },
   sameAs: [
     "https://www.linkedin.com/company/foundersdoc/",
     "https://www.instagram.com/foundersdoc/",

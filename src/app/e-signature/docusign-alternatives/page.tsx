@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE } from "@/lib/seo";
+import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import {
   BOTH,
   CHOOSE,
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   description: COMPARE.description,
   robots: { index: true, follow: true },
   alternates: { canonical: url },
-  openGraph: { title: COMPARE.title, description: COMPARE.description, url, siteName: "Founders Doc", type: "article" },
+  openGraph: { title: COMPARE.title, description: COMPARE.description, url, siteName: "Founders Doc", type: "article", images: [SHARE_IMAGE] },
 };
 
 export default function AlternativesPage() {

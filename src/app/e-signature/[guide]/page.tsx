@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SITE } from "@/lib/seo";
+import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import { SIGN_LIVE } from "@/lib/products/compare";
 import { ETA_URL, GUIDES, GUIDES_CHECKED, GUIDE_RELATED, guideBySlug, guidePath } from "@/lib/products/esign-guides";
 import { Breadcrumbs, Disclaimer, Faqs, TemplateLd } from "../../templates/parts";
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ guide: st
     description: g.description,
     robots: { index: true, follow: true },
     alternates: { canonical: url },
-    openGraph: { title: g.title, description: g.description, url, siteName: "Founders Doc", type: "article", ...(firstImage(g) ? { images: [{ url: `${SITE}${firstImage(g)!.src}`, width: firstImage(g)!.width, height: firstImage(g)!.height, alt: firstImage(g)!.alt }] } : {}) },
+    openGraph: { title: g.title, description: g.description, url, siteName: "Founders Doc", type: "article", images: firstImage(g) ? [{ url: `${SITE}${firstImage(g)!.src}`, width: firstImage(g)!.width, height: firstImage(g)!.height, alt: firstImage(g)!.alt }] : [SHARE_IMAGE] },
   };
 }
 

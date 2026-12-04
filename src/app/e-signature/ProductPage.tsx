@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { SITE, ORGANIZATION, ldJson } from "@/lib/seo";
+import { SITE, ORGANIZATION, ldJson, SHARE_IMAGE } from "@/lib/seo";
 import type { Product } from "@/lib/products/data";
 import { COMPARE_PATH, TOOLS } from "@/lib/products/compare";
 import { LAW_PATH } from "@/lib/products/esign-law";
@@ -18,7 +18,7 @@ export function productMetadata(p: Product): Metadata {
     description: p.description,
     robots: { index: true, follow: true },
     alternates: { canonical: url },
-    openGraph: { title: p.title, description: p.description, url, siteName: "Founders Doc", type: "website" },
+    openGraph: { title: p.title, description: p.description, url, siteName: "Founders Doc", type: "website", images: [SHARE_IMAGE] },
   };
 }
 

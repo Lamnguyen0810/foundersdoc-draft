@@ -14,7 +14,7 @@ export const ETA_URL = "https://sso.agc.gov.sg/Act/ETA2010";
 export const LAW = {
   title: "Is E-Signature Legal in Singapore? The Law Explained | FD Sign",
   description:
-    "Yes, for most contracts. What Singapore's Electronic Transactions Act 2010 says about e-signatures, which documents still need wet ink, and how to e-sign safely.",
+    "Yes, for most contracts. What Singapore's Electronic Transactions Act 2010 says about e-signatures, which documents need wet ink, and how to sign safely.",
   h1: "Is e-signature legal in Singapore?",
   lead:
     "Yes, for most business documents. Singapore's Electronic Transactions Act 2010 says a record can't be refused legal effect just because it is electronic, and an electronic signature meets a legal need for a signature when it identifies the signer and shows they meant to sign. A short list of documents is excluded, such as wills and documents that sell or transfer land.",

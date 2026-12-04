@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SITE } from "@/lib/seo";
+import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import { TRIAL } from "@/lib/billing/plans";
 import { TEMPLATES, draftLink, inSentence, pageLabel, templateBySlug } from "@/lib/templates/data";
 import { Breadcrumbs, CtaBand, Disclaimer, Faqs, MoreTemplates, RelatedTemplates, SignNext, Steps, TemplateLd } from "../parts";
@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ doc: stri
       url,
       siteName: "Founders Doc",
       type: "website",
+    images: [SHARE_IMAGE],
     },
   };
 }
