@@ -12,7 +12,7 @@ export const LAW_CHECKED = "16 November 2026";
 export const ETA_URL = "https://sso.agc.gov.sg/Act/ETA2010";
 
 export const LAW = {
-  title: "Is E-Signature Legal in Singapore? The Law Explained | FD Sign",
+  title: "Is E-Signature Legal in Singapore? Yes, Here's the Law",
   description:
     "Yes, for most contracts. What Singapore's Electronic Transactions Act 2010 says about e-signatures, which documents need wet ink, and how to sign safely.",
   h1: "Is e-signature legal in Singapore?",

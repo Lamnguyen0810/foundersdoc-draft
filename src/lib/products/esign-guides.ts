@@ -222,7 +222,7 @@ export const GUIDES: Guide[] = [
     slug: "do-e-signatures-need-a-witness",
     short: "Do e-signatures need a witness?",
     kicker: "FD Sign · Singapore law",
-    title: "Do E-Signatures Need a Witness in Singapore? | FD Sign",
+    title: "Do E-Signatures Need a Witness? Singapore Deeds & Contracts",
     description: "Most contracts need no witness, on paper or signed electronically. Which documents do need one in Singapore, and why those are usually signed in ink.",
     h1: "Do e-signatures need a witness in Singapore?",
     lead: "Usually not. Most contracts in Singapore are valid without a witness, whether they are signed on paper or electronically. The documents that do need a witness, such as wills and many deeds, are mostly the same ones that Singapore's e-signature law does not cover, so they are signed in ink.",
