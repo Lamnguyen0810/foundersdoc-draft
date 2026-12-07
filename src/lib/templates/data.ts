@@ -312,9 +312,9 @@ const BASE_TEMPLATES: TemplateDoc[] = [
         short: "Australia",
         flag: "🇦🇺",
         searchPhrase: "NDA template Australia",
-        title: "NDA Template Australia — Draft an Australian NDA | FD AI",
+        title: "Free NDA Template Australia (NSW, VIC, QLD) — Word | FD AI",
         description:
-          "Draft an NDA under the law of your Australian state or territory in minutes: mutual or one-way, courts or arbitration, privacy clause. Free to start.",
+          "Free Australian NDA and confidentiality agreement template under NSW, Victorian, Queensland or any state's law. Mutual or one-way. Word download.",
         lead: "Create a Non-Disclosure Agreement for Australia in a few minutes. Contract law is applied state by state, so FD AI lets you choose your state or territory, then drafts the NDA from Founders Doc's own wording.",
         lawChoice: "Choose Australia › your state or territory: New South Wales, Victoria, Queensland, Western Australia, South Australia, Tasmania, the ACT or the Northern Territory.",
         lawPoints: [
@@ -363,9 +363,9 @@ const BASE_TEMPLATES: TemplateDoc[] = [
     h1: "Employment contract template — draft one in minutes",
     beta: true,
     law: "Hire in any country. FD AI uses the law of the place where the employee works and flags local rules you should check.",
-    title: "Employment Contract Template — Draft One Free | FD AI",
+    title: "Employment Contract Template & Generator — Free | FD AI",
     description:
-      "Draft an employment contract online: probation, notice, leave, IP and non-competes, under Singapore, UK, Hong Kong or US law. Lawyer-backed. Start free.",
+      "Free employment contract generator: a contract with probation, notice, leave, IP and non-competes under Singapore, UK, Hong Kong or US law. Lawyer-backed.",
     lead: "An employment contract sets out the job, the pay and the rules both sides agree to. FD AI asks about ten plain-English questions and drafts one from Founders Doc's own lawyer-written wording.",
     covers: [
       { label: "Type of role", text: "A regular employee or a senior manager, so the protections that apply to each are handled correctly." },
@@ -438,9 +438,9 @@ const BASE_TEMPLATES: TemplateDoc[] = [
     h1: "Loan agreement template — draft one in minutes",
     beta: true,
     law: "Drafted under Singapore law, in Singapore or US dollars.",
-    title: "Loan Agreement Template Singapore — Draft Free | FD AI",
+    title: "Loan Agreement Template Singapore — Free Word | FD AI",
     description:
-      "Draft a Singapore loan agreement online: one or several lenders, interest or interest-free, repaid in full or in instalments. Lawyer-backed. Start free.",
+      "Free Singapore loan agreement template for a personal or business loan: interest or interest-free, repaid in full or in instalments. Word download.",
     lead: "A loan agreement records who lends what, when it is paid back and what interest applies. FD AI drafts one from your answers, from the lender's or the borrower's side.",
     covers: [
       { label: "Lender or borrower", text: "Tell FD AI which side you are on, and the usual answers lean your way." },
@@ -618,9 +618,9 @@ const BASE_TEMPLATES: TemplateDoc[] = [
     h1: "Term sheet template — draft one in minutes",
     beta: true,
     law: "Singapore law, or another country's: you choose, usually where the company or the business being sold is based.",
-    title: "Term Sheet Template — Draft a Term Sheet Free | FD AI",
+    title: "Term Sheet Template (Word) — Free Example & Builder | FD AI",
     description:
-      "Draft a term sheet online for a Singapore start-up round, loan, sale or partnership: key terms, what is binding and exclusivity. Lawyer-backed. Start free.",
+      "Free term sheet template and example for a start-up investment, loan, sale or partnership. Answer a few questions and download a lawyer-backed Word draft.",
     lead: "A term sheet sets out the main terms of a deal before anyone pays for the full legal documents. FD AI asks plain-English questions and drafts one in about 10 minutes; skip anything not agreed yet.",
     covers: [
       { label: "What the deal is", text: "An investment, a loan, buying or selling a business, or a partnership, described in one sentence." },
@@ -707,9 +707,9 @@ const BASE_TEMPLATES: TemplateDoc[] = [
     h1: "Share subscription agreement template Singapore",
     beta: true,
     law: "Written for a Singapore company and a simple investment (up to about S$750k, company under three years old).",
-    title: "Share Subscription Agreement Template Singapore | FD AI",
+    title: "Share Subscription Agreement Template Singapore — Free Word",
     description:
-      "Draft a Singapore share subscription agreement online: shares, price, conditions, warranties and completion, plus the Companies Act steps. Start free.",
+      "Free Singapore share subscription agreement template: new shares, price, conditions, warranties and completion, plus the Companies Act steps. Start free.",
     lead: "A share subscription agreement sets out the terms on which an investor buys new shares in your company. FD AI drafts one in about 10 minutes, in a Basic, Standard or Complex version.",
     covers: [
       { label: "Basic, Standard or Complex", text: "Basic covers subscription, completion, confidentiality and governing law. Standard adds resolutions and warranties. Complex adds conditions, liability caps, undertakings and up to five investors." },

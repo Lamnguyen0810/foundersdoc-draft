@@ -35,9 +35,9 @@ export const MORE_TEMPLATES: TemplateDoc[] = [
     h1: "Co-founder agreement template — draft one in minutes",
     beta: true,
     law: "Written for a Singapore company, whether it is incorporated yet or not.",
-    title: "Co-Founder Agreement Template Singapore — Free | FD AI",
+    title: "Founders' Agreement Template Singapore (Co-Founder) | FD AI",
     description:
-      "Draft a co-founder agreement online: equity split, vesting, roles, decisions, deadlock and leavers. For Singapore start-ups. Lawyer-backed. Start free.",
+      "Draft a founders' (co-founder) agreement online: equity split, vesting, roles, decisions, deadlock and leavers. For Singapore start-ups. Lawyer-backed.",
     lead: "A co-founder agreement records who owns what, who decides, and what happens if a founder stops contributing or leaves. FD AI asks plain-English questions and drafts one from Founders Doc's own lawyer-written master.",
     covers: [
       { label: "Shares and vesting", text: "Each co-founder's starting share, and whether shares are earned over time or by milestones, so someone who leaves early does not keep a full share." },

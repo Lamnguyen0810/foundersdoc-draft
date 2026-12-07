@@ -28,7 +28,7 @@ export const COMPARE_PATH = `/e-signature/${COMPARE_SLUG}`;
 
 export const COMPARE = {
   searchPhrase: "DocuSign alternatives",
-  title: "Best DocuSign Alternatives in 2026, Compared | FD Sign",
+  title: "Best DocuSign & HelloSign Alternatives in 2026 | FD Sign",
   description: LIVE
     ? "DocuSign, Dropbox Sign (HelloSign), PandaDoc and FD Sign compared: prices, sending limits and who each suits. FD Sign is half DocuSign's price."
     : "DocuSign, Dropbox Sign (HelloSign), PandaDoc and FD Sign compared: prices, sending limits and who each suits, from each tool's own pricing page.",
