@@ -55,6 +55,9 @@ const PUBLIC_PATHS = [
   "/api/seo/regions/cron",
   // The daily ESOP vesting alerts (123), also Vercel Cron with CRON_SECRET (app/api/esop/alerts/cron).
   "/api/esop/alerts/cron",
+  // 0343: the confirm button behind a one-click answer in an ESOP email (/approve/choice). It only posts
+  // a fixed, checked line in the vesting's Slack thread; nothing changes on its own.
+  "/api/esop/choice",
   // 0221: the daily "waiting more than 2 days" FD Sign summary, Vercel Cron with CRON_SECRET (app/api/fd-sign/stalled).
   "/api/fd-sign/stalled",
   // 0236: the daily FD Sign status emails (premium senders), Vercel Cron with CRON_SECRET (app/api/fd-sign/status-emails).
