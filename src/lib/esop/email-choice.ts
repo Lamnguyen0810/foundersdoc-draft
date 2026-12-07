@@ -7,8 +7,9 @@
 export interface Choice {
   company: string; // the dashboard's slug, e.g. "hitpay"
   ref: string; // the vesting, e.g. "B8-T2"
-  q: "finance-copy" | "premium";
-  a: "yes" | "no";
+  q: "finance-copy" | "premium" | "plan";
+  /* 0344: plan = which paid tier (Rachel, 7 Dec: three tiers; employees' own access is the top one) */
+  a: "yes" | "no" | "standard" | "premium";
   by: string; // who answers, e.g. "Aditya"
   name: string; // who the copy is for (finance-copy), e.g. "Jovelle"
 }
@@ -32,6 +33,7 @@ export function readChoice(p: Record<string, string | string[] | undefined>): Ch
   if (!SLUG.test(company) || !REF.test(ref) || !WORD.test(by)) return null;
   if (q === "finance-copy" && (a === "yes" || a === "no") && WORD.test(name)) return { company, ref, q, a, by, name };
   if (q === "premium" && a === "yes") return { company, ref, q, a, by, name: "" };
+  if (q === "plan" && (a === "standard" || a === "premium")) return { company, ref, q, a, by, name: "" };
   return null;
 }
 
@@ -59,6 +61,19 @@ export function choiceWords(c: Choice): { title: string; ask: string; button: st
       done: `Thank you, ${c.by}. Noted: no copy will be sent to ${c.name}.`,
       slack: `📧 ${c.by} pressed *No, thank you* in the email: no copy of the signed certificates for ${c.name}`,
     };
+  if (c.q === "plan") {
+    const tier = c.a === "premium" ? "Premium" : "Standard";
+    return {
+      title: `Upgrade to ${tier}`,
+      ask:
+        c.a === "premium"
+          ? "Premium includes downloads, the Excel export and each employee's own access. Founders Doc will be in touch with the details to set it up."
+          : "Standard includes opening and downloading every document and the Excel export. Founders Doc will be in touch with the details to set it up.",
+      button: "Confirm upgrade",
+      done: `Thank you, ${c.by}. We'll be in touch shortly with the details to set up ${tier}.`,
+      slack: `💎 ${c.by} requested *${tier}* in the email – please follow up with the details`,
+    };
+  }
   return {
     title: "Upgrade to Premium?",
     ask: "Founders Doc will be in touch with the details to set up Premium for your ESOP dashboard.",

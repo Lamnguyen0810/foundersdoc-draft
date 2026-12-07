@@ -23,3 +23,13 @@ test("only the listed questions and answers, with plain names", () => {
   assert.ok(readChoice({ c: "example", r: "B8-T2", q: "premium", a: "yes", by: "Alex" }));
   assert.equal(readChoice({ c: "example", r: "B8-T2", q: "premium", a: "no", by: "Alex" }), null);
 });
+
+test("0344: choosing a tier (Standard or Premium) is one of the listed answers", () => {
+  const base = { c: "example", r: "B8-T2", q: "plan", by: "Alex" };
+  const s = readChoice({ ...base, a: "standard" });
+  const p = readChoice({ ...base, a: "premium" });
+  assert.ok(s && p);
+  assert.match(choiceWords(s!).slack, /requested \*Standard\*/);
+  assert.match(choiceWords(p!).slack, /requested \*Premium\*/);
+  assert.equal(readChoice({ ...base, a: "gold" }), null);
+});
