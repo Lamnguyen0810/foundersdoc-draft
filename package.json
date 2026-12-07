@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "indexnow": "node scripts/indexnow.mjs",
     "test:seo": "npx --yes tsx --test src/lib/seo-audit/checks.test.ts src/lib/seo-agent/score.test.ts src/lib/seo-audit/places.test.ts src/lib/seo-regions/figures.test.ts && npx --yes tsx --conditions=react-server --test src/lib/seo-regions/gsc.test.ts",
     "test:sign": "npx --yes tsx --conditions=react-server --test src/lib/sign/flow.test.ts src/lib/sign/plans.test.ts src/lib/sign/ready/rules.test.ts src/lib/sign/supplements.test.ts src/lib/sign/word.test.ts src/lib/sign/order.test.ts src/lib/sign/later.test.ts src/lib/sign/approve-sign.test.ts src/lib/sign/watch.test.ts src/lib/sign/prior-certificate.test.ts src/lib/sign/fd-approve.test.ts src/lib/sign/closed-page.test.ts src/lib/sign/fd-sender.test.ts src/lib/sign/esop-guard.test.ts",
     "test:master": "npx --yes tsx --test src/lib/master/figures.test.ts",
