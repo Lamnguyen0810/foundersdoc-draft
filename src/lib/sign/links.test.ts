@@ -209,6 +209,68 @@ test("the person's details: company only when the link asks for it", () => {
   );
 });
 
+test("0350: signing for a company (name, UEN) or for themselves (their name where the company goes)", () => {
+  const base2 = { name: "Alex Tan", email: "alex@example.com" };
+  assert.deepEqual(
+    readLinkDetails({ ...base2, signingFor: "self", company: "" }, true),
+    {
+      details: {
+        company: "Alex Tan",
+        name: "Alex Tan",
+        email: "alex@example.com",
+      },
+    },
+  );
+  assert.deepEqual(
+    readLinkDetails(
+      {
+        ...base2,
+        signingFor: "company",
+        company: "Acme Pte. Ltd.",
+        uen: " 202107342d ",
+      },
+      true,
+    ),
+    {
+      details: {
+        company: "Acme Pte. Ltd. (UEN 202107342D)",
+        name: "Alex Tan",
+        email: "alex@example.com",
+      },
+    },
+  );
+  assert.match(
+    (
+      readLinkDetails(
+        { ...base2, signingFor: "company", company: "Acme", uen: "12" },
+        true,
+      ) as { error: string }
+    ).error,
+    /UEN/,
+  );
+  assert.match(
+    (
+      readLinkDetails(
+        { ...base2, signingFor: "company", company: "" },
+        true,
+      ) as { error: string }
+    ).error,
+    /company's name/,
+  );
+  /* the title leaves the UEN out */
+  assert.equal(
+    requestTitle(
+      { title: "Letter of Engagement" },
+      {
+        company: "Acme Pte. Ltd. (UEN 202107342D)",
+        name: "Alex Tan",
+        email: "a@b.co",
+      },
+    ),
+    "Letter of Engagement – Acme Pte. Ltd.",
+  );
+});
+
 test("each request: their boxes with their details filled in, the sender's left out (already drawn)", () => {
   const link = ok(readLink(base, 2));
   const d = {

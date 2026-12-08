@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
+import { after } from "next/server";
+import { linkOpened } from "@/lib/sign/link-notify";
 import { resolveLink } from "@/lib/sign/form-pdf";
-import { senderName, signedNote } from "@/lib/sign/links";
+import { linkIntro, senderName, signedNote, tabTitle } from "@/lib/sign/links";
 import FormClient from "./FormClient";
 import "../../sign.css";
 
@@ -8,11 +10,27 @@ import "../../sign.css";
  * 0347 · 0348: an FD Sign link, /sign/form/<slug> (Rachel: "create a link for signing similar to the
  * power form (or better)"). Public: the person types their details here, then signs on the usual
  * signing page after confirming their email. Links are set up on the dashboard (/fd-sign/links).
+ * 0350: a Slack line when someone opens it (lib/sign/link-notify.ts).
  */
-export const metadata = {
-  title: "Sign with Founders Doc — FD Sign",
-  robots: { index: false, follow: false },
-};
+/* 0350: the tab says who it is from and what it is, e.g. "Founders Doc | Letter of Engagement" */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const found = await resolveLink(
+    (await params).slug,
+    "https://foundersdoc.com",
+  ).catch(() => null);
+  const title =
+    found && found !== "paused"
+      ? tabTitle(senderName(found.link), found.link.heading)
+      : "Sign with FD Sign";
+  return {
+    title: { absolute: title },
+    robots: { index: false, follow: false },
+  };
+}
 export const dynamic = "force-dynamic";
 
 function Closed({ title, text }: { title: string; text: string }) {
@@ -50,14 +68,26 @@ export default async function SignFormPage({
       />
     );
   const { link } = found;
+  /* 0350: "when someone clicks can we get notified" (link previews and bots are left out) */
+  const ip =
+    (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip");
+  const ua = h.get("user-agent");
+  after(() => linkOpened(link, ip, ua));
   return (
     <FormClient
       slug={link.slug}
       heading={link.heading}
-      intro={link.intro ?? "Please read and sign. It takes about 2 minutes."}
+      intro={link.intro ?? linkIntro(link)}
       pdf={`/api/sign/form/${encodeURIComponent(link.slug)}/pdf`}
       note={signedNote(link)}
       from={senderName(link)}
+      fromFd={link.fromFd || !link.owner}
+      contact={
+        link.fromFd || !link.owner
+          ? "administrator@foundersdoc.com"
+          : link.owner.email
+      }
+      pages={link.pageCount}
       askCompany={link.askCompany}
       docTitle={link.title}
     />

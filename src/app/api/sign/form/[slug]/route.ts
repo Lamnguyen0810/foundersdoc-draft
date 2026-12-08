@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { signStore } from "@/lib/sign/store";
 import { createSend } from "@/lib/sign/service";
 import { who } from "@/lib/sign/http";
@@ -12,7 +12,8 @@ import {
   senderName,
 } from "@/lib/sign/links";
 import { linkCreator } from "@/lib/sign/links-store";
-import { linkPdf, resolveLink } from "@/lib/sign/form-pdf";
+import { appendSupport, linkPdf, resolveLink } from "@/lib/sign/form-pdf";
+import { linkStarted } from "@/lib/sign/link-notify";
 import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
 
 /**
@@ -26,9 +27,13 @@ import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
  * Copies go exactly to the link's "send each signed copy to" (none when empty). Only the built-in
  * Letter of Engagement (no settings of its own) copies SIGN_FORM_CC / administrator@.
  *
- * Open to anyone, so: a hidden "website" box that people never fill (bots do), at most 5 an
- * hour per address and 3 a day per email on each server, and SIGN_FORM_DAILY_MAX (default 40)
- * a day for each link.
+ * 0350: JSON, or multipart with "data" (the same JSON) and "support" (their ACRA BizFile: PDF, JPG or
+ * PNG, up to 5 MB), which is put after the document so it travels with the signed copy. Slack: who
+ * started signing (lib/sign/link-notify.ts).
+ *
+ * Open to anyone, so: a form sent less than 1.5 seconds after the page opened is a bot ("ms"; 0350,
+ * instead of a hidden box, which phones' autofill filled in), at most 5 an hour per address and 3 a
+ * day per email on each server, and SIGN_FORM_DAILY_MAX (default 40) a day for each link.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,9 +81,46 @@ export async function POST(
   const from = senderName(link);
   const contact = link.owner && !link.fromFd ? link.owner.email : FD_COPY;
 
-  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-  /* the hidden box: a person never sees it */
-  if (String(body.website ?? "").trim()) return fail("Please try again.", 400);
+  /* JSON, or a form with their BizFile (0350) */
+  let body: Record<string, unknown> = {};
+  let support: {
+    bytes: Uint8Array;
+    type: "pdf" | "png" | "jpg";
+    name: string;
+  } | null = null;
+  if ((req.headers.get("content-type") ?? "").includes("multipart/form-data")) {
+    const form = await req.formData().catch(() => null);
+    if (!form) return fail("Please try again.", 400);
+    try {
+      body = JSON.parse(String(form.get("data") ?? "{}"));
+    } catch {
+      return fail("Please try again.", 400);
+    }
+    const f = form.get("support");
+    if (f instanceof File && f.size) {
+      if (f.size > 5 * 1024 * 1024)
+        return fail(
+          "The BizFile is over 5 MB. Please upload a smaller file (a PDF is best).",
+          413,
+        );
+      const b = new Uint8Array(await f.arrayBuffer());
+      const type =
+        String.fromCharCode(...b.slice(0, 5)) === "%PDF-"
+          ? "pdf"
+          : b[0] === 0x89 && b[1] === 0x50
+            ? "png"
+            : b[0] === 0xff && b[1] === 0xd8
+              ? "jpg"
+              : null;
+      if (!type)
+        return fail("Please upload the BizFile as a PDF, JPG or PNG.", 400);
+      support = { bytes: b, type, name: f.name.slice(0, 120) || "BizFile" };
+    }
+  } else body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  /* a person takes more than 1.5 seconds to fill in the form; a bot doesn't (0350: replaces the hidden box) */
+  const ms = Number(body.ms);
+  if (Number.isFinite(ms) && ms >= 0 && ms < 1500)
+    return fail("Please try again.", 400);
   const read = readLinkDetails(body, link.askCompany);
   if ("error" in read) return fail(read.error, 400);
   const d = read.details;
@@ -139,6 +181,17 @@ export async function POST(
     );
   }
 
+  /* 0350: their BizFile after the document */
+  if (support) {
+    const withIt = await appendSupport(bytes, support);
+    if (!withIt)
+      return fail(
+        "The BizFile could not be read (a PDF of up to 15 pages, or a photo). Please try another file, or leave it out.",
+        400,
+      );
+    bytes = withIt;
+  }
+
   /* copies: exactly the link's list; only the built-in letter (never saved on the dashboard) falls back to Founders Doc's */
   const builtIn = !link.updatedAt;
   const copies = (
@@ -149,8 +202,10 @@ export async function POST(
     .slice(0, 5);
   if (copies.length && !(await store.viewersReady()))
     return fail("FD Sign is being set up. Please try again later.", 503);
+  /* the request's Slack lines go where the link's do (0350: a Founders Doc link without its own channel uses SIGN_FORM_SLACK_CHANNEL) */
   const channel = cleanChannel(
-    link.slackChannel ?? (builtIn ? process.env.SIGN_FORM_SLACK_CHANNEL : null),
+    link.slackChannel ??
+      (link.fromFd ? process.env.SIGN_FORM_SLACK_CHANNEL : null),
   );
   const title = requestTitle(link, d);
 
@@ -171,6 +226,13 @@ export async function POST(
           signers: [{ name: d.name, email: d.email, role: link.role }],
           fields: clientFields(link, d),
           cc: copies,
+          ...(support
+            ? {
+                supplements: [
+                  `ACRA BizFile added by ${d.name} (${support.name}), after the document`,
+                ],
+              }
+            : {}),
           ...(channel && channel !== "bad" ? { slackChannel: channel } : {}),
         },
       ],
@@ -207,6 +269,7 @@ export async function POST(
         .catch(() => {});
     const to = res.links[0]?.link;
     if (!to) throw new Error("no signing link");
+    after(() => linkStarted(link, d, support ? "ACRA BizFile" : null));
     return NextResponse.json({ ok: true, link: new URL(to).pathname });
   } catch (e) {
     console.error("[sign] link send failed:", e);

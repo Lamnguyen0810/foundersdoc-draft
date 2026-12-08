@@ -455,3 +455,58 @@ body:has(.fdsign:not(.fs-adm)) .strip-warn {
   .fs-form { padding: 20px 16px; }
   .fs-steps li { font-size: 11.5px; }
 }
+
+/* ── 0350: signing for a company or themselves, UEN, ACRA BizFile ── */
+.fs-for { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--grey-1); border-radius: 10px; padding: 4px; }
+.fs-for button { border: 0; background: none; border-radius: 8px; height: 38px; font-weight: 600; font-size: 13.5px; color: var(--grey-5); }
+.fs-for button.on { background: var(--fs-card); color: var(--black); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.fs-opt { font-style: normal; font-weight: 400; color: var(--grey-5); font-size: 12px; margin-left: 4px; }
+.fs-upl { display: flex; align-items: center; gap: 10px; border: 1px solid var(--fs-line); border-radius: 8px; padding: 6px 6px 6px 12px; background: var(--fs-card); }
+.fs-upl b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--black); }
+.fs-upl-btn { width: 100%; border-style: dashed; }
+
+/* ── 0350: the link page, less bare (Rachel): logo, welcome, the document, the steps ── */
+.fs-lk-page { background: radial-gradient(1200px 420px at 50% -120px, var(--gold-soft, #fdf3dc), transparent 70%), var(--fs-bg); }
+.fs-lk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 640px; margin: 0 auto; padding: 22px 16px 0; }
+.fs-lk-head img { display: block; height: 30px; width: auto; border-radius: 3px; }
+.fs-lk-from { font-family: var(--display); font-size: 17px; color: var(--black); }
+.fs-lk-secure { display: inline-flex; align-items: center; gap: 6px; color: var(--grey-5); font-size: 12px; font-weight: 500; }
+.fs-lk-wrap { max-width: 640px; margin: 0 auto; padding: 28px 16px 56px; }
+.fs-lk-hero { text-align: center; margin: 4px 0 22px; }
+.fs-lk-eyebrow { margin: 0 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold-deep, #9a6b06); }
+.fs-lk-hero h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; }
+.fs-lk-intro { color: var(--grey-5); font-size: 15px; line-height: 1.6; margin: 12px auto 0; max-width: 520px; }
+.fs-lk-card { padding: 22px; border-radius: 18px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05); }
+.fs-lk-doc { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--fs-line); border-radius: 12px; background: var(--fs-bg); }
+.fs-lk-doc-t { flex: 1; min-width: 0; }
+.fs-lk-doc-t b { display: block; color: var(--black); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.fs-lk-doc-t span { display: block; color: var(--grey-5); font-size: 12.5px; margin-top: 3px; }
+.fs-lk-ok { font-style: normal; color: var(--ok, #2f7d4f); font-weight: 600; }
+.fs-lk-prev { flex: none; height: 36px; }
+.fs-lk-steps { list-style: none; padding: 0; margin: 18px 0 4px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fs-lk-steps li { display: flex; gap: 8px; align-items: flex-start; padding: 10px; border-radius: 12px; background: var(--fs-bg); color: var(--grey-5); font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.fs-lk-steps li b { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--fs-card); border: 1px solid var(--fs-line); font-size: 11px; color: var(--grey-5); }
+.fs-lk-steps li small { display: block; font-weight: 400; font-size: 11.5px; margin-top: 2px; color: var(--grey-5); }
+.fs-lk-steps li.on { background: var(--gold-soft, #fdf3dc); color: var(--black); }
+.fs-lk-steps li.on b { background: var(--gold); border-color: var(--gold); color: #141416; }
+.fs-lk-h2 { font-size: 17px; margin: 26px 0 12px; }
+.fs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fs-lk-note { display: block; color: var(--grey-5); font-size: 12px; margin: -6px 0 12px; }
+.fs-lk-go { height: 48px; font-size: 15px; }
+.fs-lk-foot { text-align: center; color: var(--grey-5); font-size: 12px; line-height: 1.6; margin: 18px auto 0; max-width: 520px; }
+.fs-lk-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 560px) {
+  .fs-lk-head { padding-top: 16px; }
+  .fs-lk-wrap { padding-top: 20px; }
+  .fs-lk-hero { text-align: left; }
+  .fs-lk-intro { font-size: 14.5px; margin-left: 0; }
+  .fs-lk-card { padding: 16px; border-radius: 16px; }
+  .fs-lk-steps { grid-template-columns: 1fr; gap: 6px; }
+  .fs-lk-steps li { align-items: center; padding: 8px 10px; }
+  .fs-lk-steps li small { display: inline; margin: 0 0 0 6px; }
+  .fs-two { grid-template-columns: 1fr; gap: 0; }
+  .fs-lk-doc { flex-wrap: wrap; }
+  .fs-lk-doc-t { flex-basis: calc(100% - 60px); }
+  .fs-lk-prev { width: 100%; }
+  .fs-lk-secure { font-size: 11px; }
+}

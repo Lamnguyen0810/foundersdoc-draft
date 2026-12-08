@@ -35,7 +35,7 @@ export const SIGN_FORMS: Record<string, SignForm> = {
     fdSignatory: { name: "Rachel Wong", title: "Director" },
     heading: "Letter of Engagement",
     intro:
-      "Before we start working together, please read and sign our Letter of Engagement. It takes about 2 minutes.",
+      "Thank you for choosing to engage Founders Doc. Before we begin, please review and sign our Letter of Engagement. It only takes about 2 minutes, and you can read every page before you sign.",
   },
 };
 
