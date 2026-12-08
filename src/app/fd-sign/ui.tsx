@@ -110,6 +110,8 @@ export interface ListData {
   limit: number | null;
   /** 0223: the FD Sign plan (lib/billing/sign-plans.ts); live = false while FD Sign is free (Beta) */
   plan?: { live: boolean; label: string; per: "day" | "month" | "free"; premium?: boolean; endsAt?: string | null };
+  /** 0348: a Founders Doc admin (sees Signing links) */
+  fdAdmin?: boolean;
 }
 
 /** 0229: what a sender may still send, the way FD AI shows credits. live plans only (FD_SIGN_PRICING=on). */
@@ -327,6 +329,13 @@ export function Side({ data, view, onView, onFolders }: { data: ListData | null;
           <span className={`ct ${g ? "g" : ""}`}>{n}</span>
         </button>
       ))}
+      {/* 0348: our own PowerForms, for Founders Doc */}
+      {data?.fdAdmin && (
+        <a className="fds-ni" href="/fd-sign/links">
+          <Ic n="copy" s={17} />
+          Signing links
+        </a>
+      )}
       <div className="fds-sh">Folders</div>
       {(data?.folders ?? []).map((f) => (
         <button key={f.id} className={`fds-ni ${view === `folder:${f.id}` ? "on" : ""}`} onClick={() => onView(`folder:${f.id}`)}>
