@@ -25,7 +25,8 @@ export const SENDER = 2;
 export const FD = SENDER;
 
 export type Fill = "company" | "email" | "name";
-export type FirstMode = "none" | "already" | "once";
+/** 0353: "invite" = someone (e.g. the Director) signs once first, on their own FD Sign request; the link waits until they have */
+export type FirstMode = "none" | "already" | "once" | "invite";
 
 export interface LinkField extends SignField {
   /** a text box filled in from the form: their company, email or name (they can still change it) */
@@ -46,6 +47,9 @@ export interface SignLink {
     name: string | null;
     title: string | null;
     drawn?: boolean;
+    /** 0353 "invite": who signs first, and their FD Sign request */
+    email?: string | null;
+    envelopeId?: string | null;
   };
   /** whose link it is (null = a Founders Doc link from before 0349, or the built-in one) */
   owner: { id: string; email: string; name: string } | null;
@@ -149,6 +153,7 @@ function readFirst(r: Record<string, unknown>): {
   mode: FirstMode;
   name: string;
   title: string;
+  email: string;
 } {
   const f = (
     r.first && typeof r.first === "object"
@@ -158,8 +163,8 @@ function readFirst(r: Record<string, unknown>): {
         : { mode: "none" }
   ) as Record<string, unknown>;
   const mode: FirstMode =
-    f.mode === "once" || f.mode === "already" ? f.mode : "none";
-  return { mode, name: line(f.name, 120), title: line(f.title, 80) };
+    f.mode === "once" || f.mode === "already" || f.mode === "invite" ? f.mode : "none";
+  return { mode, name: line(f.name, 120), title: line(f.title, 80), email: line(f.email, 200).toLowerCase() };
 }
 
 /** A link's settings from the dashboard, checked; or what is wrong. */
@@ -194,6 +199,10 @@ export function readLink(
     return {
       error: "Who signs once now? Add their name, or choose another option.",
     };
+  if (first.mode === "invite" && !first.name) return { error: "Who signs first? Add their name." };
+  if (first.mode === "invite" && !EMAIL.test(first.email)) return { error: "Who signs first? Add a valid email address: they get the link to sign there." };
+  if (first.mode === "invite" && !fields.some((f) => f.position === SENDER))
+    return { error: `Place ${first.name}'s signature on the document (Fields), or choose another option.` };
   if (first.mode === "once" && !fields.some((f) => f.position === SENDER))
     return {
       error:
@@ -229,7 +238,7 @@ export function readLink(
       askCompany,
       /* the sender's boxes only when they sign once now; no company question = no company box to fill from it */
       fields: fields
-        .filter((f) => first.mode === "once" || f.position === CLIENT)
+        .filter((f) => first.mode === "once" || first.mode === "invite" || f.position === CLIENT)
         .map((f) =>
           !askCompany && f.fill === "company" ? { ...f, fill: null } : f,
         ),
@@ -238,6 +247,7 @@ export function readLink(
         name: first.name || null,
         title: first.title || null,
         drawn: first.mode === "once" && r.drawn === true,
+        ...(first.mode === "invite" ? { email: first.email } : {}),
       },
       cc,
       slackChannel: slack || null,
@@ -321,7 +331,7 @@ export const senderName = (link: Pick<SignLink, "owner" | "fromFd">) =>
 export function signedNote(
   link: Pick<SignLink, "first" | "owner" | "fromFd">,
 ): string | null {
-  if (link.first.mode === "none") return null;
+  if (link.first.mode === "none" || link.first.mode === "invite") return null;
   const who =
     link.first.name || (link.owner && !link.fromFd ? link.owner.name : null);
   const from = senderName(link);
@@ -345,6 +355,19 @@ export function linkIntro(
     ? `Thank you for choosing to engage Founders Doc. Before we begin, please review and sign our ${doc}. It only takes about 2 minutes, and you can read every page before you sign.`
     : `${link.owner.name} has asked you to review and sign ${doc}. It only takes about 2 minutes, and you can read every page before you sign.`;
 }
+
+/** 0353: a link waiting for someone to sign once first can't be used yet */
+export const waiting = (link: Pick<SignLink, "first">) => link.first.mode === "invite";
+
+/** 0353: the boxes on the first signer's own request: their signature boxes, as signer 1 */
+export const firstFields = (link: Pick<SignLink, "fields">): SignField[] =>
+  link.fields
+    .filter((f) => f.position === SENDER)
+    .map((f) => {
+      const { fill, ...box } = f;
+      void fill;
+      return { ...box, position: CLIENT, kind: "signature" as const };
+    });
 
 /** Each request's title: "Letter of Engagement – Acme Pte. Ltd." (or their name with no company). */
 export const requestTitle = (link: Pick<SignLink, "title">, d: FormDetails) =>

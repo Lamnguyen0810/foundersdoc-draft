@@ -198,6 +198,9 @@ export default function LinkWizard({
   const [mode, setMode] = useState<FirstMode | null>(null);
   const [signName, setSignName] = useState(me.name);
   const [signTitle, setSignTitle] = useState("");
+  /* 0353: who signs once first (invite): their email */
+  const [signEmail, setSignEmail] = useState("");
+  const [wasWaiting, setWasWaiting] = useState(false);
   const [how, setHow] = useState<"type" | "draw">("type");
   const [drawn, setDrawn] = useState<Blob | null>(null);
   const [keepDrawn, setKeepDrawn] = useState(false);
@@ -210,7 +213,13 @@ export default function LinkWizard({
   const [askLabel, setAskLabel] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [done, setDone] = useState<{ url: string } | null>(null);
+  const [done, setDone] = useState<{
+    url: string;
+    firstSent?: string;
+    firstError?: string;
+  } | null>(null);
+  const [firstUrl, setFirstUrl] = useState("");
+  const [firstBusy, setFirstBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(!!editSlug);
 
@@ -255,6 +264,7 @@ export default function LinkWizard({
             name: string | null;
             title: string | null;
             drawn?: boolean;
+            email?: string | null;
           };
           fromFd: boolean;
           cc: string[];
@@ -285,6 +295,8 @@ export default function LinkWizard({
         setMode(l.first.mode);
         setSignName(l.first.name ?? me.name);
         setSignTitle(l.first.title ?? "");
+        setSignEmail(l.first.email ?? "");
+        setWasWaiting(l.first.mode === "invite");
         setHow(l.first.drawn ? "draw" : "type");
         setKeepDrawn(!!l.first.drawn);
         setFromFd(l.fromFd);
@@ -398,18 +410,27 @@ export default function LinkWizard({
         required: true,
         fill: "email",
       }),
-      ...(mode === "once" && found.fd
+      ...((mode === "once" || mode === "invite") && found.fd
         ? [b({ kind: "signature", ...found.fd }, SENDER)]
         : []),
     ]);
   }
 
   const once = mode === "once";
+  /* 0353: someone else signs once first (e.g. the Director): emailed their own request */
+  const invite = mode === "invite";
+  /* the sender's boxes: signed once now, or by the person who signs first */
+  const sender = once || invite;
   const shownFrom = fromFd ? "Founders Doc" : me.name;
   const names = [
     "Person signing",
-    once ? `You${signName ? ` (${signName})` : ""}` : "—",
+    once
+      ? `You${signName ? ` (${signName})` : ""}`
+      : invite
+        ? signName.trim() || "Signs first"
+        : "—",
   ];
+  const okEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(signEmail.trim());
   const has = (pos: number, kind?: BoxKind) =>
     boxes.some((b) => b.position === pos && (!kind || b.kind === kind));
   const problems: Record<number, string> = {
@@ -423,14 +444,20 @@ export default function LinkWizard({
             ? "Choose how you sign."
             : once && !signName.trim()
               ? "Add the name of who signs once now."
-              : once && how === "draw" && !drawn && !keepDrawn
-                ? "Draw the signature, or choose Type."
-                : "",
+              : invite && !signName.trim()
+                ? "Add the name of who signs first."
+                : invite && !okEmail
+                  ? "Add their email address: we email them to sign first."
+                  : once && how === "draw" && !drawn && !keepDrawn
+                    ? "Draw the signature, or choose Type."
+                    : "",
     3: !has(CLIENT, "signature")
       ? "Add a signature box for the person signing."
       : once && !has(SENDER)
         ? "Place your signature (Fields for: You)."
-        : "",
+        : invite && !has(SENDER, "signature")
+          ? `Place ${signName.trim() || "their"}'s signature (Fields for: ${names[1]}).`
+          : "",
   };
   const go = (n: number) => {
     setErr("");
@@ -443,7 +470,7 @@ export default function LinkWizard({
     setBusy(true);
     setErr("");
     const fields = boxes
-      .filter((b) => once || b.position === CLIENT)
+      .filter((b) => sender || b.position === CLIENT)
       .map((b) => ({
         position: b.position,
         kind: b.kind,
@@ -463,7 +490,12 @@ export default function LinkWizard({
       intro: intro.trim(),
       role: role.trim() || "Client",
       askCompany,
-      first: { mode, name: signName.trim(), title: signTitle.trim() },
+      first: {
+        mode,
+        name: signName.trim(),
+        title: signTitle.trim(),
+        ...(invite ? { email: signEmail.trim() } : {}),
+      },
       keepDrawn: once && how === "draw" && !drawn && keepDrawn,
       fromFd: admin && fromFd,
       cc,
@@ -480,7 +512,32 @@ export default function LinkWizard({
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setErr(j.error || "Could not save the link.");
-    setDone({ url: j.url ?? `${location.origin}/sign/form/${j.slug}` });
+    setDone({
+      url: j.url ?? `${location.origin}/sign/form/${j.slug}`,
+      firstSent: j.firstSent,
+      firstError: j.firstError,
+    });
+  }
+
+  /* 0353: a private signing link for the person who signs first (or email them again) */
+  async function firstLink(send: boolean) {
+    setFirstBusy(true);
+    setErr("");
+    const r = await fetch(`/api/fd-sign/links/${slug}/first`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(send ? { send: true } : {}),
+    });
+    const j = await r.json().catch(() => ({}));
+    setFirstBusy(false);
+    if (!r.ok) return setErr(j.error || "Please try again.");
+    if (j.live)
+      return setDone((d) => (d ? { ...d, firstSent: undefined, firstError: undefined } : d)), setMode("once");
+    if (send) setDone((d) => (d ? { ...d, firstSent: j.emailed, firstError: undefined } : d));
+    if (j.url) {
+      setFirstUrl(j.url);
+      void copy(j.url);
+    }
   }
 
   async function copy(url: string) {
@@ -523,13 +580,78 @@ export default function LinkWizard({
         <div className="fds-links">
           <div className="fds-lk done">
             <div className="lk-t">
-              <b>{editSlug ? "Link updated" : "Your link is ready"}</b>
-              <span className="fds-pill on">Live</span>
+              <b>
+                {invite
+                  ? `Waiting for ${signName} to sign first`
+                  : editSlug
+                    ? "Link updated"
+                    : "Your link is ready"}
+              </b>
+              {invite ? (
+                <span className="fds-pill waiting">Not live yet</span>
+              ) : (
+                <span className="fds-pill on">Live</span>
+              )}
             </div>
+            {invite && (
+              <div className="lk-first">
+                <p className="lk-m">
+                  {done.firstError ? (
+                    <span style={{ color: "var(--fds-red-tx)" }}>
+                      {done.firstError}
+                    </span>
+                  ) : done.firstSent ? (
+                    <>
+                      We&rsquo;ve emailed {signName} ({done.firstSent}) to sign
+                      it once. The link goes live as soon as they sign, with
+                      their signature on every copy. Until then it says it
+                      isn&rsquo;t ready yet.
+                    </>
+                  ) : (
+                    <>
+                      {signName} hasn&rsquo;t signed yet. Nothing they sign
+                      changed, so their request stays as it was. The link goes
+                      live as soon as they sign.
+                    </>
+                  )}
+                </p>
+                <div className="lk-a">
+                  <button
+                    className="fds-btn"
+                    disabled={firstBusy}
+                    onClick={() => void firstLink(false)}
+                  >
+                    <Ic n="copy" s={15} />
+                    {firstUrl && copied
+                      ? "Copied"
+                      : `Copy ${signName.split(" ")[0]}'s signing link`}
+                  </button>
+                  <button
+                    className="fds-btn"
+                    disabled={firstBusy}
+                    onClick={() => void firstLink(true)}
+                  >
+                    Email {signName.split(" ")[0]} again
+                  </button>
+                </div>
+                <small className="fds-hint">
+                  Their link is private: only send it to {signName}. A new
+                  link stops the earlier one working.
+                </small>
+                {err && (
+                  <p
+                    className="lk-m"
+                    style={{ color: "var(--fds-red-tx)", fontWeight: 600 }}
+                  >
+                    {err}
+                  </p>
+                )}
+              </div>
+            )}
             <p className="lk-m">
-              Share it with anyone who needs to sign {title}. Each person signs
-              their own copy, and every signed copy shows in your FD Sign
-              documents.
+              {invite ? "Once it's live, share" : "Share"} it with anyone who
+              needs to sign {title}. Each person signs their own copy, and
+              every signed copy shows in your FD Sign documents.
             </p>
             <div className="lk-u big">
               <code>{done.url}</code>
@@ -730,6 +852,11 @@ export default function LinkWizard({
                     "Your signature goes on every copy, so you never sign each one.",
                   ],
                   [
+                    "invite",
+                    "Someone else signs once first",
+                    "For example, your Director. We email them to sign it once. The link goes live as soon as they have signed, with their signature on every copy.",
+                  ],
+                  [
                     "already",
                     "Already signed on the document",
                     "Your signature is already on the PDF you uploaded.",
@@ -780,6 +907,27 @@ export default function LinkWizard({
                     onChange={(e) => setSignTitle(e.target.value)}
                   />
                 </div>
+              )}
+              {invite && (
+                <>
+                  <input
+                    className="fds-inp"
+                    style={{ marginTop: 8 }}
+                    type="email"
+                    value={signEmail}
+                    maxLength={200}
+                    placeholder="Their email, e.g. director@company.com"
+                    aria-label="Their email"
+                    onChange={(e) => setSignEmail(e.target.value)}
+                  />
+                  <small className="fds-hint">
+                    You place their signature in the next step. They get an FD
+                    Sign email with a 6-digit code, as usual.
+                    {wasWaiting
+                      ? " Changing their name, email, boxes or the document sends them a new request (the old one is cancelled)."
+                      : ""}
+                  </small>
+                </>
               )}
               {once && (
                 <div className="lk-sign">
@@ -912,7 +1060,7 @@ export default function LinkWizard({
         <div className="fds-fwrap">
           <div className="fds-pal">
             <h4>Fields for</h4>
-            {[CLIENT, ...(once ? [SENDER] : [])].map((p) => (
+            {[CLIENT, ...(sender ? [SENDER] : [])].map((p) => (
               <button
                 key={p}
                 className={`fds-who ${active === p ? "on" : ""}`}
@@ -930,9 +1078,11 @@ export default function LinkWizard({
                     <small className="miss">needs signature</small>
                   )
                 ) : has(SENDER) ? (
-                  <small>signed once</small>
+                  <small>{invite ? "signs first" : "signed once"}</small>
                 ) : (
-                  <small className="miss">place your signature</small>
+                  <small className="miss">
+                    {invite ? "place their signature" : "place your signature"}
+                  </small>
                 )}
               </button>
             ))}
@@ -1073,14 +1223,16 @@ export default function LinkWizard({
               <div className="fds-armed">
                 Click on the page where{" "}
                 {active === SENDER
-                  ? "your signature goes"
+                  ? invite
+                    ? `${signName.trim() || "their"}'s signature goes`
+                    : "your signature goes"
                   : `the ${armed.label.toLowerCase()} goes`}
                 .
               </div>
             )}
             <BoxEditor
               file={file}
-              boxes={boxes.filter((b) => once || b.position === CLIENT)}
+              boxes={boxes.filter((b) => sender || b.position === CLIENT)}
               onChange={(next) => {
                 /* a box just dropped gets what the chosen tool is: its question, or what fills it from the form */
                 const old = new Map(boxes.map((b) => [b.id, b]));
@@ -1100,7 +1252,7 @@ export default function LinkWizard({
                           required: armed.kind === "text",
                         }
                       : {};
-                const hidden = once
+                const hidden = sender
                   ? []
                   : boxes.filter((b) => b.position !== CLIENT);
                 setBoxes([
@@ -1159,11 +1311,13 @@ export default function LinkWizard({
                 </b>
               </div>
               <div>
-                <span>You</span>
+                <span>{invite ? "Signs first" : "You"}</span>
                 <b>
                   {mode === "once"
                     ? `Sign once now as ${signName}${signTitle ? `, ${signTitle}` : ""} (${how === "draw" ? "drawn" : "typed"}), on every copy`
-                    : mode === "already"
+                    : invite
+                      ? `${signName}${signTitle ? `, ${signTitle}` : ""} signs once first (emailed to ${signEmail.trim()}). The link goes live when they have.`
+                      : mode === "already"
                       ? `Already signed on the document${signName ? ` (${signName})` : ""}`
                       : "Don't sign"}
                 </b>
@@ -1172,8 +1326,8 @@ export default function LinkWizard({
                 <span>Boxes</span>
                 <b>
                   {boxes.filter((b) => b.position === CLIENT).length} for them
-                  {once
-                    ? ` · ${boxes.filter((b) => b.position === SENDER).length} for you`
+                  {sender
+                    ? ` · ${boxes.filter((b) => b.position === SENDER).length} for ${once ? "you" : signName.trim()}`
                     : ""}
                 </b>
               </div>
@@ -1203,7 +1357,11 @@ export default function LinkWizard({
           ) : problems[step] ? (
             <span className="fds-muted">{problems[step]}</span>
           ) : step === 4 ? (
-            "Anyone with the link can sign their own copy."
+            invite ? (
+              `We email ${signName.trim()} when you ${editSlug ? "save" : "create"} it.`
+            ) : (
+              "Anyone with the link can sign their own copy."
+            )
           ) : (
             ""
           )}

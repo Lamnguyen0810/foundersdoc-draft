@@ -25,6 +25,12 @@ export interface LinkStore {
   ready(): Promise<boolean>;
   /** SQL 154 run (links for everyone) */
   ready154(): Promise<boolean>;
+  /** SQL 155 run (someone signs first) */
+  ready155(): Promise<boolean>;
+  /** 0353: the first signer's FD Sign request */
+  setFirstEnvelope(slug: string, envelopeId: string): Promise<void>;
+  /** 0353: the first signer has signed: their signature goes on every copy from now on (drawn png, or their typed name) */
+  firstSigned(slug: string, name: string, png: Uint8Array | null): Promise<void>;
   /** an account's own links; with fd = true also the Founders Doc ones (no owner) */
   list(ownerId: string | null, fd: boolean): Promise<SignLink[]>;
   get(slug: string): Promise<SignLink | null>;
@@ -65,16 +71,20 @@ type Row = {
   from_fd?: boolean | null;
   first_mode?: string | null;
   drawn?: boolean | null;
+  first_email?: string | null;
+  first_envelope_id?: string | null;
 };
 const COLS_153 =
   "slug, title, heading, intro, role, ask_company, file_name, page_count, fields, fd_name, fd_title, cc, slack_channel, active, updated_at, updated_by";
 const COLS = `${COLS_153}, owner_id, owner_email, owner_name, from_fd, first_mode`;
+const COLS_155 = `${COLS}, first_email, first_envelope_id`;
 
 const fromRow = (r: Row): SignLink => {
   const mode: FirstMode =
     r.first_mode === "none" ||
     r.first_mode === "already" ||
-    r.first_mode === "once"
+    r.first_mode === "once" ||
+    r.first_mode === "invite"
       ? r.first_mode
       : r.fd_name
         ? "once"
@@ -87,7 +97,7 @@ const fromRow = (r: Row): SignLink => {
     role: r.role,
     askCompany: r.ask_company,
     fields: Array.isArray(r.fields) ? r.fields : [],
-    first: { mode, name: r.fd_name, title: r.fd_title, drawn: !!r.drawn },
+    first: { mode, name: r.fd_name, title: r.fd_title, drawn: !!r.drawn, email: r.first_email ?? null, envelopeId: r.first_envelope_id ?? null },
     owner: r.owner_id
       ? {
           id: r.owner_id,
@@ -125,6 +135,9 @@ const toRow = (l: LinkSave) => ({
   owner_name: l.owner?.name ?? null,
   from_fd: l.fromFd,
   first_mode: l.first.mode,
+  /* kept after they have signed: their request is the record of it */
+  first_email: l.first.email ?? null,
+  first_envelope_id: l.first.envelopeId ?? null,
 });
 
 const toHex = (b: Uint8Array) => "\\x" + Buffer.from(b).toString("hex");
@@ -171,13 +184,31 @@ function supabaseLinks(): LinkStore {
       ).error;
     return has154;
   };
-  const cols = async () => ((await v154()) ? COLS : COLS_153);
+  let has155: boolean | null = null;
+  const v155 = async () => {
+    if (has155 === null) has155 = !(await db.from("sign_links").select("first_email, first_envelope_id").limit(1)).error;
+    return has155;
+  };
+  const cols = async () => ((await v155()) ? COLS_155 : (await v154()) ? COLS : COLS_153);
   return {
     kind: "supabase",
     async ready() {
       return !(await db.from("sign_links").select("slug").limit(1)).error;
     },
     ready154: v154,
+    ready155: v155,
+    async setFirstEnvelope(slug, envelopeId) {
+      const r = await db.from("sign_links").update({ first_envelope_id: envelopeId }).eq("slug", slug);
+      if (r.error) throw new Error(r.error.message);
+    },
+    async firstSigned(slug, name, png) {
+      const r = await db
+        .from("sign_links")
+        .update({ first_mode: "once", fd_name: name, signer_png: png ? toHex(png) : null, updated_at: new Date().toISOString() })
+        .eq("slug", slug)
+        .eq("first_mode", "invite");
+      if (r.error) throw new Error(r.error.message);
+    },
     async list(ownerId, fd) {
       const new154 = await v154();
       let q = db.from("sign_links").select(await cols());
@@ -221,9 +252,16 @@ function supabaseLinks(): LinkStore {
     },
     async save(link, bytes, png, by) {
       if (!(await v154())) throw new Error("run 154");
+      const new155 = await v155();
+      if (link.first.mode === "invite" && !new155) throw new Error("run 155");
       const now = new Date().toISOString();
+      const base: Record<string, unknown> = toRow(link);
+      if (!new155) {
+        delete base.first_email;
+        delete base.first_envelope_id;
+      }
       const row = {
-        ...toRow(link),
+        ...base,
         updated_by: by,
         updated_at: now,
         ...(bytes ? { original: toHex(bytes) } : {}),
@@ -303,6 +341,18 @@ function memoryLinks(): LinkStore {
     },
     async ready154() {
       return true;
+    },
+    async ready155() {
+      return true;
+    },
+    async setFirstEnvelope(slug, envelopeId) {
+      const had = m.get(slug);
+      if (had) m.set(slug, { ...had, link: { ...had.link, first: { ...had.link.first, envelopeId } } });
+    },
+    async firstSigned(slug, name, png) {
+      const had = m.get(slug);
+      if (!had || had.link.first.mode !== "invite") return;
+      m.set(slug, { ...had, png, link: { ...had.link, first: { ...had.link.first, mode: "once", name }, updatedAt: new Date().toISOString() } });
     },
     async list(ownerId, fd) {
       return [...m.values()]

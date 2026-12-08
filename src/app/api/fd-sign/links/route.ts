@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PDFDocument } from "pdf-lib";
-import { adminEmail } from "@/lib/sign/http";
+import { adminEmail, who } from "@/lib/sign/http";
 import { signAccount } from "@/lib/sign/account";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { canEdit, readLink, type SignLink } from "@/lib/sign/links";
+import { canEdit, firstFields, readLink, type SignLink } from "@/lib/sign/links";
+import { cancelFirst, checkFirst, sendFirst } from "@/lib/sign/link-first";
 import { linkStore, type LinkSave } from "@/lib/sign/links-store";
 import { codeFormLink } from "@/lib/sign/form-pdf";
 import { SIGN_FORMS } from "@/lib/sign/forms";
@@ -14,9 +15,12 @@ import { SIGN_FORMS } from "@/lib/sign/forms";
  *   GET  → { links: [{ ...link, url, stats }], ready, ready154, admin, builtIn }
  *   POST multipart "meta" (JSON) + "file" (PDF; optional when editing: it keeps its document)
  *        + "signature" (PNG, the sender's drawn signature for "sign once now"; optional)
- *        meta = { title, slug, heading?, intro?, role?, askCompany, first: { mode, name, title },
+ *        meta = { title, slug, heading?, intro?, role?, askCompany, first: { mode, name, title, email? },
  *                 drawn?, keepDrawn?, cc, slackChannel?, fromFd? (admins), fields, editing?: slug }
  *        or meta = { builtIn: "engagement" } (admins) to move the 0347 letter here (same link).
+ *   0353: first.mode "invite" (someone signs once first): saving emails them their own FD Sign request
+ *        (again only when their name, email, boxes or the document changed; the old request is cancelled).
+ *        → { ok, slug, url, firstSent?: email, firstError?: why it couldn't be emailed (the link is saved) }
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,7 +50,12 @@ export async function GET(req: NextRequest) {
       builtIn: [],
     });
   const ready154 = await store.ready154();
-  const links = await store.list(me.id, admin);
+  /* 0353: a link waiting for its first signer goes live as soon as they have signed */
+  const links = await Promise.all(
+    (await store.list(me.id, admin)).map((l) =>
+      l.first.mode === "invite" ? checkFirst(l).catch(() => l) : l,
+    ),
+  );
   const stats = await store
     .stats([
       ...links.map((l) => l.slug),
@@ -96,6 +105,7 @@ export async function POST(req: NextRequest) {
   if (!(await store.ready()) || !(await store.ready154()))
     return fail(SETUP, 503);
   const by = me.email;
+  const asked = who(req);
 
   let form: FormData;
   try {
@@ -127,8 +137,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, slug: link.slug });
   }
 
-  const editing =
+  const found =
     typeof meta.editing === "string" ? await store.get(meta.editing) : null;
+  /* 0353: if their first signer has just signed, it is a "signed once" link now */
+  const editing =
+    found?.first.mode === "invite"
+      ? await checkFirst(found).catch(() => found)
+      : found;
   if (typeof meta.editing === "string" && !editing)
     return fail("That link no longer exists.", 404);
   if (editing && !canEdit(editing, me, admin))
@@ -183,6 +198,28 @@ export async function POST(req: NextRequest) {
   if ("error" in read) return fail(read.error, 400);
   const next = read.link;
   if (next.first.mode !== "once") png = null;
+  if (next.first.mode === "invite" && !(await store.ready155()))
+    return fail(
+      "“Someone signs once first” is being set up: run supabase/155_fd_sign_links_sign_first.sql in Supabase, then try again.",
+      503,
+    );
+  /* 0353: keep the first signer's request when nothing they sign has changed; otherwise a new one */
+  const before = editing?.first;
+  const waited = before?.mode === "invite" && !!before.envelopeId;
+  const keepFirst =
+    next.first.mode === "invite" &&
+    waited &&
+    !!editing &&
+    !bytes &&
+    (before.email ?? "").toLowerCase() ===
+      (next.first.email ?? "").toLowerCase() &&
+    before.name === next.first.name &&
+    (before.title ?? "") === (next.first.title ?? "") &&
+    JSON.stringify(firstFields(editing)) === JSON.stringify(firstFields(next));
+  next.first = {
+    ...next.first,
+    envelopeId: keepFirst ? before.envelopeId : null,
+  };
   /* the built-in letter's address belongs to Founders Doc */
   if (!admin && Object.hasOwn(SIGN_FORMS, next.slug))
     return fail("That web address is taken. Choose another.", 409);
@@ -207,22 +244,46 @@ export async function POST(req: NextRequest) {
       : meta.fromFd === true
     : false;
 
-  await store.save(
-    {
-      ...next,
-      owner,
-      fromFd,
-      active: editing?.active ?? true,
-      fileName,
-      pageCount: pages,
-    },
-    bytes,
-    png,
-    by,
-  );
-  return NextResponse.json({
-    ok: true,
-    slug: next.slug,
-    url: `${req.nextUrl.origin}/sign/form/${next.slug}`,
-  });
+  const saved: LinkSave = {
+    ...next,
+    owner,
+    fromFd,
+    active: editing?.active ?? true,
+    fileName,
+    pageCount: pages,
+  };
+  await store.save(saved, bytes, png, by);
+  const url = `${req.nextUrl.origin}/sign/form/${next.slug}`;
+
+  /* 0353: the first signer's request: cancel the old one if it no longer fits, email a new one */
+  if (waited && !keepFirst && before.envelopeId)
+    await cancelFirst(before.envelopeId, asked, by);
+  if (next.first.mode !== "invite" || keepFirst)
+    return NextResponse.json({ ok: true, slug: next.slug, url });
+  try {
+    const original = bytes ?? (await store.pdf(next.slug));
+    const sent = original
+      ? await sendFirst(
+          saved,
+          original,
+          req.nextUrl.origin,
+          asked,
+        )
+      : null;
+    if (!sent) throw new Error("The request could not be made.");
+    await store.setFirstEnvelope(next.slug, sent.envelopeId);
+    return NextResponse.json({
+      ok: true,
+      slug: next.slug,
+      url,
+      firstSent: next.first.email,
+    });
+  } catch (e) {
+    return NextResponse.json({
+      ok: true,
+      slug: next.slug,
+      url,
+      firstError: `The link is saved, but ${next.first.name} could not be emailed${e instanceof Error && e.message ? `: ${e.message}` : "."} Try “Send to ${next.first.name} again” on the list.`,
+    });
+  }
 }
