@@ -23,7 +23,7 @@ export async function generateMetadata({
     "https://foundersdoc.com",
   ).catch(() => null);
   const title =
-    found && found !== "paused"
+    found && found !== "paused" && found !== "waiting"
       ? tabTitle(senderName(found.link), found.link.heading)
       : "Sign with FD Sign";
   return {
@@ -60,6 +60,9 @@ export default async function SignFormPage({
         text="Please ask the person who sent it for a new link."
       />
     );
+  /* 0353: waiting for someone to sign it once first */
+  if (found === "waiting")
+    return <Closed title="This link isn't ready yet" text="It's waiting for the sender to sign it first. Please try again a little later, or ask the person who sent it." />;
   if (!found)
     return (
       <Closed

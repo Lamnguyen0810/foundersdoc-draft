@@ -15,9 +15,10 @@ type Row = {
   active: boolean;
   url: string;
   first: {
-    mode: "none" | "already" | "once";
+    mode: "none" | "already" | "once" | "invite";
     name: string | null;
     title: string | null;
+    email?: string | null;
   };
   fromFd: boolean;
   pageCount: number | null;
@@ -44,6 +45,7 @@ export default function LinksHome() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState("");
+  const [note, setNote] = useState("");
 
   const load = useCallback(async () => {
     const r = await fetch("/api/fd-sign/links", { cache: "no-store" });
@@ -83,6 +85,31 @@ export default function LinksHome() {
     if (!res.ok) return setErr(j.error || "Could not change the link.");
     void load();
   }
+  /* 0353: the person who signs first: a private link to copy, or email them again */
+  async function first(r: Row, send: boolean) {
+    setBusy(r.slug);
+    setErr("");
+    setNote("");
+    const res = await fetch(
+      `/api/fd-sign/links/${encodeURIComponent(r.slug)}/first`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(send ? { send: true } : {}),
+      },
+    );
+    const j = await res.json().catch(() => ({}));
+    setBusy("");
+    if (!res.ok) return setErr(j.error || "Please try again.");
+    if (j.live) return void load();
+    if (send) setNote(`Emailed ${r.first.name} (${j.emailed}) again.`);
+    if (j.url && !send) {
+      await copy(j.url);
+      setNote(
+        `${r.first.name}'s private signing link is copied. Only send it to them.`,
+      );
+    }
+  }
   async function move(b: BuiltIn) {
     setBusy(b.slug);
     const f = new FormData();
@@ -118,11 +145,13 @@ export default function LinksHome() {
           <p>
             One link that anyone can open to fill in their details and sign
             their own copy, like DocuSign PowerForms. You can sign once when you
-            make the link (or upload it already signed), so you never sign each
-            one. Every signed copy shows in your FD Sign documents.
+            make the link, have someone else (e.g. your Director) sign it once
+            first, or upload it already signed, so nobody signs each copy.
+            Every signed copy shows in your FD Sign documents.
           </p>
         </div>
         {err && <div className="fds-err">{err}</div>}
+        {note && <div className="fds-note">{note}</div>}
         {(!ready || !ready154) && (
           <div className="fds-err">
             Signing links are being set up: run supabase/153_fd_sign_links.sql
@@ -185,10 +214,16 @@ export default function LinksHome() {
             <div className={`fds-lk ${r.active ? "" : "off"}`} key={r.slug}>
               <div className="lk-t">
                 <b>{r.title}</b>
-                <span className={`fds-pill ${r.active ? "on" : ""}`}>
-                  {r.active ? "Live" : "Paused"}
-                </span>
-                {r.first.mode !== "none" && (
+                {r.first.mode === "invite" ? (
+                  <span className="fds-pill waiting">
+                    Waiting for {r.first.name} to sign first
+                  </span>
+                ) : (
+                  <span className={`fds-pill ${r.active ? "on" : ""}`}>
+                    {r.active ? "Live" : "Paused"}
+                  </span>
+                )}
+                {r.first.mode !== "none" && r.first.mode !== "invite" && (
                   <span className="fds-pill">
                     {r.first.mode === "once" ? "Signed once" : "Already signed"}
                     {r.first.name ? ` by ${r.first.name}` : ""}
@@ -234,6 +269,25 @@ export default function LinksHome() {
                 >
                   {r.active ? "Pause" : "Turn back on"}
                 </button>
+                {r.first.mode === "invite" && (
+                  <>
+                    <button
+                      className="fds-btn sm"
+                      disabled={busy === r.slug}
+                      onClick={() => void first(r, false)}
+                    >
+                      <Ic n="copy" s={14} />
+                      Copy {r.first.name}&rsquo;s signing link
+                    </button>
+                    <button
+                      className="fds-btn sm"
+                      disabled={busy === r.slug}
+                      onClick={() => void first(r, true)}
+                    >
+                      Send to {r.first.name} again
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           ))

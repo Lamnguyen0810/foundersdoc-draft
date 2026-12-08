@@ -3,6 +3,7 @@ import { adminEmail } from "@/lib/sign/http";
 import { signAccount } from "@/lib/sign/account";
 import { canEdit } from "@/lib/sign/links";
 import { linkStore } from "@/lib/sign/links-store";
+import { checkFirst } from "@/lib/sign/link-first";
 
 /**
  * 0348 · 0349: one FD Sign link (its owner; Founders Doc admins for the Founders Doc ones).
@@ -20,9 +21,14 @@ async function mine(slug: string) {
   if (!me) return { error: fail("Please sign in.", 401) };
   const store = linkStore();
   if (!store) return { error: fail("Signing links can't be read yet.", 503) };
-  const link = await store.get(slug).catch(() => null);
-  if (!link || !canEdit(link, me, !!(await adminEmail())))
+  const found = await store.get(slug).catch(() => null);
+  if (!found || !canEdit(found, me, !!(await adminEmail())))
     return { error: fail("That link doesn't exist.", 404) };
+  /* 0353: their first signer may have signed since */
+  const link =
+    found.first.mode === "invite"
+      ? await checkFirst(found).catch(() => found)
+      : found;
   return { me, store, link };
 }
 

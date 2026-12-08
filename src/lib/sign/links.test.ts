@@ -7,6 +7,7 @@ import {
   cleanFields,
   clientFields,
   codeLink,
+  firstFields,
   okSlug,
   readLink,
   readLinkDetails,
@@ -15,6 +16,7 @@ import {
   senderSpots,
   signedNote,
   slugFrom,
+  waiting,
   type SignLink,
 } from "./links";
 import { signForm, type PdfText } from "./forms";
@@ -427,4 +429,47 @@ test("the built-in Letter of Engagement becomes a link with the same boxes, sign
   assert.equal(link.first.name, "Rachel Wong");
   assert.equal(senderSpots(link).length, 1);
   assert.equal(senderName(link), "Founders Doc");
+});
+
+/* 0353: someone else (e.g. the Director) signs once first: emailed their own request; the link waits */
+test("links: someone signs once first", () => {
+  const invite = {
+    ...base,
+    first: {
+      mode: "invite",
+      name: "Alex Tan",
+      title: "Director",
+      email: "Alex@Example.com ",
+    },
+  };
+  const l = ok(readLink(invite, 2));
+  assert.equal(l.first.mode, "invite");
+  assert.equal(l.first.email, "alex@example.com");
+  assert.ok(waiting(l));
+  assert.ok(!waiting(ok(readLink(base, 2))));
+  /* their boxes stay on the link, and become their own signature boxes on their request */
+  assert.equal(senderSpots({ ...l, first: { ...l.first, mode: "once" } }).length, 1);
+  const theirs = firstFields(l);
+  assert.equal(theirs.length, 1);
+  assert.equal(theirs[0].position, CLIENT);
+  assert.equal(theirs[0].kind, "signature");
+  assert.equal(theirs[0].y, 0.6);
+  assert.ok(!("fill" in theirs[0]));
+  /* nothing is stamped on copies, and no "already signed" note, until they have signed */
+  assert.equal(
+    signedNote({ owner: null, fromFd: true, first: l.first }),
+    null,
+  );
+  assert.match(
+    bad(readLink({ ...invite, first: { ...invite.first, name: "" } }, 2)),
+    /Who signs first\? Add their name/,
+  );
+  assert.match(
+    bad(readLink({ ...invite, first: { ...invite.first, email: "alex" } }, 2)),
+    /valid email/,
+  );
+  assert.match(
+    bad(readLink({ ...invite, fields: [sig, company] }, 2)),
+    /Place Alex Tan's signature/,
+  );
 });

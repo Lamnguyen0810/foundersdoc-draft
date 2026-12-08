@@ -16,7 +16,7 @@ export async function GET(
   const found = await resolveLink((await ctx.params).slug, origin).catch(
     () => null,
   );
-  if (!found || found === "paused")
+  if (!found || found === "paused" || found === "waiting")
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   const bytes = await linkPdf(found.link, found.original, origin);
   const name =

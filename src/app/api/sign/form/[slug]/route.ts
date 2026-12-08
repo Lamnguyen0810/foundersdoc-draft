@@ -81,6 +81,8 @@ export async function POST(
       "This link is paused. Please ask the sender for a new one.",
       410,
     );
+  /* 0353: waiting for someone to sign it once first */
+  if (found === "waiting") return fail("This link isn't ready yet: it's waiting for the sender to sign first. Please try again a little later.", 409);
   if (!found) return fail("This link is not valid.", 404);
   const { link, original } = found;
   const from = senderName(link);

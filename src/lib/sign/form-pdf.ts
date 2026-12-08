@@ -7,6 +7,7 @@ import { openPdfNode } from "./pdfjs-node";
 import { signForm } from "./forms";
 import { codeLink, senderSpots, type SignLink } from "./links";
 import { linkStore } from "./links-store";
+import { checkFirst } from "./link-first";
 
 /**
  * 0347 · 0348 · 0349: the document behind an FD Sign link, ready to send. A link set up on the
@@ -100,12 +101,17 @@ export async function codeFormLink(
 export async function resolveLink(
   slug: string,
   origin: string,
-): Promise<{ link: SignLink; original: Uint8Array } | "paused" | null> {
+): Promise<{ link: SignLink; original: Uint8Array } | "paused" | "waiting" | null> {
   const store = linkStore();
   if (store) {
-    const link = await store.get(slug).catch(() => null);
+    let link = await store.get(slug).catch(() => null);
     if (link) {
       if (!link.active) return "paused";
+      /* 0353: waiting for someone to sign once first: live as soon as they have */
+      if (link.first.mode === "invite") {
+        link = await checkFirst(link).catch(() => link!);
+        if (link.first.mode === "invite") return "waiting";
+      }
       const original = await store.pdf(slug).catch(() => null);
       if (original) return { link, original };
     }
