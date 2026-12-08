@@ -5,32 +5,37 @@ import { readPdf } from "./boxes";
 import { asset, signFonts } from "./certificate";
 import { openPdfNode } from "./pdfjs-node";
 import { signForm } from "./forms";
-import { codeLink, fdSpots, type SignLink } from "./links";
+import { codeLink, senderSpots, type SignLink } from "./links";
 import { linkStore } from "./links-store";
 
 /**
- * 0347 · 0348: the document behind an FD Sign link, ready to send. A link set up on the dashboard
- * (sign_links, SQL 153) comes first; the 0347 Letter of Engagement (lib/sign/forms.ts) is the
- * fallback until it is moved there. Founders Doc's signature is drawn on once per version of
- * the link and kept in memory, so every client then gets their own copy quickly.
+ * 0347 · 0348 · 0349: the document behind an FD Sign link, ready to send. A link set up on the
+ * dashboard (sign_links, SQL 153 · 154) comes first; the 0347 Letter of Engagement
+ * (lib/sign/forms.ts) is the fallback until it is moved there. When the sender signs once ("once"),
+ * their signature (drawn, or their typed name) is put on once per version of the link and kept in
+ * memory, so every person then gets their own copy quickly.
  */
 
 type Spot = { page: number; x: number; y: number; w: number; h: number };
 
-/** Founders Doc's typed signature, drawn into each of its spots (the same look as a typed signature on FD Sign). */
-export async function signForFd(
+/** The sender's signature drawn into each of its spots: their drawn signature, or their typed name (as on FD Sign). */
+export async function signOnce(
   bytes: Uint8Array,
   spots: Spot[],
   name: string,
   origin: string,
+  png: Uint8Array | null = null,
 ): Promise<Uint8Array> {
   if (!spots.length) return bytes;
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   doc.registerFontkit(fontkit);
-  const fonts = await signFonts(origin).catch(() => null);
-  const script = fonts
-    ? await doc.embedFont(fonts.script, { subset: true })
-    : await doc.embedFont(StandardFonts.TimesRomanItalic);
+  const img = png ? await doc.embedPng(png).catch(() => null) : null;
+  const fonts = img ? null : await signFonts(origin).catch(() => null);
+  const script = img
+    ? null
+    : fonts
+      ? await doc.embedFont(fonts.script, { subset: true })
+      : await doc.embedFont(StandardFonts.TimesRomanItalic);
   for (const spot of spots) {
     const page = doc.getPage(spot.page - 1);
     if (!page) continue;
@@ -39,18 +44,30 @@ export async function signForFd(
     const w = spot.w * box.width;
     const h = spot.h * box.height;
     const y = box.y + box.height - (spot.y + spot.h) * box.height;
-    let size = Math.min(h * 0.8, 24);
-    while (size > 8 && script.widthOfTextAtSize(name, size) > w) size -= 0.5;
-    page.drawText(name, {
-      x,
-      y: y + (h - size) / 2 + size * 0.22,
-      size,
-      font: script,
-      color: rgb(0.05, 0.1, 0.35),
-    });
+    if (img) {
+      const scale = Math.min(w / img.width, h / img.height);
+      page.drawImage(img, {
+        x,
+        y: y + (h - img.height * scale) / 2,
+        width: img.width * scale,
+        height: img.height * scale,
+      });
+    } else if (script) {
+      let size = Math.min(h * 0.8, 24);
+      while (size > 8 && script.widthOfTextAtSize(name, size) > w) size -= 0.5;
+      page.drawText(name, {
+        x,
+        y: y + (h - size) / 2 + size * 0.22,
+        size,
+        font: script,
+        color: rgb(0.05, 0.1, 0.35),
+      });
+    }
   }
   return doc.save();
 }
+/** 0348's name */
+export const signForFd = signOnce;
 
 const code = new Map<string, { link: SignLink; original: Uint8Array }>();
 
@@ -98,18 +115,29 @@ export async function resolveLink(
 
 const signed = new Map<string, Uint8Array>();
 
-/** The document each person signs: Founders Doc's signature already on it (when the link has one). */
+/** The document each person signs: with the sender's signature already on it when they sign once. */
 export async function linkPdf(
   link: SignLink,
   original: Uint8Array,
   origin: string,
 ): Promise<Uint8Array> {
+  if (link.first.mode !== "once") return original;
   const key = `${link.slug}:${link.updatedAt ?? "code"}`;
   const hit = signed.get(key);
   if (hit) return hit;
-  const bytes = link.fd
-    ? await signForFd(original, fdSpots(link), link.fd.name, origin)
-    : original;
+  const png =
+    link.owner || link.updatedAt
+      ? await linkStore()
+          ?.signature(link.slug)
+          .catch(() => null)
+      : null;
+  const bytes = await signOnce(
+    original,
+    senderSpots(link),
+    link.first.name ?? link.owner?.name ?? "",
+    origin,
+    png ?? null,
+  );
   if (signed.size > 50) signed.clear();
   signed.set(key, bytes);
   return bytes;

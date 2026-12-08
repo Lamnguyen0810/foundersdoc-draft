@@ -1,11 +1,13 @@
 import "server-only";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
-import type { LinkField, SignLink } from "./links";
+import type { FirstMode, LinkField, SignLink } from "./links";
 
 /**
- * 0348: FD Sign links (SQL 153, public.sign_links), read and written on the server only.
+ * 0348 · 0349: FD Sign links (SQL 153 · 154, public.sign_links), read and written on the server only.
  * Without Supabase (local preview) they live in memory, like the rest of FD Sign there.
+ * Until SQL 154 is run, links still read as before (Founders Doc's, signed once) and new ones
+ * can't be saved, so nothing breaks in between.
  */
 export const linkCreator = (slug: string) => `FD Sign link: ${slug}`;
 
@@ -15,16 +17,25 @@ export interface LinkStats {
   last: string | null;
 }
 
+export type LinkSave = Omit<SignLink, "updatedAt" | "updatedBy">;
+
 export interface LinkStore {
   kind: "memory" | "supabase";
+  /** SQL 153 run (the table is there) */
   ready(): Promise<boolean>;
-  list(): Promise<SignLink[]>;
+  /** SQL 154 run (links for everyone) */
+  ready154(): Promise<boolean>;
+  /** an account's own links; with fd = true also the Founders Doc ones (no owner) */
+  list(ownerId: string | null, fd: boolean): Promise<SignLink[]>;
   get(slug: string): Promise<SignLink | null>;
   pdf(slug: string): Promise<Uint8Array | null>;
-  /** create or replace a link; bytes = null keeps the document it has */
+  /** the sender's drawn signature ("once"), or null */
+  signature(slug: string): Promise<Uint8Array | null>;
+  /** create or replace a link; bytes = null keeps its document; png: undefined keeps it, null removes it */
   save(
-    link: Omit<SignLink, "updatedAt" | "updatedBy">,
+    link: LinkSave,
     bytes: Uint8Array | null,
+    png: Uint8Array | null | undefined,
     by: string,
   ): Promise<void>;
   setActive(slug: string, active: boolean, by: string): Promise<boolean>;
@@ -48,28 +59,53 @@ type Row = {
   active: boolean;
   updated_at: string | null;
   updated_by: string | null;
+  owner_id?: string | null;
+  owner_email?: string | null;
+  owner_name?: string | null;
+  from_fd?: boolean | null;
+  first_mode?: string | null;
+  drawn?: boolean | null;
 };
-const COLS =
+const COLS_153 =
   "slug, title, heading, intro, role, ask_company, file_name, page_count, fields, fd_name, fd_title, cc, slack_channel, active, updated_at, updated_by";
+const COLS = `${COLS_153}, owner_id, owner_email, owner_name, from_fd, first_mode`;
 
-const fromRow = (r: Row): SignLink => ({
-  slug: r.slug,
-  title: r.title,
-  heading: r.heading,
-  intro: r.intro,
-  role: r.role,
-  askCompany: r.ask_company,
-  fields: Array.isArray(r.fields) ? r.fields : [],
-  fd: r.fd_name ? { name: r.fd_name, title: r.fd_title } : null,
-  cc: r.cc ?? [],
-  slackChannel: r.slack_channel,
-  active: r.active,
-  fileName: r.file_name,
-  pageCount: r.page_count,
-  updatedAt: r.updated_at,
-  updatedBy: r.updated_by,
-});
-const toRow = (l: Omit<SignLink, "updatedAt" | "updatedBy">) => ({
+const fromRow = (r: Row): SignLink => {
+  const mode: FirstMode =
+    r.first_mode === "none" ||
+    r.first_mode === "already" ||
+    r.first_mode === "once"
+      ? r.first_mode
+      : r.fd_name
+        ? "once"
+        : "none";
+  return {
+    slug: r.slug,
+    title: r.title,
+    heading: r.heading,
+    intro: r.intro,
+    role: r.role,
+    askCompany: r.ask_company,
+    fields: Array.isArray(r.fields) ? r.fields : [],
+    first: { mode, name: r.fd_name, title: r.fd_title, drawn: !!r.drawn },
+    owner: r.owner_id
+      ? {
+          id: r.owner_id,
+          email: r.owner_email ?? "",
+          name: r.owner_name ?? r.owner_email ?? "",
+        }
+      : null,
+    fromFd: r.owner_id ? r.from_fd === true : true,
+    cc: r.cc ?? [],
+    slackChannel: r.slack_channel,
+    active: r.active,
+    fileName: r.file_name,
+    pageCount: r.page_count,
+    updatedAt: r.updated_at,
+    updatedBy: r.updated_by,
+  };
+};
+const toRow = (l: LinkSave) => ({
   slug: l.slug,
   title: l.title,
   heading: l.heading,
@@ -79,11 +115,16 @@ const toRow = (l: Omit<SignLink, "updatedAt" | "updatedBy">) => ({
   file_name: l.fileName,
   page_count: l.pageCount,
   fields: l.fields,
-  fd_name: l.fd?.name ?? null,
-  fd_title: l.fd?.title ?? null,
+  fd_name: l.first.mode === "none" ? null : l.first.name,
+  fd_title: l.first.mode === "none" ? null : l.first.title,
   cc: l.cc,
   slack_channel: l.slackChannel,
   active: l.active,
+  owner_id: l.owner?.id ?? null,
+  owner_email: l.owner?.email ?? null,
+  owner_name: l.owner?.name ?? null,
+  from_fd: l.fromFd,
+  first_mode: l.first.mode,
 });
 
 const toHex = (b: Uint8Array) => "\\x" + Buffer.from(b).toString("hex");
@@ -119,29 +160,45 @@ function count(
 
 function supabaseLinks(): LinkStore {
   const db = supabaseAdmin();
+  let has154: boolean | null = null;
+  const v154 = async () => {
+    if (has154 === null)
+      has154 = !(
+        await db
+          .from("sign_links")
+          .select("owner_id, first_mode, signer_png")
+          .limit(1)
+      ).error;
+    return has154;
+  };
+  const cols = async () => ((await v154()) ? COLS : COLS_153);
   return {
     kind: "supabase",
     async ready() {
-      const r = await db.from("sign_links").select("slug").limit(1);
-      return !r.error;
+      return !(await db.from("sign_links").select("slug").limit(1)).error;
     },
-    async list() {
-      const r = await db
-        .from("sign_links")
-        .select(COLS)
-        .order("updated_at", { ascending: false })
-        .limit(200);
+    ready154: v154,
+    async list(ownerId, fd) {
+      const new154 = await v154();
+      let q = db.from("sign_links").select(await cols());
+      if (new154) {
+        if (ownerId && fd) q = q.or(`owner_id.eq.${ownerId},owner_id.is.null`);
+        else if (ownerId) q = q.eq("owner_id", ownerId);
+        else if (fd) q = q.is("owner_id", null);
+        else return [];
+      } else if (!fd) return [];
+      const r = await q.order("updated_at", { ascending: false }).limit(200);
       if (r.error) throw new Error(r.error.message);
-      return ((r.data ?? []) as Row[]).map(fromRow);
+      return ((r.data ?? []) as unknown as Row[]).map(fromRow);
     },
     async get(slug) {
       const r = await db
         .from("sign_links")
-        .select(COLS)
+        .select(await cols())
         .eq("slug", slug)
         .maybeSingle();
       if (r.error) throw new Error(r.error.message);
-      return r.data ? fromRow(r.data as Row) : null;
+      return r.data ? fromRow(r.data as unknown as Row) : null;
     },
     async pdf(slug) {
       const r = await db
@@ -152,13 +209,25 @@ function supabaseLinks(): LinkStore {
       if (r.error) throw new Error(r.error.message);
       return fromHex((r.data as { original?: unknown } | null)?.original);
     },
-    async save(link, bytes, by) {
+    async signature(slug) {
+      if (!(await v154())) return null;
+      const r = await db
+        .from("sign_links")
+        .select("signer_png")
+        .eq("slug", slug)
+        .maybeSingle();
+      if (r.error) throw new Error(r.error.message);
+      return fromHex((r.data as { signer_png?: unknown } | null)?.signer_png);
+    },
+    async save(link, bytes, png, by) {
+      if (!(await v154())) throw new Error("run 154");
       const now = new Date().toISOString();
       const row = {
         ...toRow(link),
         updated_by: by,
         updated_at: now,
         ...(bytes ? { original: toHex(bytes) } : {}),
+        ...(png !== undefined ? { signer_png: png ? toHex(png) : null } : {}),
       };
       const had = await db
         .from("sign_links")
@@ -211,7 +280,10 @@ function supabaseLinks(): LinkStore {
   };
 }
 
-type Mem = Map<string, { link: SignLink; bytes: Uint8Array }>;
+type Mem = Map<
+  string,
+  { link: SignLink; bytes: Uint8Array; png: Uint8Array | null }
+>;
 const g = globalThis as unknown as {
   __fdsignLinks?: Mem;
   __fdsign?: {
@@ -229,24 +301,35 @@ function memoryLinks(): LinkStore {
     async ready() {
       return true;
     },
-    async list() {
+    async ready154() {
+      return true;
+    },
+    async list(ownerId, fd) {
       return [...m.values()]
         .map((x) => x.link)
+        .filter((l) => (l.owner ? l.owner.id === ownerId : fd))
         .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
     },
     async get(slug) {
-      return m.get(slug)?.link ?? null;
+      const x = m.get(slug);
+      return x
+        ? { ...x.link, first: { ...x.link.first, drawn: !!x.png } }
+        : null;
     },
     async pdf(slug) {
       return m.get(slug)?.bytes ?? null;
     },
-    async save(link, bytes, by) {
+    async signature(slug) {
+      return m.get(slug)?.png ?? null;
+    },
+    async save(link, bytes, png, by) {
       const had = m.get(link.slug);
       const b = bytes ?? had?.bytes;
       if (!b) throw new Error("no document");
       m.set(link.slug, {
         link: { ...link, updatedAt: new Date().toISOString(), updatedBy: by },
         bytes: b,
+        png: png === undefined ? (had?.png ?? null) : png,
       });
     },
     async setActive(slug, active, by) {

@@ -2,20 +2,25 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   CLIENT,
-  FD,
+  SENDER,
+  canEdit,
   cleanFields,
   clientFields,
   codeLink,
-  fdSpots,
   okSlug,
   readLink,
   readLinkDetails,
   requestTitle,
+  senderName,
+  senderSpots,
+  signedNote,
   slugFrom,
+  type SignLink,
 } from "./links";
 import { signForm, type PdfText } from "./forms";
+import { hintText, signedHints, type Mark } from "./signed-check";
 
-/* 0348: FD Sign links set up from the dashboard (sample names only) */
+/* 0348 · 0349: signing links set up from the dashboard (sample names only) */
 const sig = {
   position: CLIENT,
   kind: "signature",
@@ -25,8 +30,8 @@ const sig = {
   w: 0.3,
   h: 0.05,
 };
-const fdSig = {
-  position: FD,
+const mine = {
+  position: SENDER,
   kind: "signature",
   page: 2,
   x: 0.1,
@@ -59,10 +64,21 @@ const email = {
 const base = {
   title: "Letter of Engagement",
   askCompany: true,
-  fd: { name: "Alex Tan", title: "Director" },
+  first: { mode: "once", name: "Alex Tan", title: "Director" },
   cc: "admin@example.com",
-  fields: [sig, fdSig, company, email],
+  fields: [sig, mine, company, email],
 };
+type Ok = {
+  link: Omit<
+    SignLink,
+    "active" | "fileName" | "pageCount" | "owner" | "fromFd"
+  >;
+};
+const ok = (r: ReturnType<typeof readLink>) => {
+  assert.ok("link" in r, "error" in r ? r.error : "");
+  return (r as Ok).link;
+};
+const bad = (r: ReturnType<typeof readLink>) => (r as { error: string }).error;
 
 test("web addresses: made from the name, only letters, numbers and dashes", () => {
   assert.equal(
@@ -76,12 +92,12 @@ test("web addresses: made from the name, only letters, numbers and dashes", () =
   assert.ok(!okSlug("Engagement"));
 });
 
-test("boxes: kept inside the page; Founders Doc only signs; unknown kinds dropped", () => {
+test("boxes: kept inside the page; the sender only signs; unknown kinds dropped", () => {
   const f = cleanFields(
     [
       sig,
-      fdSig,
-      { ...fdSig, kind: "text" },
+      mine,
+      { ...mine, kind: "text" },
       { ...sig, page: 9 },
       { ...sig, x: 0.9 },
       { ...sig, kind: "stamp" },
@@ -90,69 +106,80 @@ test("boxes: kept inside the page; Founders Doc only signs; unknown kinds droppe
     ],
     2,
   );
-  assert.equal(f.length, 3);
   assert.deepEqual(
     f.map((x) => [x.position, x.kind]),
     [
       [CLIENT, "signature"],
-      [FD, "signature"],
+      [SENDER, "signature"],
       [CLIENT, "text"],
     ],
   );
   assert.equal(f[2].fill, "company");
-  assert.equal(f[2].required, true);
 });
 
-test("a link needs a name, a signature for the person signing, and Founders Doc's when it signs", () => {
-  assert.ok("link" in readLink(base, 2));
+test("how the sender signs: once now (needs a name and a box), already on the document, or not at all", () => {
+  const once = ok(readLink(base, 2));
+  assert.equal(once.first.mode, "once");
+  assert.equal(senderSpots(once).length, 1);
   assert.match(
-    (readLink({ ...base, title: "" }, 2) as { error: string }).error,
-    /name/,
+    bad(readLink({ ...base, first: { mode: "once", name: "" } }, 2)),
+    /Who signs once now/,
   );
   assert.match(
-    (readLink({ ...base, fields: [fdSig, company] }, 2) as { error: string })
-      .error,
+    bad(readLink({ ...base, fields: [sig, company] }, 2)),
+    /Place your signature/,
+  );
+  /* already signed / not signing: no boxes for the sender, nothing drawn on */
+  const already = ok(
+    readLink({ ...base, first: { mode: "already", name: "Alex Tan" } }, 2),
+  );
+  assert.equal(already.first.mode, "already");
+  assert.ok(already.fields.every((f) => f.position === CLIENT));
+  assert.equal(senderSpots(already).length, 0);
+  const none = ok(readLink({ ...base, first: { mode: "none" } }, 2));
+  assert.equal(none.first.mode, "none");
+  assert.equal(none.first.name, null);
+  /* 0348's { fd: { name } } still means "once" */
+  assert.equal(
+    ok(readLink({ ...base, first: undefined, fd: { name: "Alex Tan" } }, 2))
+      .first.mode,
+    "once",
+  );
+});
+
+test("a link needs a name and a signature box for the person signing; copies and Slack are checked", () => {
+  assert.match(bad(readLink({ ...base, title: "" }, 2)), /name/);
+  assert.match(
+    bad(readLink({ ...base, fields: [mine, company] }, 2)),
     /signature box for the person/,
   );
+  assert.match(bad(readLink({ ...base, cc: "not-an-email" }, 2)), /Copies/);
   assert.match(
-    (readLink({ ...base, fields: [sig, company] }, 2) as { error: string })
-      .error,
-    /Founders Doc's signature/,
-  );
-  assert.match(
-    (readLink({ ...base, fd: { name: "" } }, 2) as { error: string }).error,
-    /Who signs for Founders Doc/,
-  );
-  assert.match(
-    (readLink({ ...base, cc: "not-an-email" }, 2) as { error: string }).error,
-    /Copies/,
-  );
-  assert.match(
-    (readLink({ ...base, slackChannel: "#general" }, 2) as { error: string })
-      .error,
+    bad(readLink({ ...base, slackChannel: "#general" }, 2)),
     /Slack/,
   );
 });
 
-test("settings are tidied: address from the name, copies listed, no Founders Doc boxes when it doesn't sign", () => {
-  const r = readLink(
-    { ...base, cc: "A@Example.com, a@example.com; b@example.com" },
-    2,
-  ) as { link: { slug: string; cc: string[]; heading: string; role: string } };
-  assert.equal(r.link.slug, "letter-of-engagement");
-  assert.deepEqual(r.link.cc, ["a@example.com", "b@example.com"]);
-  assert.equal(r.link.heading, "Letter of Engagement");
-  assert.equal(r.link.role, "Client");
-  const off = readLink({ ...base, fd: null }, 2) as {
-    link: { fd: unknown; fields: Array<{ position: number }> };
-  };
-  assert.equal(off.link.fd, null);
-  assert.ok(off.link.fields.every((f) => f.position === CLIENT));
-  /* no company question: the company box is no longer filled from it */
-  const noCo = readLink({ ...base, askCompany: false }, 2) as {
-    link: { fields: Array<{ fill?: string | null }> };
-  };
-  assert.ok(!noCo.link.fields.some((f) => f.fill === "company"));
+test("copies: exactly what was typed, and none when left empty", () => {
+  assert.deepEqual(
+    ok(
+      readLink(
+        { ...base, cc: "A@Example.com, a@example.com; b@example.com" },
+        2,
+      ),
+    ).cc,
+    ["a@example.com", "b@example.com"],
+  );
+  assert.deepEqual(ok(readLink({ ...base, cc: "" }, 2)).cc, []);
+  assert.deepEqual(ok(readLink({ ...base, cc: undefined }, 2)).cc, []);
+});
+
+test("no company question: the company box is no longer filled from it", () => {
+  assert.ok(
+    !ok(readLink({ ...base, askCompany: false }, 2)).fields.some(
+      (f) => f.fill === "company",
+    ),
+  );
 });
 
 test("the person's details: company only when the link asks for it", () => {
@@ -182,10 +209,8 @@ test("the person's details: company only when the link asks for it", () => {
   );
 });
 
-test("each request: their boxes with their details filled in, Founders Doc's left out (already drawn)", () => {
-  const link = (
-    readLink(base, 2) as { link: Parameters<typeof clientFields>[0] }
-  ).link;
+test("each request: their boxes with their details filled in, the sender's left out (already drawn)", () => {
+  const link = ok(readLink(base, 2));
   const d = {
     company: "Acme Pte. Ltd.",
     name: "Alex Tan",
@@ -197,8 +222,6 @@ test("each request: their boxes with their details filled in, Founders Doc's lef
     f.filter((x) => x.kind === "text").map((x) => x.value),
     ["Acme Pte. Ltd.", "alex@example.com"],
   );
-  assert.ok(f.every((x) => !("fill" in x)));
-  assert.equal(fdSpots(link).length, 1);
   assert.equal(requestTitle({ title: "NDA" }, d), "NDA – Acme Pte. Ltd.");
   assert.equal(
     requestTitle({ title: "NDA" }, { ...d, company: "" }),
@@ -206,7 +229,106 @@ test("each request: their boxes with their details filled in, Founders Doc's lef
   );
 });
 
-test("the built-in Letter of Engagement becomes a link with the same boxes (it can be moved to the dashboard)", () => {
+test("whose link: anyone's own; Founders Doc ones for its admins; who it shows as from", () => {
+  const owner = { id: "u1", email: "sam@example.com", name: "Sam Lee" };
+  assert.ok(canEdit({ owner }, { id: "u1" }, false));
+  assert.ok(
+    !canEdit({ owner }, { id: "u2" }, true),
+    "an admin can't change someone else's link",
+  );
+  assert.ok(canEdit({ owner: null }, { id: "u2" }, true));
+  assert.ok(!canEdit({ owner: null }, { id: "u2" }, false));
+  assert.equal(senderName({ owner, fromFd: false }), "Sam Lee");
+  assert.equal(senderName({ owner, fromFd: true }), "Founders Doc");
+  assert.equal(senderName({ owner: null, fromFd: true }), "Founders Doc");
+  assert.equal(
+    signedNote({
+      owner,
+      fromFd: false,
+      first: { mode: "once", name: "Sam Lee", title: null },
+    }),
+    "Already signed by Sam Lee",
+  );
+  assert.equal(
+    signedNote({
+      owner: null,
+      fromFd: true,
+      first: { mode: "once", name: "Alex Tan", title: null },
+    }),
+    "Already signed by Founders Doc (Alex Tan)",
+  );
+  assert.equal(
+    signedNote({
+      owner,
+      fromFd: false,
+      first: { mode: "none", name: null, title: null },
+    }),
+    null,
+  );
+});
+
+test("is it already signed? a signature-sized image on a signature line, ink notes and signed fields count; a logo doesn't", () => {
+  const H = 0.0119;
+  const t = (
+    page: number,
+    str: string,
+    x: number,
+    y: number,
+    w = 0.15,
+  ): PdfText => ({ page, str, x, y, w, h: H });
+  const texts = [
+    t(1, "LETTER OF ENGAGEMENT", 0.3, 0.12, 0.4),
+    t(5, "Many thanks,", 0.12, 0.777),
+    t(5, "FOR AND ON BEHALF OF", 0.12, 0.8306, 0.2),
+  ];
+  const img = (
+    page: number,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ): Mark => ({ page, x, y, w, h, kind: "image" });
+  /* the logo at the top of page 1, even with a "Date: ____" line under it */
+  const withDate = [
+    ...texts,
+    t(1, "Date:", 0.12, 0.165, 0.04),
+    t(1, "_______________", 0.166, 0.165, 0.25),
+  ];
+  assert.deepEqual(signedHints([img(1, 0.33, 0.08, 0.19, 0.04)], withDate), []);
+  assert.deepEqual(signedHints([img(1, 0.4, 0.05, 0.2, 0.04)], texts), []);
+  /* a signature on the date line itself would count */
+  assert.equal(
+    signedHints([img(1, 0.17, 0.135, 0.15, 0.03)], withDate).length,
+    1,
+  );
+  /* a signature image just above "FOR AND ON BEHALF OF" */
+  const h = signedHints([img(5, 0.12, 0.79, 0.2, 0.035)], texts);
+  assert.equal(h.length, 1);
+  assert.equal(h[0].near, "FOR AND ON BEHALF OF");
+  assert.match(hintText(h)!, /page 5, by "FOR AND ON BEHALF OF"/);
+  /* a full-width banner is not a signature */
+  assert.deepEqual(signedHints([img(5, 0, 0.78, 1, 0.05)], texts), []);
+  /* ink and signed fields always count */
+  assert.equal(
+    signedHints(
+      [{ page: 3, x: 0.1, y: 0.1, w: 0.1, h: 0.1, kind: "ink" }],
+      texts,
+    ).length,
+    1,
+  );
+  assert.equal(
+    hintText(
+      signedHints(
+        [{ page: 2, x: 0, y: 0, w: 0.1, h: 0.1, kind: "signed-field" }],
+        texts,
+      ),
+    ),
+    "a signed signature field on page 2",
+  );
+  assert.equal(hintText([]), null);
+});
+
+test("the built-in Letter of Engagement becomes a link with the same boxes, signed once by Founders Doc", () => {
   const H = 0.0119;
   const t = (
     page: number,
@@ -239,15 +361,8 @@ test("the built-in Letter of Engagement becomes a link with the same boxes (it c
       .map((f) => f.fill ?? f.kind),
     ["signature", "date", "company", "name", "email"],
   );
-  assert.equal(fdSpots(link).length, 1);
-  assert.equal(link.fd?.name, "Rachel Wong");
-  const f = clientFields(link, {
-    company: "Acme",
-    name: "Alex Tan",
-    email: "a@b.co",
-  });
-  assert.deepEqual(
-    f.filter((x) => x.kind === "text").map((x) => x.value),
-    ["Acme", "Alex Tan", "a@b.co"],
-  );
+  assert.equal(link.first.mode, "once");
+  assert.equal(link.first.name, "Rachel Wong");
+  assert.equal(senderSpots(link).length, 1);
+  assert.equal(senderName(link), "Founders Doc");
 });

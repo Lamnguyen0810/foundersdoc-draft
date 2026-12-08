@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { resolveLink } from "@/lib/sign/form-pdf";
+import { senderName, signedNote } from "@/lib/sign/links";
 import FormClient from "./FormClient";
 import "../../sign.css";
 
@@ -38,14 +39,14 @@ export default async function SignFormPage({
     return (
       <Closed
         title="This link is paused"
-        text="Please ask Founders Doc for a new link, or email administrator@foundersdoc.com."
+        text="Please ask the person who sent it for a new link."
       />
     );
   if (!found)
     return (
       <Closed
         title="This link is not valid"
-        text="Please check the link you were given, or email administrator@foundersdoc.com."
+        text="Please check the link you were given, or ask the person who sent it."
       />
     );
   const { link } = found;
@@ -55,7 +56,8 @@ export default async function SignFormPage({
       heading={link.heading}
       intro={link.intro ?? "Please read and sign. It takes about 2 minutes."}
       pdf={`/api/sign/form/${encodeURIComponent(link.slug)}/pdf`}
-      fdName={link.fd?.name ?? null}
+      note={signedNote(link)}
+      from={senderName(link)}
       askCompany={link.askCompany}
       docTitle={link.title}
     />

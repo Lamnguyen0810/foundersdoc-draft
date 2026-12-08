@@ -7,18 +7,25 @@ import {
 } from "./forms";
 
 /**
- * 0348 (Rachel / Lam, 8 Dec 2026): FD Sign links set up from the dashboard, our own PowerForms.
- * A link = a document + where the boxes go + (optionally) Founders Doc's signature, signed once.
- * Anyone with the link types their details and signs their own copy. Stored in sign_links (SQL 153);
- * the Letter of Engagement from 0347 (lib/sign/forms.ts) still works until it is moved here.
- * Pure, so it can be tested.
+ * 0348 · 0349: FD Sign links, our own PowerForms, set up from the dashboard.
+ * A link = a document + where the boxes go + how the sender signs. Anyone with the link types
+ * their details and signs their own copy. Any FD Sign account can make links (0349); the sender
+ * chooses whether they sign too:
+ *   none     only the person using the link signs
+ *   already  the sender's signature is already on the uploaded document
+ *   once     the sender signs once now, and it is put on every copy (no signing each one)
+ * Stored in sign_links (SQL 153 · 154); the 0347 Letter of Engagement (lib/sign/forms.ts) still
+ * works until it is moved there. Pure, so it can be tested.
  */
 
-/** who a box is for: 1 = the person using the link, 2 = Founders Doc (signed once, when the link is made) */
+/** who a box is for: 1 = the person using the link, 2 = the sender (signed once, when the link is made) */
 export const CLIENT = 1;
-export const FD = 2;
+export const SENDER = 2;
+/** 0348's name for the sender's boxes */
+export const FD = SENDER;
 
 export type Fill = "company" | "email" | "name";
+export type FirstMode = "none" | "already" | "once";
 
 export interface LinkField extends SignField {
   /** a text box filled in from the form: their company, email or name (they can still change it) */
@@ -33,8 +40,17 @@ export interface SignLink {
   role: string;
   askCompany: boolean;
   fields: LinkField[];
-  /** null = Founders Doc does not sign */
-  fd: { name: string; title: string | null } | null;
+  /** how the sender signs; name / title: who signs (for "once" and "already") */
+  first: {
+    mode: FirstMode;
+    name: string | null;
+    title: string | null;
+    drawn?: boolean;
+  };
+  /** whose link it is (null = a Founders Doc link from before 0349, or the built-in one) */
+  owner: { id: string; email: string; name: string } | null;
+  /** the requests show as from Founders Doc (Founders Doc admins only) */
+  fromFd: boolean;
   cc: string[];
   slackChannel: string | null;
   active: boolean;
@@ -75,7 +91,7 @@ export function slugFrom(s: string): string {
 export const okSlug = (s: string) =>
   /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(s);
 
-/** The boxes as sent from the dashboard, checked: inside the page, known kinds, the client has a signature. */
+/** The boxes as sent from the dashboard, checked: inside the page, known kinds. */
 export function cleanFields(raw: unknown, pages: number): LinkField[] {
   const out: LinkField[] = [];
   for (const r of Array.isArray(raw) ? raw.slice(0, 60) : []) {
@@ -86,7 +102,7 @@ export function cleanFields(raw: unknown, pages: number): LinkField[] {
     const [x, y, w, h] = [f.x, f.y, f.w, f.h].map(Number);
     if (
       !KINDS.has(kind) ||
-      (position !== CLIENT && position !== FD) ||
+      (position !== CLIENT && position !== SENDER) ||
       !Number.isInteger(page) ||
       page < 1 ||
       page > pages
@@ -102,8 +118,8 @@ export function cleanFields(raw: unknown, pages: number): LinkField[] {
       y + h > 1.001
     )
       continue;
-    /* Founders Doc only signs (its signature is drawn on the document once) */
-    if (position === FD && kind !== "signature") continue;
+    /* the sender only signs (their signature is drawn on the document once) */
+    if (position === SENDER && kind !== "signature") continue;
     const field: LinkField = {
       position,
       kind: kind as LinkField["kind"],
@@ -128,12 +144,35 @@ export function cleanFields(raw: unknown, pages: number): LinkField[] {
   return out;
 }
 
+/** how the sender signs, from the dashboard (0348's { fd: { name, title } } still reads as "once") */
+function readFirst(r: Record<string, unknown>): {
+  mode: FirstMode;
+  name: string;
+  title: string;
+} {
+  const f = (
+    r.first && typeof r.first === "object"
+      ? r.first
+      : r.fd && typeof r.fd === "object"
+        ? { mode: "once", ...(r.fd as object) }
+        : { mode: "none" }
+  ) as Record<string, unknown>;
+  const mode: FirstMode =
+    f.mode === "once" || f.mode === "already" ? f.mode : "none";
+  return { mode, name: line(f.name, 120), title: line(f.title, 80) };
+}
+
 /** A link's settings from the dashboard, checked; or what is wrong. */
 export function readLink(
   raw: unknown,
   pages: number,
 ):
-  | { link: Omit<SignLink, "active" | "fileName" | "pageCount"> }
+  | {
+      link: Omit<
+        SignLink,
+        "active" | "fileName" | "pageCount" | "owner" | "fromFd"
+      >;
+    }
   | { error: string } {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<
     string,
@@ -150,17 +189,15 @@ export function readLink(
   const fields = cleanFields(r.fields, pages);
   if (!fields.some((f) => f.position === CLIENT && f.kind === "signature"))
     return { error: "Add a signature box for the person signing." };
-  const fdOn = r.fd !== null && typeof r.fd === "object";
-  const fdName = fdOn ? line((r.fd as Record<string, unknown>).name, 120) : "";
-  if (fdOn && !fdName)
+  const first = readFirst(r);
+  if (first.mode === "once" && !first.name)
     return {
-      error:
-        "Who signs for Founders Doc? Add their name, or untick Founders Doc signs.",
+      error: "Who signs once now? Add their name, or choose another option.",
     };
-  if (fdOn && !fields.some((f) => f.position === FD))
+  if (first.mode === "once" && !fields.some((f) => f.position === SENDER))
     return {
       error:
-        "Place Founders Doc's signature on the document, or untick Founders Doc signs.",
+        "Place your signature on the document (Fields), or choose another option.",
     };
   const cc = [
     ...new Set(
@@ -190,18 +227,18 @@ export function readLink(
       intro: line(r.intro, 600) || null,
       role: line(r.role, 80) || "Client",
       askCompany,
-      /* no company question = no company box to fill from it */
+      /* the sender's boxes only when they sign once now; no company question = no company box to fill from it */
       fields: fields
-        .filter((f) => fdOn || f.position === CLIENT)
+        .filter((f) => first.mode === "once" || f.position === CLIENT)
         .map((f) =>
           !askCompany && f.fill === "company" ? { ...f, fill: null } : f,
         ),
-      fd: fdOn
-        ? {
-            name: fdName,
-            title: line((r.fd as Record<string, unknown>).title, 80) || null,
-          }
-        : null,
+      first: {
+        mode: first.mode,
+        name: first.name || null,
+        title: first.title || null,
+        drawn: first.mode === "once" && r.drawn === true,
+      },
       cc,
       slackChannel: slack || null,
     },
@@ -233,7 +270,7 @@ export function readLinkDetails(
   return { details: askCompany ? d : { ...d, company: "" } };
 }
 
-/** The signer's boxes for one request: Founders Doc's are left out (already drawn), company / email / name filled in. */
+/** The signer's boxes for one request: the sender's are left out (already drawn), company / email / name filled in. */
 export function clientFields(
   link: Pick<SignLink, "fields">,
   d: FormDetails,
@@ -255,13 +292,40 @@ export function clientFields(
     );
 }
 
-/** Where Founders Doc's signature is drawn once. */
-export const fdSpots = (link: Pick<SignLink, "fields">) =>
-  link.fields.filter((f) => f.position === FD);
+/** Where the sender's signature is drawn once ("once" only). */
+export const senderSpots = (link: Pick<SignLink, "fields" | "first">) =>
+  link.first.mode === "once"
+    ? link.fields.filter((f) => f.position === SENDER)
+    : [];
+export const fdSpots = senderSpots;
+
+/** Who the requests are from: Founders Doc, or the account that made the link. */
+export const senderName = (link: Pick<SignLink, "owner" | "fromFd">) =>
+  link.fromFd || !link.owner ? "Founders Doc" : link.owner.name;
+
+/** "Already signed by Rachel Wong" on the link's page, or null when the sender doesn't sign. */
+export function signedNote(
+  link: Pick<SignLink, "first" | "owner" | "fromFd">,
+): string | null {
+  if (link.first.mode === "none") return null;
+  const who =
+    link.first.name || (link.owner && !link.fromFd ? link.owner.name : null);
+  const from = senderName(link);
+  return who && who !== from
+    ? `Already signed by ${from} (${who})`
+    : `Already signed by ${from}`;
+}
 
 /** Each request's title: "Letter of Engagement – Acme Pte. Ltd." (or their name with no company). */
 export const requestTitle = (link: Pick<SignLink, "title">, d: FormDetails) =>
   `${link.title} – ${d.company || d.name}`.slice(0, 200);
+
+/** May this account change this link? Its owner; Founders Doc admins for links without one. */
+export const canEdit = (
+  link: Pick<SignLink, "owner">,
+  me: { id: string } | null,
+  admin: boolean,
+) => (link.owner ? !!me && link.owner.id === me.id : admin);
 
 /** The 0347 Letter of Engagement as a link: its boxes found from the letter's own text. */
 export function codeLink(
@@ -298,7 +362,9 @@ export function codeLink(
       required: true,
       fill: "email",
     },
-    ...(s.fd ? [{ position: FD, kind: "signature" as const, ...s.fd }] : []),
+    ...(s.fd
+      ? [{ position: SENDER, kind: "signature" as const, ...s.fd }]
+      : []),
   ];
   return {
     slug: form.slug,
@@ -308,9 +374,15 @@ export function codeLink(
     role: form.role,
     askCompany: true,
     fields,
-    fd: s.fd
-      ? { name: form.fdSignatory.name, title: form.fdSignatory.title }
-      : null,
+    first: s.fd
+      ? {
+          mode: "once",
+          name: form.fdSignatory.name,
+          title: form.fdSignatory.title,
+        }
+      : { mode: "none", name: null, title: null },
+    owner: null,
+    fromFd: true,
     cc: [],
     slackChannel: null,
     active: true,

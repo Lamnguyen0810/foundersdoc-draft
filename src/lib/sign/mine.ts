@@ -87,7 +87,8 @@ const EVENT_TEXT: Record<string, string> = {
   order: "Signing order set",
   remind_daily: "Daily reminders on",
   /* 0347: FD Sign links */
-  fd_signed: "Founders Doc's signature added (FD Sign link)",
+  fd_signed: "Sender signed once, before sending (FD Sign link)",
+  presigned: "Already signed by the sender (on the document)",
 };
 
 export interface DocEvent {
