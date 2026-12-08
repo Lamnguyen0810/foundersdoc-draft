@@ -154,6 +154,20 @@ export default function SignClient({
       setCodeBusy(false);
     }
   }
+  /* 0355: straight from an FD Sign link (?start=1): email the code now, so the only email is the code.
+     The address loses ?start=1 at once, so a reload doesn't send another. */
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || ok || codeSent) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("start") !== "1") return;
+    started.current = true;
+    url.searchParams.delete("start");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on arrival from the link (it calls the server)
+    void askCode();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, [codeSent]);
   async function checkCode() {
     setCodeErr("");
     if (codeVal.replace(/\D/g, "").length !== 6) return setCodeErr(`Enter the 6 digits from the ${by === "email" ? "email" : `${by} message`}.`);
