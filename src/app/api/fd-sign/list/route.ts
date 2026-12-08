@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { docRow } from "@/lib/sign/mine";
 import { allowance } from "@/lib/sign/allowance";
 import { ctx, fail } from "../common";
+import { adminEmail } from "@/lib/sign/http";
 
 /** GET /api/fd-sign/list — My documents: own requests, folders, and other people's requests waiting for me. */
 export const runtime = "nodejs";
@@ -12,7 +13,7 @@ export async function GET() {
   if (c instanceof NextResponse) return c;
   const { me, store } = c;
   try {
-    const [own, folders, waiting, allow] = await Promise.all([store.mine(me.id, 500), store.folders(me.id), store.waitingFor(me.email), allowance(me, store)]);
+    const [own, folders, waiting, allow, admin] = await Promise.all([store.mine(me.id, 500), store.folders(me.id), store.waitingFor(me.email), allowance(me, store), adminEmail().catch(() => null)]);
     const rows = own.map((e) => docRow(e, me.email));
     const mineIds = new Set(rows.map((r) => r.id));
     return NextResponse.json({
@@ -25,6 +26,8 @@ export async function GET() {
       today: allow.used,
       limit: allow.limit,
       plan: { live: allow.live, label: allow.label, per: allow.per, premium: allow.premium, endsAt: allow.endsAt ?? null },
+      /* 0348: Founders Doc admins see Signing links */
+      fdAdmin: !!admin,
     });
   } catch (e) {
     return fail(e, "list");

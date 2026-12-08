@@ -2,19 +2,23 @@
 
 import { useState } from "react";
 
-/** 0347: the client's details for an FD Sign link, then on to their signing page. */
+/** 0347 · 0348: the person's details for an FD Sign link, then on to their signing page. */
 export default function FormClient({
   slug,
   heading,
   intro,
   pdf,
   fdName,
+  askCompany,
+  docTitle,
 }: {
   slug: string;
   heading: string;
   intro: string;
   pdf: string;
-  fdName: string;
+  fdName: string | null;
+  askCompany: boolean;
+  docTitle: string;
 }) {
   const [company, setCompany] = useState("");
   const [name, setName] = useState("");
@@ -80,30 +84,32 @@ export default function FormClient({
               PDF
             </i>
             <div>
-              <b>{heading} with Founders Doc</b>
+              <b>{docTitle}</b>
               <span>
-                Already signed by Founders Doc ({fdName}) ·{" "}
+                {fdName ? `Already signed by Founders Doc (${fdName}) · ` : ""}
                 <a href={pdf} target="_blank" rel="noopener">
-                  Preview the letter
+                  Preview the document
                 </a>
               </span>
             </div>
           </div>
 
           <form onSubmit={go} noValidate>
-            <label className="fs-field">
-              <span>Company name</span>
-              <input
-                className="input"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                autoComplete="organization"
-                maxLength={120}
-                required
-                placeholder="e.g. Acme Pte. Ltd."
-              />
-              <small>Signing for yourself? Enter your own name.</small>
-            </label>
+            {askCompany && (
+              <label className="fs-field">
+                <span>Company name</span>
+                <input
+                  className="input"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  autoComplete="organization"
+                  maxLength={120}
+                  required
+                  placeholder="e.g. Acme Pte. Ltd."
+                />
+                <small>Signing for yourself? Enter your own name.</small>
+              </label>
+            )}
             <label className="fs-field">
               <span>Your full name</span>
               <input
@@ -114,7 +120,9 @@ export default function FormClient({
                 maxLength={120}
                 required
               />
-              <small>You sign as the Authorised Signatory.</small>
+              {askCompany && (
+                <small>You sign as the Authorised Signatory.</small>
+              )}
             </label>
             <label className="fs-field">
               <span>Your email</span>
@@ -149,12 +157,12 @@ export default function FormClient({
               </p>
             )}
             <button className="fs-btn primary" disabled={busy}>
-              {busy ? "Preparing your letter…" : "Continue to sign →"}
+              {busy ? "Preparing your document…" : "Continue to sign →"}
             </button>
           </form>
           <p className="fs-legal fs-form-legal">
             You can check every page before you sign, and change your details on
-            the letter. Signed electronically with FD Sign. See our{" "}
+            the document. Signed electronically with FD Sign. See our{" "}
             <a href="/privacy-policy" target="_blank" rel="noopener">
               Privacy Policy
             </a>

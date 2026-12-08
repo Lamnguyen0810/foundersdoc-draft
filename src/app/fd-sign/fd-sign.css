@@ -763,3 +763,40 @@ html[data-theme="dark"] .fck-note b { color: #f3bf4b; }
 .fds-hello .fds-hello-ai { margin: 0 0 18px; font-size: 13px; color: var(--fds-tx2); }
 .fds-hello .fds-hello-ai a { color: var(--fds-tx); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .fds-hello .fds-hello-ai a:hover { color: var(--fds-gold-tx); }
+
+/* ── 0348: Signing links (our own PowerForms): /fd-sign/links ─────────────────── */
+.lk-top-r { display: flex; justify-content: flex-end; }
+.fds-links { max-width: 860px; margin: 0 auto; padding: 30px 28px 120px; width: 100%; }
+.fds-lk { background: var(--fds-card); border: 1px solid var(--fds-line); border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; }
+.fds-lk.off { opacity: 0.7; }
+.fds-lk.builtin { border-style: dashed; }
+.fds-lk .lk-t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fds-lk .lk-t b { font-size: 16px; color: var(--fds-tx); margin-right: 4px; }
+.fds-lk .lk-u { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.fds-lk .lk-u code { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; background: var(--fds-bg); border: 1px solid var(--fds-line); border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--fds-tx); }
+.fds-lk .lk-u.big code { font-size: 15px; padding: 11px 12px; }
+.fds-lk .lk-m { color: var(--fds-tx2); font-size: 12.5px; margin: 10px 0 0; line-height: 1.5; }
+.fds-lk .lk-a { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.fds-lk.done .lk-t b { font-size: 20px; }
+.fds-pill { background: var(--fds-bg); color: var(--fds-tx2); }
+.fds-pill.on { background: var(--fds-green-soft); color: var(--fds-green-tx); }
+.fds-links .fds-wh p { max-width: 640px; }
+.fds-wbody .fds-fld { margin-bottom: 14px; }
+.fds-slug { display: flex; align-items: center; border: 1px solid var(--fds-line2); border-radius: 10px; background: var(--fds-card); overflow: hidden; }
+.fds-slug span { padding: 0 2px 0 12px; color: var(--fds-tx3); font-size: 13.5px; white-space: nowrap; }
+.fds-slug .fds-inp { border: 0; border-radius: 0; padding-left: 2px; min-width: 0; }
+.fds-slug .fds-inp:focus { box-shadow: none; }
+.fds-slug:focus-within { border-color: var(--fds-gold); box-shadow: 0 0 0 3px rgba(243, 191, 75, 0.25); }
+.fds-fdbox { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: var(--fds-gold-tint); border: 1px solid #ecd9a3; }
+.fds-fdbox .fds-chk { margin-top: 0; color: var(--fds-tx); }
+.fds-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.fds-fillnote { flex: 1; font-size: 12.5px; color: var(--fds-tx2); }
+.fds-sum { background: var(--fds-card); border: 1px solid var(--fds-line); border-radius: 16px; padding: 6px 18px; }
+.fds-sum > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--fds-line); font-size: 13.5px; }
+.fds-sum > div:last-child { border-bottom: 0; }
+.fds-sum span { color: var(--fds-tx3); }
+.fds-sum b { color: var(--fds-tx); font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .fds-links { padding: 20px 16px 120px; }
+  .fds-two, .fds-sum > div { grid-template-columns: 1fr; gap: 4px; }
+}

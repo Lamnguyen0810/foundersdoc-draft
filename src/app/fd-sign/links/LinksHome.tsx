@@ -1,0 +1,231 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { Ic } from "../ui";
+
+/**
+ * 0348: the list of FD Sign links (our own PowerForms): copy, open, edit, pause, and how many
+ * people have signed through each. Founders Doc admins only.
+ */
+type Stats = { started: number; signed: number; last: string | null } | null;
+type Row = {
+  slug: string;
+  title: string;
+  active: boolean;
+  url: string;
+  fd: { name: string; title: string | null } | null;
+  pageCount: number | null;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+  stats: Stats;
+};
+type BuiltIn = { slug: string; title: string; url: string; stats: Stats };
+
+const day = (iso: string | null | undefined) =>
+  iso
+    ? new Date(iso).toLocaleDateString("en-SG", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+    : "";
+
+export default function LinksHome() {
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [builtIn, setBuiltIn] = useState<BuiltIn[]>([]);
+  const [ready, setReady] = useState(true);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState("");
+  const [copied, setCopied] = useState("");
+
+  const load = useCallback(async () => {
+    const r = await fetch("/api/fd-sign/links", { cache: "no-store" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return setErr(j.error || "Could not load the links.");
+    setRows(j.links ?? []);
+    setBuiltIn(j.builtIn ?? []);
+    setReady(j.ready !== false);
+  }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the first load of the list
+    void load();
+  }, [load]);
+
+  async function copy(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(url);
+      setTimeout(() => setCopied(""), 1800);
+    } catch {
+      window.prompt("Copy this link:", url);
+    }
+  }
+  async function toggle(r: Row) {
+    setBusy(r.slug);
+    const res = await fetch(
+      `/api/fd-sign/links/${encodeURIComponent(r.slug)}`,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ active: !r.active }),
+      },
+    );
+    const j = await res.json().catch(() => ({}));
+    setBusy("");
+    if (!res.ok) return setErr(j.error || "Could not change the link.");
+    void load();
+  }
+  async function move(b: BuiltIn) {
+    setBusy(b.slug);
+    const f = new FormData();
+    f.set("meta", JSON.stringify({ builtIn: b.slug }));
+    const res = await fetch("/api/fd-sign/links", { method: "POST", body: f });
+    const j = await res.json().catch(() => ({}));
+    setBusy("");
+    if (!res.ok) return setErr(j.error || "Could not move the link.");
+    void load();
+  }
+
+  return (
+    <div className="fds wiz">
+      <div className="fds-wtop">
+        <div className="l">
+          <Link className="x" href="/fd-sign" aria-label="Back to FD Sign">
+            <Ic n="x" s={16} />
+          </Link>
+          Signing links
+        </div>
+        <span />
+        <span className="lk-top-r">
+          <Link className="fds-btn gold" href="/fd-sign/links/edit">
+            <Ic n="plus" s={16} w={2} />
+            New signing link
+          </Link>
+        </span>
+      </div>
+
+      <div className="fds-links">
+        <div className="fds-wh">
+          <h2>Signing links</h2>
+          <p>
+            One link that anyone can open to fill in their details and sign
+            their own copy, like DocuSign PowerForms. Founders Doc can sign once
+            when you make the link, so nobody signs each one. Every signed copy
+            also shows in FD Sign.
+          </p>
+        </div>
+        {err && <div className="fds-err">{err}</div>}
+        {!ready && (
+          <div className="fds-err">
+            FD Sign links are being set up: run supabase/153_fd_sign_links.sql
+            in Supabase, then refresh.
+          </div>
+        )}
+
+        {builtIn.map((b) => (
+          <div className="fds-lk builtin" key={b.slug}>
+            <div className="lk-t">
+              <b>{b.title}</b>
+              <span className="fds-pill on">Live</span>
+              <span className="fds-pill">Built in</span>
+            </div>
+            <div className="lk-u">
+              <code>{b.url}</code>
+              <button className="fds-btn sm" onClick={() => void copy(b.url)}>
+                <Ic n="copy" s={14} />
+                {copied === b.url ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <p className="lk-m">
+              {b.stats
+                ? `${b.stats.signed} signed · ${b.stats.started} started`
+                : ""}{" "}
+              · Made in the code. Move it here to change it from the dashboard
+              (the link stays the same).
+            </p>
+            <div className="lk-a">
+              <button
+                className="fds-btn sm gold"
+                disabled={!ready || busy === b.slug}
+                onClick={() => void move(b)}
+              >
+                {busy === b.slug ? "Moving…" : "Move to the dashboard"}
+              </button>
+            </div>
+          </div>
+        ))}
+
+        {rows === null ? (
+          <p className="fds-muted">Loading…</p>
+        ) : rows.length === 0 && !builtIn.length ? (
+          <div className="fds-empty">
+            <div className="ic">
+              <Ic n="copy" s={26} />
+            </div>
+            <h3>No signing links yet</h3>
+            <p>
+              Upload a document, place the boxes, and share one link with
+              everyone who needs to sign it.
+            </p>
+            <Link className="fds-btn gold" href="/fd-sign/links/edit">
+              <Ic n="plus" s={16} w={2} />
+              New signing link
+            </Link>
+          </div>
+        ) : (
+          rows.map((r) => (
+            <div className={`fds-lk ${r.active ? "" : "off"}`} key={r.slug}>
+              <div className="lk-t">
+                <b>{r.title}</b>
+                <span className={`fds-pill ${r.active ? "on" : ""}`}>
+                  {r.active ? "Live" : "Paused"}
+                </span>
+                {r.fd && (
+                  <span className="fds-pill">Signed by {r.fd.name}</span>
+                )}
+              </div>
+              <div className="lk-u">
+                <code>{r.url}</code>
+                <button className="fds-btn sm" onClick={() => void copy(r.url)}>
+                  <Ic n="copy" s={14} />
+                  {copied === r.url ? "Copied" : "Copy"}
+                </button>
+                <a
+                  className="fds-btn sm"
+                  href={r.url}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <Ic n="eye" s={14} />
+                  Open
+                </a>
+              </div>
+              <p className="lk-m">
+                {r.stats
+                  ? `${r.stats.signed} signed · ${r.stats.started} started${r.stats.last ? ` · last ${day(r.stats.last)}` : ""}`
+                  : ""}
+                {r.updatedAt ? ` · changed ${day(r.updatedAt)}` : ""}
+              </p>
+              <div className="lk-a">
+                <Link
+                  className="fds-btn sm"
+                  href={`/fd-sign/links/edit?slug=${encodeURIComponent(r.slug)}`}
+                >
+                  Edit
+                </Link>
+                <button
+                  className="fds-btn sm"
+                  disabled={busy === r.slug}
+                  onClick={() => void toggle(r)}
+                >
+                  {r.active ? "Pause" : "Turn back on"}
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
