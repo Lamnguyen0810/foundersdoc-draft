@@ -12,7 +12,12 @@ import {
   senderName,
 } from "@/lib/sign/links";
 import { linkCreator } from "@/lib/sign/links-store";
-import { appendSupport, linkPdf, resolveLink } from "@/lib/sign/form-pdf";
+import {
+  SUPPORT_MAX_PAGES,
+  appendSupport,
+  linkPdf,
+  resolveLink,
+} from "@/lib/sign/form-pdf";
 import { linkStarted } from "@/lib/sign/link-notify";
 import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -184,12 +189,16 @@ export async function POST(
   /* 0350: their BizFile after the document */
   if (support) {
     const withIt = await appendSupport(bytes, support);
-    if (!withIt)
+    if ("error" in withIt)
       return fail(
-        "The BizFile could not be read (a PDF of up to 15 pages, or a photo). Please try another file, or leave it out.",
+        withIt.error === "locked"
+          ? "This BizFile is password-protected, so it can't be attached. Please download a fresh copy from ACRA (or take a screenshot), or remove it to continue without it."
+          : withIt.error === "pages"
+            ? `This file has more than ${SUPPORT_MAX_PAGES} pages. A BizFile is usually 2 to 5 pages: please check it's the right file, or remove it to continue without it.`
+            : "This file couldn't be opened. Please try a PDF or a photo of your BizFile, or remove it to continue without it.",
         400,
       );
-    bytes = withIt;
+    bytes = withIt.bytes;
   }
 
   /* copies: exactly the link's list; only the built-in letter (never saved on the dashboard) falls back to Founders Doc's */

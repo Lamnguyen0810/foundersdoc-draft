@@ -461,7 +461,7 @@ body:has(.fdsign:not(.fs-adm)) .strip-warn {
 .fs-for button { border: 0; background: none; border-radius: 8px; height: 38px; font-weight: 600; font-size: 13.5px; color: var(--grey-5); }
 .fs-for button.on { background: var(--fs-card); color: var(--black); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 .fs-opt { font-style: normal; font-weight: 400; color: var(--grey-5); font-size: 12px; margin-left: 4px; }
-.fs-upl { display: flex; align-items: center; gap: 10px; border: 1px solid var(--fs-line); border-radius: 8px; padding: 6px 6px 6px 12px; background: var(--fs-card); }
+.fs-upl { display: flex; align-items: center; gap: 10px; min-width: 0; border: 1px solid var(--fs-line); border-radius: 8px; padding: 6px 6px 6px 12px; background: var(--fs-card); }
 .fs-upl b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--black); }
 .fs-upl-btn { width: 100%; border-style: dashed; }
 
@@ -490,7 +490,10 @@ body:has(.fdsign:not(.fs-adm)) .strip-warn {
 .fs-lk-steps li.on { background: var(--gold-soft, #fdf3dc); color: var(--black); }
 .fs-lk-steps li.on b { background: var(--gold); border-color: var(--gold); color: #141416; }
 .fs-lk-h2 { font-size: 17px; margin: 26px 0 12px; }
-.fs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fs-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+/* 0351: a long file name never pushes the boxes past the card */
+.fs-two > * { min-width: 0; }
+.fs-lk-card form, .fs-field { min-width: 0; }
 .fs-lk-note { display: block; color: var(--grey-5); font-size: 12px; margin: -6px 0 12px; }
 .fs-lk-go { height: 48px; font-size: 15px; }
 .fs-lk-foot { text-align: center; color: var(--grey-5); font-size: 12px; line-height: 1.6; margin: 18px auto 0; max-width: 520px; }
@@ -504,7 +507,7 @@ body:has(.fdsign:not(.fs-adm)) .strip-warn {
   .fs-lk-steps { grid-template-columns: 1fr; gap: 6px; }
   .fs-lk-steps li { align-items: center; padding: 8px 10px; }
   .fs-lk-steps li small { display: inline; margin: 0 0 0 6px; }
-  .fs-two { grid-template-columns: 1fr; gap: 0; }
+  .fs-two { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .fs-lk-doc { flex-wrap: wrap; }
   .fs-lk-doc-t { flex-basis: calc(100% - 60px); }
   .fs-lk-prev { width: 100%; }

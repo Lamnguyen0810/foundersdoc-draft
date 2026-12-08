@@ -144,21 +144,33 @@ export async function linkPdf(
 }
 
 /**
- * 0350: a supporting document the person adds on the link's page (their ACRA BizFile): its pages, or the
- * photo / scan on a page of its own, put after the document they sign, so it travels with the signed copy.
- * Null when it can't be read. At most 15 pages.
+ * 0350 · 0351: a supporting document the person adds on the link's page (their ACRA BizFile): its pages,
+ * or the photo / scan on a page of its own, put after the document they sign, so it travels with the
+ * signed copy. 0351 (Lam's test): up to 30 pages, and why it can't be attached when it can't: a
+ * password-protected PDF ("locked"), too many pages ("pages"), or a file that can't be read ("broken").
  */
+export const SUPPORT_MAX_PAGES = 30;
 export async function appendSupport(
   bytes: Uint8Array,
   file: { bytes: Uint8Array; type: "pdf" | "png" | "jpg" },
-): Promise<Uint8Array | null> {
+): Promise<{ bytes: Uint8Array } | { error: "locked" | "pages" | "broken" }> {
+  let add: PDFDocument | null = null;
+  if (file.type === "pdf") {
+    try {
+      add = await PDFDocument.load(file.bytes);
+    } catch (e) {
+      return {
+        error:
+          e instanceof Error && /encrypt/i.test(`${e.name} ${e.message}`)
+            ? "locked"
+            : "broken",
+      };
+    }
+    if (add.getPageCount() > SUPPORT_MAX_PAGES) return { error: "pages" };
+  }
   try {
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-    if (file.type === "pdf") {
-      const add = await PDFDocument.load(file.bytes, {
-        ignoreEncryption: true,
-      });
-      if (add.getPageCount() > 15) return null;
+    if (add) {
       for (const p of await doc.copyPages(add, add.getPageIndices()))
         doc.addPage(p);
     } else {
@@ -180,8 +192,9 @@ export async function appendSupport(
         height: img.height * scale,
       });
     }
-    return await doc.save();
-  } catch {
-    return null;
+    return { bytes: await doc.save() };
+  } catch (e) {
+    console.error("[sign] attaching the BizFile failed:", e);
+    return { error: "broken" };
   }
 }
