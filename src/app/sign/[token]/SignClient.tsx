@@ -221,6 +221,25 @@ export default function SignClient({
   const [adopted, setAdopted] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [sheetErr, setSheetErr] = useState("");
+  /* 9 Dec (Rachel and Lam): selecting the typed name with the mouse and letting go outside the sheet
+     counted as a click on the dark background and closed it. Close only when the press starts there too. */
+  const pressedBg = useRef(false);
+  const typedRef = useRef<HTMLInputElement>(null);
+  /* iPhone: keep the sheet above the on-screen keyboard while typing the name */
+  useEffect(() => {
+    const vv = typeof window === "undefined" ? null : window.visualViewport;
+    if (!sheet || !vv) return;
+    const root = document.documentElement;
+    const fit = () => root.style.setProperty("--fs-kb", `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`);
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      root.style.removeProperty("--fs-kb");
+    };
+  }, [sheet]);
   const [applied, setApplied] = useState<Set<string>>(() => new Set());
   const pending = useRef<string | null>(null);
   const [jump, setJump] = useState<string | null>(null);
@@ -903,7 +922,14 @@ export default function SignClient({
       )}
 
       {sheet && (
-        <div className="fs-sheet-bg" onClick={() => setSheet(false)}>
+        <div
+          className="fs-sheet-bg"
+          onPointerDown={(e) => (pressedBg.current = e.target === e.currentTarget)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget && pressedBg.current) setSheet(false);
+            pressedBg.current = false;
+          }}
+        >
           <div className="fs-sheet" role="dialog" aria-modal="true" aria-label="Adopt your signature" onClick={(e) => e.stopPropagation()}>
             <div className="fs-sheet-top">
               <h2>Adopt your signature</h2>
@@ -935,7 +961,14 @@ export default function SignClient({
               </div>
             ) : (
               <div className="fs-typed">
-                <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type your full name" maxLength={80} />
+                <div className="fs-typed-row">
+                  <input ref={typedRef} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type your full name" maxLength={80} autoComplete="name" aria-label="Your full name" />
+                  {typed && (
+                    <button type="button" className="fs-clear-in" onClick={() => (setTyped(""), typedRef.current?.focus())} aria-label="Clear the name">
+                      Clear
+                    </button>
+                  )}
+                </div>
                 <div className="fs-typed-preview">{typed || " "}</div>
               </div>
             )}
