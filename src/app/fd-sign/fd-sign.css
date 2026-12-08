@@ -800,3 +800,24 @@ html[data-theme="dark"] .fck-note b { color: #f3bf4b; }
   .fds-links { padding: 20px 16px 120px; }
   .fds-two, .fds-sum > div { grid-template-columns: 1fr; gap: 4px; }
 }
+
+/* ── 0349: how you sign (signing links) ─────────────────────────────── */
+.lk-how { margin: 6px 0 18px; padding: 16px; border: 1px solid var(--fds-line); border-radius: 14px; background: var(--fds-card); }
+.lk-how h3 { font-size: 15px; margin: 0 0 10px; }
+.lk-found { font-size: 12.5px; line-height: 1.5; padding: 9px 12px; border-radius: 10px; background: var(--fds-bg); color: var(--fds-tx2); margin: 10px 0; }
+.lk-found.yes { background: var(--fds-green-soft); color: var(--fds-green-tx); }
+.lk-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--fds-line); border-radius: 10px; margin-top: 8px; cursor: pointer; }
+.lk-opt.on { border-color: var(--fds-gold); background: var(--fds-gold-tint); }
+.lk-opt input { margin-top: 3px; accent-color: var(--fds-ink); }
+.lk-opt b { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--fds-tx); }
+.lk-opt small { display: block; color: var(--fds-tx2); font-size: 12.5px; margin-top: 2px; }
+.lk-sug { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fds-green-tx); background: var(--fds-green-soft); border-radius: 999px; padding: 2px 7px; }
+.lk-sign { margin-top: 12px; }
+.fds-seg2 { display: inline-grid; grid-template-columns: 1fr 1fr; background: var(--fds-bg); border-radius: 10px; padding: 3px; margin-bottom: 10px; }
+.fds-seg2 button { border: 0; background: none; border-radius: 8px; padding: 6px 16px; font-weight: 600; font-size: 13px; color: var(--fds-tx2); }
+.fds-seg2 button.on { background: var(--fds-card); color: var(--fds-tx); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.lk-typed { height: 76px; border: 1.5px dashed #d6d6d6; border-radius: 12px; background: #fff; display: grid; place-items: center; font-family: "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive; font-size: 30px; color: #0d1a59; overflow: hidden; white-space: nowrap; }
+.lk-pad { position: relative; border: 1.5px dashed #d6d6d6; border-radius: 12px; background: #fff; height: 150px; }
+.lk-pad canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.lk-pad-hint { position: absolute; inset: 0; display: grid; place-items: center; color: #9a9a9a; pointer-events: none; font-size: 13px; }
+.lk-pad-clear { position: absolute; right: 8px; top: 8px; border: 1px solid #e2e2df; background: #fff; color: #333; border-radius: 6px; padding: 3px 9px; font-size: 12px; }

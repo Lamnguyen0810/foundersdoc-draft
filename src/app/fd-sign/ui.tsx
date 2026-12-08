@@ -329,8 +329,8 @@ export function Side({ data, view, onView, onFolders }: { data: ListData | null;
           <span className={`ct ${g ? "g" : ""}`}>{n}</span>
         </button>
       ))}
-      {/* 0348: our own PowerForms, for Founders Doc */}
-      {data?.fdAdmin && (
+      {/* 0348 · 0349: our own PowerForms, for everyone */}
+      {data && (
         <a className="fds-ni" href="/fd-sign/links">
           <Ic n="copy" s={17} />
           Signing links

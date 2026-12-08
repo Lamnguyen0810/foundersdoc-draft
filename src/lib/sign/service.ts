@@ -156,6 +156,8 @@ export async function createSend(
     batch: boolean;
     message: string | null;
     createdBy: string;
+    /** 0349: who the audit trail says made it, when createdBy is not that (an FD Sign link: its owner) */
+    createdByName?: string;
     origin: string;
     who: Who;
     /** FD Sign for everyone: the account sending it (never set for Founders Doc / ESOP sends) */
@@ -188,7 +190,7 @@ export async function createSend(
       envelopeIds.push(id);
       /* 0336 (Lam, 3 Dec 2026): the audit trail on the signed copy prints this. A Founders Doc / ESOP send shows
          "Founders Doc", never the admin's own login (the login stays in created_by, which only admins see) */
-      await store.addEvent({ envelope_id: id, signer_id: null, event: draft ? "drafted" : "created", ip: input.who.ip, user_agent: input.who.ua, detail: input.owner ? input.createdBy : FD_NAME });
+      await store.addEvent({ envelope_id: id, signer_id: null, event: draft ? "drafted" : "created", ip: input.who.ip, user_agent: input.who.ua, detail: input.owner ? (input.createdByName ?? input.createdBy) : FD_NAME });
       for (let i = 0; i < d.signers.length; i++) {
         const s = d.signers[i];
         const sid = await store.insertSigner({ envelope_id: id, position: i + 1, name: s.name, email: s.email.toLowerCase(), role: s.role });

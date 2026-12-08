@@ -8,17 +8,26 @@ import { boxId, colour, type Box, type BoxKind } from "@/lib/sign/boxes";
 import { formSpots } from "@/lib/sign/forms";
 import {
   CLIENT,
-  FD,
+  SENDER,
   okSlug,
   slugFrom,
   type Fill,
+  type FirstMode,
   type LinkField,
 } from "@/lib/sign/links";
+import {
+  hintText,
+  signedHints,
+  type SignedHint,
+} from "@/lib/sign/signed-check";
+import { scanMarks } from "./signed-scan";
 import { Ic } from "../ui";
 
 /**
- * 0348: make or change an FD Sign link (our own PowerForm): the document, the details, the boxes
- * for the person signing (and Founders Doc's signature, signed once), then the link to share.
+ * 0348 · 0349: make or change a signing link (our own PowerForm), for any FD Sign account:
+ * the document, the details and how you sign (not at all, already on the document, or once now
+ * for every copy: we check whether the document is already signed, and you choose), the boxes,
+ * then the link to share.
  */
 const STEPS = ["Document", "Details", "Fields", "Create"];
 const MAX = 10 * 1024 * 1024;
@@ -66,10 +75,111 @@ const FILL_LABEL: Record<Fill, string> = {
 
 type FBox = Box & { fill?: Fill | null };
 
+/** a small drawing pad for "sign once now"; gives a PNG */
+function Pad({ onDone }: { onDone: (png: Blob | null) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const last = useRef<[number, number] | null>(null);
+  const [ink, setInk] = useState(false);
+  const at = (e: React.PointerEvent<HTMLCanvasElement>): [number, number] => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return [
+      ((e.clientX - r.left) / r.width) * e.currentTarget.width,
+      ((e.clientY - r.top) / r.height) * e.currentTarget.height,
+    ];
+  };
+  const draw = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!last.current) return;
+    const c = e.currentTarget.getContext("2d");
+    if (!c) return;
+    const p = at(e);
+    c.strokeStyle = "#0d1a59";
+    c.lineWidth = 3;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(...last.current);
+    c.lineTo(...p);
+    c.stroke();
+    last.current = p;
+    setInk(true);
+  };
+  const end = () => {
+    if (!last.current) return;
+    last.current = null;
+    /* only the ink: the empty space around it trimmed, so it fills the box on the document */
+    const c = ref.current;
+    const x = c?.getContext("2d");
+    if (!c || !x) return;
+    const { data, width, height } = x.getImageData(0, 0, c.width, c.height);
+    let [l, t, r, btm] = [width, height, -1, -1];
+    for (let yy = 0; yy < height; yy++)
+      for (let xx = 0; xx < width; xx++)
+        if (data[(yy * width + xx) * 4 + 3] > 10) {
+          if (xx < l) l = xx;
+          if (xx > r) r = xx;
+          if (yy < t) t = yy;
+          if (yy > btm) btm = yy;
+        }
+    if (r < 0) return onDone(null);
+    const pad = 6;
+    const out = document.createElement("canvas");
+    out.width = Math.min(width, r - l + pad * 2);
+    out.height = Math.min(height, btm - t + pad * 2);
+    out
+      .getContext("2d")
+      ?.drawImage(
+        c,
+        Math.max(0, l - pad),
+        Math.max(0, t - pad),
+        out.width,
+        out.height,
+        0,
+        0,
+        out.width,
+        out.height,
+      );
+    out.toBlob((blob) => onDone(blob), "image/png");
+  };
+  return (
+    <div className="lk-pad">
+      <canvas
+        ref={ref}
+        width={600}
+        height={180}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          last.current = at(e);
+        }}
+        onPointerMove={draw}
+        onPointerUp={end}
+        onPointerLeave={end}
+      />
+      {!ink && <span className="lk-pad-hint">Draw your signature here</span>}
+      {ink && (
+        <button
+          type="button"
+          className="lk-pad-clear"
+          onClick={() => {
+            const c = ref.current;
+            c?.getContext("2d")?.clearRect(0, 0, c.width, c.height);
+            setInk(false);
+            onDone(null);
+          }}
+        >
+          Clear
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function LinkWizard({
   slug: editSlug,
+  me,
+  admin,
 }: {
   slug: string | null;
+  me: { name: string; email: string };
+  admin: boolean;
 }) {
   const [step, setStep] = useState(1);
   const [file, setFile] = useState<Blob | null>(null);
@@ -77,6 +187,7 @@ export default function LinkWizard({
   const [fileName, setFileName] = useState("");
   const [info, setInfo] = useState<PdfInfo | null>(null);
   const [fileErr, setFileErr] = useState("");
+  const [hints, setHints] = useState<SignedHint[] | null>(null);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
@@ -84,10 +195,14 @@ export default function LinkWizard({
   const [intro, setIntro] = useState("");
   const [role, setRole] = useState("Client");
   const [askCompany, setAskCompany] = useState(true);
-  const [fdOn, setFdOn] = useState(true);
-  const [fdName, setFdName] = useState("");
-  const [fdTitle, setFdTitle] = useState("");
-  const [cc, setCc] = useState("administrator@foundersdoc.com");
+  const [mode, setMode] = useState<FirstMode | null>(null);
+  const [signName, setSignName] = useState(me.name);
+  const [signTitle, setSignTitle] = useState("");
+  const [how, setHow] = useState<"type" | "draw">("type");
+  const [drawn, setDrawn] = useState<Blob | null>(null);
+  const [keepDrawn, setKeepDrawn] = useState(false);
+  const [fromFd, setFromFd] = useState(admin);
+  const [cc, setCc] = useState("");
   const [slack, setSlack] = useState("");
   const [boxes, setBoxes] = useState<FBox[]>([]);
   const [active, setActive] = useState(CLIENT);
@@ -98,7 +213,22 @@ export default function LinkWizard({
   const [done, setDone] = useState<{ url: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(!!editSlug);
-  const input = useRef<HTMLInputElement>(null);
+
+  /* is the document already signed? (images by a signature line, ink notes, signed fields) */
+  async function check(blob: Blob, i: PdfInfo) {
+    setHints(null);
+    try {
+      const doc = await openPdf(blob);
+      const marks = await scanMarks(doc);
+      void doc.destroy();
+      const h = signedHints(marks, i.texts);
+      setHints(h);
+      return h;
+    } catch {
+      setHints([]);
+      return [];
+    }
+  }
 
   /* changing a link: its settings, boxes and document */
   useEffect(() => {
@@ -120,7 +250,13 @@ export default function LinkWizard({
           role: string;
           askCompany: boolean;
           fields: LinkField[];
-          fd: { name: string; title: string | null } | null;
+          first: {
+            mode: FirstMode;
+            name: string | null;
+            title: string | null;
+            drawn?: boolean;
+          };
+          fromFd: boolean;
           cc: string[];
           slackChannel: string | null;
           fileName: string;
@@ -137,6 +273,7 @@ export default function LinkWizard({
         if (gone) return;
         setFile(blob);
         setInfo(i);
+        void check(blob, i);
         setFileName(l.fileName);
         setTitle(l.title);
         setSlug(l.slug);
@@ -145,9 +282,12 @@ export default function LinkWizard({
         setIntro(l.intro ?? "");
         setRole(l.role);
         setAskCompany(l.askCompany);
-        setFdOn(!!l.fd);
-        setFdName(l.fd?.name ?? "");
-        setFdTitle(l.fd?.title ?? "");
+        setMode(l.first.mode);
+        setSignName(l.first.name ?? me.name);
+        setSignTitle(l.first.title ?? "");
+        setHow(l.first.drawn ? "draw" : "type");
+        setKeepDrawn(!!l.first.drawn);
+        setFromFd(l.fromFd);
         setCc(l.cc.join(", "));
         setSlack(l.slackChannel ?? "");
         setBoxes(
@@ -175,7 +315,7 @@ export default function LinkWizard({
     return () => {
       gone = true;
     };
-  }, [editSlug]);
+  }, [editSlug, me.name]);
 
   async function fromWord(f: File): Promise<File | null> {
     const body = new FormData();
@@ -211,9 +351,10 @@ export default function LinkWizard({
       return setFileErr(
         "Please upload a PDF (best: in Word choose File → Save as → PDF).",
       );
+    let i: PdfInfo;
     try {
       const doc = await openPdf(f);
-      const i = await readPdf(doc);
+      i = await readPdf(doc);
       void doc.destroy();
       setInfo(i);
     } catch {
@@ -225,6 +366,9 @@ export default function LinkWizard({
     setNewFile(f);
     setFileName(f.name);
     setBoxes([]);
+    /* the suggestion: already signed when we find a signature, else sign once now */
+    const h = await check(f, i);
+    setMode(h.length ? "already" : "once");
     if (!title) {
       const t = f.name
         .replace(/\.(pdf|docx)$/i, "")
@@ -269,13 +413,17 @@ export default function LinkWizard({
         required: true,
         fill: "email",
       }),
-      ...(fdOn && found.fd ? [b({ kind: "signature", ...found.fd }, FD)] : []),
+      ...(mode === "once" && found.fd
+        ? [b({ kind: "signature", ...found.fd }, SENDER)]
+        : []),
     ]);
   }
 
+  const once = mode === "once";
+  const shownFrom = fromFd ? "Founders Doc" : me.name;
   const names = [
     "Person signing",
-    fdOn ? `Founders Doc${fdName ? ` (${fdName})` : ""}` : "—",
+    once ? `You${signName ? ` (${signName})` : ""}` : "—",
   ];
   const has = (pos: number, kind?: BoxKind) =>
     boxes.some((b) => b.position === pos && (!kind || b.kind === kind));
@@ -286,13 +434,17 @@ export default function LinkWizard({
         ? "Give the link a name."
         : !okSlug(slug)
           ? "The web address needs 3 to 60 letters, numbers or dashes."
-          : fdOn && !fdName.trim()
-            ? "Who signs for Founders Doc?"
-            : "",
+          : !mode
+            ? "Choose how you sign."
+            : once && !signName.trim()
+              ? "Add the name of who signs once now."
+              : once && how === "draw" && !drawn && !keepDrawn
+                ? "Draw the signature, or choose Type."
+                : "",
     3: !has(CLIENT, "signature")
       ? "Add a signature box for the person signing."
-      : fdOn && !has(FD)
-        ? "Place Founders Doc's signature."
+      : once && !has(SENDER)
+        ? "Place your signature (Fields for: You)."
         : "",
   };
   const go = (n: number) => {
@@ -306,7 +458,7 @@ export default function LinkWizard({
     setBusy(true);
     setErr("");
     const fields = boxes
-      .filter((b) => fdOn || b.position === CLIENT)
+      .filter((b) => once || b.position === CLIENT)
       .map((b) => ({
         position: b.position,
         kind: b.kind,
@@ -326,7 +478,9 @@ export default function LinkWizard({
       intro: intro.trim(),
       role: role.trim() || "Client",
       askCompany,
-      fd: fdOn ? { name: fdName.trim(), title: fdTitle.trim() } : null,
+      first: { mode, name: signName.trim(), title: signTitle.trim() },
+      keepDrawn: once && how === "draw" && !drawn && keepDrawn,
+      fromFd: admin && fromFd,
       cc,
       slackChannel: slack.trim(),
       fields,
@@ -335,6 +489,8 @@ export default function LinkWizard({
     const body = new FormData();
     body.set("meta", JSON.stringify(meta));
     if (newFile) body.set("file", newFile, newFile.name);
+    if (once && how === "draw" && drawn)
+      body.set("signature", drawn, "signature.png");
     const r = await fetch("/api/fd-sign/links", { method: "POST", body });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
@@ -360,6 +516,7 @@ export default function LinkWizard({
     typeof window === "undefined"
       ? "https://foundersdoc.com"
       : window.location.origin;
+  const found1 = hints ? hintText(hints) : null;
 
   if (done)
     return (
@@ -386,7 +543,8 @@ export default function LinkWizard({
             </div>
             <p className="lk-m">
               Share it with anyone who needs to sign {title}. Each person signs
-              their own copy, and every signed copy shows in FD Sign.
+              their own copy, and every signed copy shows in your FD Sign
+              documents.
             </p>
             <div className="lk-u big">
               <code>{done.url}</code>
@@ -467,7 +625,8 @@ export default function LinkWizard({
               <h2>Which document?</h2>
               <p>
                 Upload the final version. Everyone who uses the link signs their
-                own copy of exactly this document.
+                own copy of exactly this document. If you&rsquo;ve already
+                signed it, upload the signed version.
               </p>
             </div>
             <label
@@ -479,7 +638,6 @@ export default function LinkWizard({
               )}
             >
               <input
-                ref={input}
                 type="file"
                 accept="application/pdf,.pdf,.docx"
                 hidden
@@ -503,9 +661,17 @@ export default function LinkWizard({
               </span>
             </label>
             {fileErr && <div className="fds-err">{fileErr}</div>}
+            {file && hints && (
+              <p className={`lk-found ${hints.length ? "yes" : ""}`}>
+                {hints.length
+                  ? `✓ Looks already signed: we found ${found1}.`
+                  : "No signature found on it yet."}{" "}
+                You choose how you sign on the next step.
+              </p>
+            )}
             {editSlug && newFile && (
               <p className="fds-hint">
-                A new version: the link stays the same; place the boxes again on
+                A new version: the link stays the same; check the boxes again on
                 the next steps.
               </p>
             )}
@@ -518,7 +684,7 @@ export default function LinkWizard({
           <div>
             <div className="fds-wh">
               <h2>About the link</h2>
-              <p>What people see when they open it.</p>
+              <p>What people see when they open it, and how you sign.</p>
             </div>
             <div className="fds-fld">
               <label htmlFor="lk-title">Link name (people see this)</label>
@@ -527,7 +693,7 @@ export default function LinkWizard({
                 className="fds-inp"
                 value={title}
                 maxLength={200}
-                placeholder="e.g. Letter of Engagement with Founders Doc"
+                placeholder="e.g. Letter of Engagement"
                 onChange={(e) => {
                   setTitle(e.target.value);
                   if (!slugTouched && !editSlug)
@@ -560,6 +726,118 @@ export default function LinkWizard({
                 </small>
               )}
             </div>
+
+            {/* 0349: how the person making the link signs */}
+            <div className="lk-how">
+              <h3>How do you sign?</h3>
+              {found1 !== null && hints && (
+                <p className={`lk-found ${hints.length ? "yes" : ""}`}>
+                  {hints.length
+                    ? `We found ${found1}, so it looks already signed. Change it below if that's wrong.`
+                    : "We didn't find a signature on the document. Change it below if that's wrong."}
+                </p>
+              )}
+              {(
+                [
+                  [
+                    "once",
+                    "Sign once now",
+                    "Your signature goes on every copy, so you never sign each one.",
+                  ],
+                  [
+                    "already",
+                    "Already signed on the document",
+                    "Your signature is already on the PDF you uploaded.",
+                  ],
+                  [
+                    "none",
+                    "I don't sign",
+                    "Only the person using the link signs.",
+                  ],
+                ] as Array<[FirstMode, string, string]>
+              ).map(([k, t, d]) => (
+                <label key={k} className={`lk-opt ${mode === k ? "on" : ""}`}>
+                  <input
+                    type="radio"
+                    name="lk-mode"
+                    checked={mode === k}
+                    onChange={() => setMode(k)}
+                  />
+                  <span>
+                    <b>
+                      {t}
+                      {hints &&
+                      ((k === "already" && hints.length > 0) ||
+                        (k === "once" && hints.length === 0)) ? (
+                        <em className="lk-sug">Suggested</em>
+                      ) : null}
+                    </b>
+                    <small>{d}</small>
+                  </span>
+                </label>
+              ))}
+              {mode && mode !== "none" && (
+                <div className="fds-two" style={{ marginTop: 12 }}>
+                  <input
+                    className="fds-inp"
+                    value={signName}
+                    maxLength={120}
+                    placeholder="Name, e.g. Rachel Wong"
+                    aria-label="Who signs"
+                    onChange={(e) => setSignName(e.target.value)}
+                  />
+                  <input
+                    className="fds-inp"
+                    value={signTitle}
+                    maxLength={80}
+                    placeholder="Title (optional), e.g. Director"
+                    aria-label="Their title"
+                    onChange={(e) => setSignTitle(e.target.value)}
+                  />
+                </div>
+              )}
+              {once && (
+                <div className="lk-sign">
+                  <div className="fds-seg2">
+                    <button
+                      type="button"
+                      className={how === "type" ? "on" : ""}
+                      onClick={() => setHow("type")}
+                    >
+                      Type
+                    </button>
+                    <button
+                      type="button"
+                      className={how === "draw" ? "on" : ""}
+                      onClick={() => setHow("draw")}
+                    >
+                      Draw
+                    </button>
+                  </div>
+                  {how === "type" ? (
+                    <div className="lk-typed">{signName || "Your name"}</div>
+                  ) : keepDrawn && !drawn ? (
+                    <p className="fds-hint">
+                      Your drawn signature is saved.{" "}
+                      <button
+                        type="button"
+                        className="fds-btn sm"
+                        onClick={() => setKeepDrawn(false)}
+                      >
+                        Draw again
+                      </button>
+                    </p>
+                  ) : (
+                    <Pad onDone={setDrawn} />
+                  )}
+                  <small className="fds-hint">
+                    You place it on the document in the next step. The audit
+                    trail of each copy says it was signed once, before sending.
+                  </small>
+                </div>
+              )}
+            </div>
+
             <div className="fds-fld">
               <label htmlFor="lk-head">Page heading (optional)</label>
               <input
@@ -579,7 +857,7 @@ export default function LinkWizard({
                 rows={2}
                 value={intro}
                 maxLength={600}
-                placeholder="e.g. Before we start working together, please read and sign our Letter of Engagement. It takes about 2 minutes."
+                placeholder="e.g. Before we start working together, please read and sign. It takes about 2 minutes."
                 onChange={(e) => setIntro(e.target.value)}
               />
             </div>
@@ -603,54 +881,30 @@ export default function LinkWizard({
               />{" "}
               Ask for their company name (signing for a company)
             </label>
-
-            <div className="fds-fdbox">
+            {admin && (
               <label className="fds-chk">
                 <input
                   type="checkbox"
-                  checked={fdOn}
-                  onChange={(e) => setFdOn(e.target.checked)}
+                  checked={fromFd}
+                  onChange={(e) => setFromFd(e.target.checked)}
                 />{" "}
-                <b>Founders Doc signs once now</b> &mdash; nobody at Founders
-                Doc signs each copy
+                Send as Founders Doc (otherwise from {me.name})
               </label>
-              {fdOn && (
-                <div className="fds-two">
-                  <input
-                    className="fds-inp"
-                    value={fdName}
-                    maxLength={120}
-                    placeholder="Name, e.g. Rachel Wong"
-                    aria-label="Who signs for Founders Doc"
-                    onChange={(e) => setFdName(e.target.value)}
-                  />
-                  <input
-                    className="fds-inp"
-                    value={fdTitle}
-                    maxLength={80}
-                    placeholder="Title, e.g. Director"
-                    aria-label="Their title"
-                    onChange={(e) => setFdTitle(e.target.value)}
-                  />
-                </div>
-              )}
-              {fdOn && (
-                <small className="fds-hint">
-                  Their typed signature is put on the document once; the audit
-                  trail of each copy says so.
-                </small>
-              )}
-            </div>
+            )}
 
             <div className="fds-fld" style={{ marginTop: 16 }}>
-              <label htmlFor="lk-cc">Send each signed copy to</label>
+              <label htmlFor="lk-cc">Send each signed copy to (optional)</label>
               <input
                 id="lk-cc"
                 className="fds-inp"
                 value={cc}
                 onChange={(e) => setCc(e.target.value)}
-                placeholder="administrator@foundersdoc.com"
+                placeholder="e.g. you@company.com, finance@company.com"
               />
+              <small className="fds-hint">
+                Leave it empty for no copies. Every signed copy is always in
+                your FD Sign documents.
+              </small>
             </div>
             <div className="fds-fld">
               <label htmlFor="lk-slack">
@@ -672,7 +926,7 @@ export default function LinkWizard({
         <div className="fds-fwrap">
           <div className="fds-pal">
             <h4>Fields for</h4>
-            {[CLIENT, ...(fdOn ? [FD] : [])].map((p) => (
+            {[CLIENT, ...(once ? [SENDER] : [])].map((p) => (
               <button
                 key={p}
                 className={`fds-who ${active === p ? "on" : ""}`}
@@ -689,13 +943,22 @@ export default function LinkWizard({
                   ) : (
                     <small className="miss">needs signature</small>
                   )
-                ) : has(FD) ? (
+                ) : has(SENDER) ? (
                   <small>signed once</small>
                 ) : (
-                  <small className="miss">place the signature</small>
+                  <small className="miss">place your signature</small>
                 )}
               </button>
             ))}
+            {mode === "already" && (
+              <p
+                className="fds-muted"
+                style={{ fontSize: 11.5, lineHeight: 1.45, margin: "8px 0 0" }}
+              >
+                Your signature is already on the document, so only the person
+                signing needs boxes.
+              </p>
+            )}
             {found && (
               <>
                 <button
@@ -741,9 +1004,7 @@ export default function LinkWizard({
                   <span className="ci">
                     <Ic n={t.icon} s={16} />
                   </span>
-                  {active === FD
-                    ? `${fdName || "Founders Doc"}'s signature`
-                    : t.label}
+                  {active === SENDER ? "Your signature" : t.label}
                   {t.hint && active === CLIENT && (
                     <small
                       className="fds-muted"
@@ -825,15 +1086,15 @@ export default function LinkWizard({
             {armed && (
               <div className="fds-armed">
                 Click on the page where{" "}
-                {active === FD
-                  ? "Founders Doc's signature goes"
+                {active === SENDER
+                  ? "your signature goes"
                   : `the ${armed.label.toLowerCase()} goes`}
                 .
               </div>
             )}
             <BoxEditor
               file={file}
-              boxes={boxes}
+              boxes={boxes.filter((b) => once || b.position === CLIENT)}
               onChange={(next) => {
                 /* a box just dropped gets what the chosen tool is: its question, or what fills it from the form */
                 const old = new Map(boxes.map((b) => [b.id, b]));
@@ -853,13 +1114,17 @@ export default function LinkWizard({
                           required: armed.kind === "text",
                         }
                       : {};
-                setBoxes(
-                  next.map((b) =>
+                const hidden = once
+                  ? []
+                  : boxes.filter((b) => b.position !== CLIENT);
+                setBoxes([
+                  ...hidden,
+                  ...next.map((b) =>
                     old.has(b.id)
                       ? { ...old.get(b.id)!, ...b }
                       : { ...b, ...meta },
                   ),
-                );
+                ]);
               }}
               names={names}
               active={active}
@@ -895,6 +1160,10 @@ export default function LinkWizard({
                 </b>
               </div>
               <div>
+                <span>From</span>
+                <b>{shownFrom}</b>
+              </div>
+              <div>
                 <span>They fill in</span>
                 <b>
                   {[askCompany && "company", "name", "email"]
@@ -904,25 +1173,29 @@ export default function LinkWizard({
                 </b>
               </div>
               <div>
-                <span>Founders Doc</span>
+                <span>You</span>
                 <b>
-                  {fdOn
-                    ? `Signed once by ${fdName}${fdTitle ? `, ${fdTitle}` : ""}`
-                    : "Does not sign"}
+                  {mode === "once"
+                    ? `Sign once now as ${signName}${signTitle ? `, ${signTitle}` : ""} (${how === "draw" ? "drawn" : "typed"}), on every copy`
+                    : mode === "already"
+                      ? `Already signed on the document${signName ? ` (${signName})` : ""}`
+                      : "Don't sign"}
                 </b>
               </div>
               <div>
                 <span>Boxes</span>
                 <b>
                   {boxes.filter((b) => b.position === CLIENT).length} for them
-                  {fdOn
-                    ? ` · ${boxes.filter((b) => b.position === FD).length} for Founders Doc`
+                  {once
+                    ? ` · ${boxes.filter((b) => b.position === SENDER).length} for you`
                     : ""}
                 </b>
               </div>
               <div>
                 <span>Signed copies to</span>
-                <b>{cc.trim() || "administrator@foundersdoc.com"}</b>
+                <b>
+                  {cc.trim() || "Nobody (they're in your FD Sign documents)"}
+                </b>
               </div>
             </div>
           </div>

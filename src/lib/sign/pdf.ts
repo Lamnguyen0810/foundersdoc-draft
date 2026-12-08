@@ -69,7 +69,9 @@ const EVENT_TEXT: Record<string, string> = {
   filled: "Filled in (no signature needed)",
   approved: "Approved (no signature needed)",
   /* 0347: FD Sign links: Founders Doc signs once, when the link is set up */
-  fd_signed: "Founders Doc signature added (link)",
+  fd_signed: "Sender signed once, before sending (link)",
+  /* 0349: the sender's signature was already on the uploaded document */
+  presigned: "Already signed by the sender (on the document)",
 };
 
 function wrap(text: string, font: PDFFont, size: number, width: number, t: (s: string) => string = pdfText): string[] {

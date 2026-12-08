@@ -14,7 +14,12 @@ type Row = {
   title: string;
   active: boolean;
   url: string;
-  fd: { name: string; title: string | null } | null;
+  first: {
+    mode: "none" | "already" | "once";
+    name: string | null;
+    title: string | null;
+  };
+  fromFd: boolean;
   pageCount: number | null;
   updatedAt?: string | null;
   updatedBy?: string | null;
@@ -35,6 +40,7 @@ export default function LinksHome() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [builtIn, setBuiltIn] = useState<BuiltIn[]>([]);
   const [ready, setReady] = useState(true);
+  const [ready154, setReady154] = useState(true);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState("");
@@ -46,6 +52,7 @@ export default function LinksHome() {
     setRows(j.links ?? []);
     setBuiltIn(j.builtIn ?? []);
     setReady(j.ready !== false);
+    setReady154(j.ready154 !== false);
   }, []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the first load of the list
@@ -110,16 +117,16 @@ export default function LinksHome() {
           <h2>Signing links</h2>
           <p>
             One link that anyone can open to fill in their details and sign
-            their own copy, like DocuSign PowerForms. Founders Doc can sign once
-            when you make the link, so nobody signs each one. Every signed copy
-            also shows in FD Sign.
+            their own copy, like DocuSign PowerForms. You can sign once when you
+            make the link (or upload it already signed), so you never sign each
+            one. Every signed copy shows in your FD Sign documents.
           </p>
         </div>
         {err && <div className="fds-err">{err}</div>}
-        {!ready && (
+        {(!ready || !ready154) && (
           <div className="fds-err">
-            FD Sign links are being set up: run supabase/153_fd_sign_links.sql
-            in Supabase, then refresh.
+            Signing links are being set up: run supabase/153_fd_sign_links.sql
+            and 154_fd_sign_links_for_everyone.sql in Supabase, then refresh.
           </div>
         )}
 
@@ -181,8 +188,14 @@ export default function LinksHome() {
                 <span className={`fds-pill ${r.active ? "on" : ""}`}>
                   {r.active ? "Live" : "Paused"}
                 </span>
-                {r.fd && (
-                  <span className="fds-pill">Signed by {r.fd.name}</span>
+                {r.first.mode !== "none" && (
+                  <span className="fds-pill">
+                    {r.first.mode === "once" ? "Signed once" : "Already signed"}
+                    {r.first.name ? ` by ${r.first.name}` : ""}
+                  </span>
+                )}
+                {r.fromFd && (
+                  <span className="fds-pill">From Founders Doc</span>
                 )}
               </div>
               <div className="lk-u">

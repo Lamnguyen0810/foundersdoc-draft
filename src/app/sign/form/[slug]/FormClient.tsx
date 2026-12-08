@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
-/** 0347 · 0348: the person's details for an FD Sign link, then on to their signing page. */
+/** 0347 · 0348 · 0349: the person's details for an FD Sign link, then on to their signing page. */
 export default function FormClient({
   slug,
   heading,
   intro,
   pdf,
-  fdName,
+  note,
+  from,
   askCompany,
   docTitle,
 }: {
@@ -16,7 +17,8 @@ export default function FormClient({
   heading: string;
   intro: string;
   pdf: string;
-  fdName: string | null;
+  note: string | null;
+  from: string;
   askCompany: boolean;
   docTitle: string;
 }) {
@@ -59,7 +61,7 @@ export default function FormClient({
     <main className="fdsign">
       <header className="fs-head">
         <span className="fs-pill">FD SIGN</span>
-        <span className="fs-by">Founders Doc</span>
+        <span className="fs-by">{from}</span>
       </header>
 
       <div className="fs-form-wrap">
@@ -86,7 +88,7 @@ export default function FormClient({
             <div>
               <b>{docTitle}</b>
               <span>
-                {fdName ? `Already signed by Founders Doc (${fdName}) · ` : ""}
+                {note ? `${note} · ` : ""}
                 <a href={pdf} target="_blank" rel="noopener">
                   Preview the document
                 </a>
