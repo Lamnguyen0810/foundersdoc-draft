@@ -29,7 +29,7 @@ const H = 595;
 const INK = rgb(0, 0, 0);
 const cache = new Map<string, Uint8Array>();
 
-async function asset(rel: string, origin: string): Promise<Uint8Array | null> {
+export async function asset(rel: string, origin: string): Promise<Uint8Array | null> {
   const hit = cache.get(rel);
   if (hit) return hit;
   let bytes: Uint8Array | null = null;

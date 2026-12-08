@@ -426,3 +426,32 @@ body:has(.fdsign:not(.fs-adm)) .strip-warn {
 .fs-wfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 14px 0 4px; border-top: 1px solid var(--fs-line); }
 .fs-wfoot .fs-err { flex: 1 1 260px; margin: 0; }
 @media (max-width: 640px) { .fs-wstp span { display: none; } .fs-wstp.on span { display: inline; } }
+
+/* ── 0347: FD Sign links (/sign/form/<slug>): the client's details before signing ── */
+.fs-form-wrap { max-width: 560px; margin: 0 auto; padding: 28px 16px 56px; }
+.fs-steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 0 0 14px; flex-wrap: wrap; }
+.fs-steps li { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 5px 12px 5px 5px; font-size: 12.5px; font-weight: 500; color: var(--grey-5); background: var(--fs-card); border: 1px solid var(--fs-line); }
+.fs-steps li b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--grey-1); font-size: 11px; }
+.fs-steps li.on { color: var(--black); border-color: var(--gold); }
+.fs-steps li.on b { background: var(--gold); color: #141416; }
+.fs-form { padding: 26px; }
+.fs-form h1 { font-size: clamp(22px, 4vw, 28px); }
+.fs-form-intro { color: var(--grey-5); margin: 8px 0 14px; line-height: 1.55; }
+.fs-letter { display: flex; gap: 12px; align-items: center; border: 1px solid var(--fs-line); border-radius: 12px; padding: 12px 14px; margin: 4px 0 20px; background: var(--fs-bg); }
+.fs-letter-icon { font-style: normal; flex: none; display: grid; place-items: center; width: 38px; height: 46px; border-radius: 6px; background: #141416; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; }
+.fs-letter b { display: block; color: var(--black); font-size: 13.5px; }
+.fs-letter span { display: block; color: var(--grey-5); font-size: 12.5px; margin-top: 3px; line-height: 1.45; }
+.fs-letter a, .fs-form-legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.fs-field { display: block; margin-bottom: 14px; }
+.fs-field > span { display: block; font-weight: 600; font-size: 13px; color: var(--black); margin-bottom: 6px; text-transform: none; letter-spacing: normal; }
+.fs-field small { display: block; color: var(--grey-5); font-size: 12px; margin-top: 5px; text-transform: none; letter-spacing: normal; font-weight: 400; }
+.fs-field .input { height: 44px; border: 1px solid var(--fs-line); border-radius: 8px; background: var(--fs-card); color: var(--black); }
+.fs-field .input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--fs-ring); }
+.fs-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.fs-form-error { background: color-mix(in srgb, #c0392b 10%, transparent); color: #a8322a; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin: 2px 0 12px; }
+.fs-form .fs-btn.primary { margin-top: 4px; }
+.fs-form-legal { margin-top: 14px; }
+@media (max-width: 520px) {
+  .fs-form { padding: 20px 16px; }
+  .fs-steps li { font-size: 11.5px; }
+}
