@@ -879,7 +879,8 @@ export default function LinkWizard({
                 checked={askCompany}
                 onChange={(e) => setAskCompany(e.target.checked)}
               />{" "}
-              Ask for their company name (signing for a company)
+              Ask whether they sign for a company (company name, UEN, ACRA
+              BizFile)
             </label>
             {admin && (
               <label className="fds-chk">

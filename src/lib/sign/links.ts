@@ -245,7 +245,8 @@ export function readLink(
   };
 }
 
-/** The details the form asks for, checked (company only when the link asks for it). */
+/** The details the form asks for, checked. 0350: with a company question, they say whether they sign for
+ *  themselves (their name goes where the company would) or a company (its name, and its UEN if they give it). */
 export function readLinkDetails(
   raw: unknown,
   askCompany: boolean,
@@ -254,20 +255,33 @@ export function readLinkDetails(
     string,
     unknown
   >;
-  const d = {
-    company: line(r.company, 120),
-    name: line(r.name, 120),
-    email: line(r.email, 200).toLowerCase(),
-  };
-  if (askCompany && d.company.length < 2)
+  const name = line(r.name, 120);
+  const email = line(r.email, 200).toLowerCase();
+  const forSelf = askCompany && r.signingFor === "self";
+  const company = line(r.company, 120);
+  const uen = line(r.uen, 20).toUpperCase().replace(/\s+/g, "");
+  if (askCompany && !forSelf && company.length < 2)
     return {
       error:
-        "Please enter your company's name (or your own name if you are signing for yourself).",
+        "Please enter your company's name (or choose Myself if you are signing for yourself).",
     };
-  if (d.name.length < 2) return { error: "Please enter your full name." };
-  if (!EMAIL.test(d.email))
+  if (askCompany && !forSelf && uen && !/^[0-9A-Z]{8,10}$/.test(uen))
+    return {
+      error:
+        "The UEN doesn't look right: it has 9 or 10 letters and numbers, e.g. 202107342D. You can leave it empty.",
+    };
+  if (name.length < 2) return { error: "Please enter your full name." };
+  if (!EMAIL.test(email))
     return { error: "Please enter a valid email address." };
-  return { details: askCompany ? d : { ...d, company: "" } };
+  if (!askCompany) return { details: { company: "", name, email } };
+  if (forSelf) return { details: { company: name, name, email } };
+  return {
+    details: {
+      company: uen ? `${company} (UEN ${uen})` : company,
+      name,
+      email,
+    },
+  };
 }
 
 /** The signer's boxes for one request: the sender's are left out (already drawn), company / email / name filled in. */
@@ -316,9 +330,28 @@ export function signedNote(
     : `Already signed by ${from}`;
 }
 
+/** 0350: "Founders Doc | Letter of Engagement" (not twice when the heading already says who it is from) */
+export const tabTitle = (from: string, heading: string) =>
+  heading.toLowerCase().startsWith(from.toLowerCase())
+    ? heading
+    : `${from} | ${heading}`;
+
+/** 0350 (Rachel: "nice wording like thank you for engaging us"): the welcome when the link has no message of its own */
+export function linkIntro(
+  link: Pick<SignLink, "heading" | "owner" | "fromFd">,
+): string {
+  const doc = link.heading.replace(/^founders doc\s*[|·–-]\s*/i, "");
+  return link.fromFd || !link.owner
+    ? `Thank you for choosing to engage Founders Doc. Before we begin, please review and sign our ${doc}. It only takes about 2 minutes, and you can read every page before you sign.`
+    : `${link.owner.name} has asked you to review and sign ${doc}. It only takes about 2 minutes, and you can read every page before you sign.`;
+}
+
 /** Each request's title: "Letter of Engagement – Acme Pte. Ltd." (or their name with no company). */
 export const requestTitle = (link: Pick<SignLink, "title">, d: FormDetails) =>
-  `${link.title} – ${d.company || d.name}`.slice(0, 200);
+  `${link.title} – ${(d.company || d.name).replace(/ \(UEN [^)]*\)$/, "")}`.slice(
+    0,
+    200,
+  );
 
 /** May this account change this link? Its owner; Founders Doc admins for links without one. */
 export const canEdit = (

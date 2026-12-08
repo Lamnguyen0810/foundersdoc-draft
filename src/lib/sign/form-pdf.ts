@@ -142,3 +142,46 @@ export async function linkPdf(
   signed.set(key, bytes);
   return bytes;
 }
+
+/**
+ * 0350: a supporting document the person adds on the link's page (their ACRA BizFile): its pages, or the
+ * photo / scan on a page of its own, put after the document they sign, so it travels with the signed copy.
+ * Null when it can't be read. At most 15 pages.
+ */
+export async function appendSupport(
+  bytes: Uint8Array,
+  file: { bytes: Uint8Array; type: "pdf" | "png" | "jpg" },
+): Promise<Uint8Array | null> {
+  try {
+    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    if (file.type === "pdf") {
+      const add = await PDFDocument.load(file.bytes, {
+        ignoreEncryption: true,
+      });
+      if (add.getPageCount() > 15) return null;
+      for (const p of await doc.copyPages(add, add.getPageIndices()))
+        doc.addPage(p);
+    } else {
+      const img =
+        file.type === "png"
+          ? await doc.embedPng(file.bytes)
+          : await doc.embedJpg(file.bytes);
+      const [W, H, M] = [595.28, 841.89, 36];
+      const page = doc.addPage([W, H]);
+      const scale = Math.min(
+        (W - M * 2) / img.width,
+        (H - M * 2) / img.height,
+        1,
+      );
+      page.drawImage(img, {
+        x: (W - img.width * scale) / 2,
+        y: H - M - img.height * scale,
+        width: img.width * scale,
+        height: img.height * scale,
+      });
+    }
+    return await doc.save();
+  } catch {
+    return null;
+  }
+}
