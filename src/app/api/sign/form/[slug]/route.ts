@@ -249,6 +249,8 @@ export async function POST(
       ],
       batch: false,
       message: null,
+      /* 0355: they are on the page: one email (the code), not a "please sign" email too */
+      quiet: true,
       createdBy,
       ...(owner
         ? {
@@ -281,7 +283,11 @@ export async function POST(
     const to = res.links[0]?.link;
     if (!to) throw new Error("no signing link");
     after(() => linkStarted(link, d, support ? "ACRA BizFile" : null));
-    return NextResponse.json({ ok: true, link: new URL(to).pathname });
+    /* ?start=1: the signing page emails the code straight away */
+    return NextResponse.json({
+      ok: true,
+      link: `${new URL(to).pathname}?start=1`,
+    });
   } catch (e) {
     console.error("[sign] link send failed:", e);
     return fail(

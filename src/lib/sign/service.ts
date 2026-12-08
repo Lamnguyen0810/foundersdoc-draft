@@ -113,7 +113,7 @@ export async function senderOf(store: SignStore, envelopeId: string): Promise<{ 
 }
 
 /** Give these signer rows a fresh token and mark them invited ("reminded" = the same, emailed again, same 30 days). */
-async function invite(store: SignStore, rows: Signer[], titles: string[], origin: string, message: string | null, who: Who, reason: "invited" | "link" | "reminded"): Promise<SentLink> {
+async function invite(store: SignStore, rows: Signer[], titles: string[], origin: string, message: string | null, who: Who, reason: "invited" | "link" | "reminded", quiet = false): Promise<SentLink> {
   const token = newToken();
   const hash = hashToken(token);
   const at = new Date().toISOString();
@@ -143,7 +143,7 @@ async function invite(store: SignStore, rows: Signer[], titles: string[], origin
   const ph = codeOn && !approvesOnly(ord, first.position) ? await store.signerPhone(first.id).catch(() => null) : null;
   const codeBy = !codeOn || approvesOnly(ord, first.position) ? null : ph?.phone && ph.channel !== "email" && phoneChannels().includes(ph.channel) ? ph.channel : ("email" as const);
   const emailed =
-    reason !== "link"
+    reason !== "link" && !quiet
       ? await notify({ kind: "invite", to: first.email, name: first.name, role: first.role, link, documents: titles, message, ...(sender ? { sender } : {}), ...(reason === "reminded" ? { reminder: true } : {}), ...(subject ? { subject } : {}), ...(asks ? { asks } : {}), ...(later ? { later } : {}), ...(codeBy ? { codeBy } : {}) })
       : false;
   return { name: first.name, email: first.email, role: first.role, documents: titles, link, emailed };
@@ -164,6 +164,9 @@ export async function createSend(
     owner?: { id: string; email: string; name: string; folderId: string | null };
     /** 0305: save it without sending (own requests only); send later with sendDraft */
     draft?: boolean;
+    /** 0355 (Rachel, 9 Dec: "Instead of emailing me the code the email sent tells me to sign"): the signer is
+        already on the page (an FD Sign link), so no "please sign" email: the page emails them the code */
+    quiet?: boolean;
   },
 ): Promise<{ envelopeIds: string[]; links: SentLink[] }> {
   const draft = !!input.draft && !!input.owner;
@@ -230,10 +233,10 @@ export async function createSend(
   }
   const links: SentLink[] = [];
   for (const g of groups.values()) {
-    links.push(await invite(store, g.map((x) => x.row), g.map((x) => x.title), input.origin, input.message, input.who, "invited"));
+    links.push(await invite(store, g.map((x) => x.row), g.map((x) => x.title), input.origin, input.message, input.who, "invited", !!input.quiet));
   }
   for (const l of links)
-    await slack(store, envelopeIds, `✍️ Sent for signing to *${l.name}* (${l.role}): ${what(l.documents)}${l.emailed ? "" : " · emails off, link to be sent by hand"}`);
+    await slack(store, envelopeIds, `✍️ Sent for signing to *${l.name}* (${l.role}): ${what(l.documents)}${l.emailed ? "" : input.quiet ? " · signing now, on the link" : " · emails off, link to be sent by hand"}`);
   return { envelopeIds, links };
 }
 
