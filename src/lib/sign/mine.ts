@@ -86,6 +86,8 @@ const EVENT_TEXT: Record<string, string> = {
   approved: "Approved",
   order: "Signing order set",
   remind_daily: "Daily reminders on",
+  /* 0347: FD Sign links */
+  fd_signed: "Founders Doc's signature added (FD Sign link)",
 };
 
 export interface DocEvent {

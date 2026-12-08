@@ -68,6 +68,8 @@ const EVENT_TEXT: Record<string, string> = {
   remind_daily: "Daily reminders on",
   filled: "Filled in (no signature needed)",
   approved: "Approved (no signature needed)",
+  /* 0347: FD Sign links: Founders Doc signs once, when the link is set up */
+  fd_signed: "Founders Doc signature added (link)",
 };
 
 function wrap(text: string, font: PDFFont, size: number, width: number, t: (s: string) => string = pdfText): string[] {
