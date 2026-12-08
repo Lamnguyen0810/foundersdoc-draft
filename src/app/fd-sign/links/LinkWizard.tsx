@@ -317,23 +317,6 @@ export default function LinkWizard({
     };
   }, [editSlug, me.name]);
 
-  async function fromWord(f: File): Promise<File | null> {
-    const body = new FormData();
-    body.set("file", f);
-    const r = await fetch("/api/fd-sign/convert", { method: "POST", body });
-    if (!r.ok) {
-      const j = await r.json().catch(() => ({}));
-      setFileErr(
-        j.error ||
-          "This Word file could not be turned into a PDF. In Word choose File → Save as → PDF, then upload that.",
-      );
-      return null;
-    }
-    return new File([await r.blob()], f.name.replace(/\.docx$/i, ".pdf"), {
-      type: "application/pdf",
-    });
-  }
-
   async function pick(f: File | undefined | null) {
     setFileErr("");
     if (!f) return;
@@ -341,11 +324,13 @@ export default function LinkWizard({
       return setFileErr(
         "This file is over 10 MB. Please make it smaller and try again.",
       );
-    if (/\.docx$/i.test(f.name)) {
-      const pdf = await fromWord(f);
-      if (!pdf) return;
-      f = pdf;
-    }
+    /* 0352 (Rachel: "the formatting is ruined … this issue arose more than once"): a link's document is signed by
+       everyone exactly as it is, so a Word file is never converted here (the built-in conversion keeps the words,
+       not the borders, logo and numbering): the PDF saved from Word keeps it all */
+    if (/\.(docx?|rtf|odt|pages)$/i.test(f.name))
+      return setFileErr(
+        "Please upload a PDF. In Word choose File → Save As (or Export) → PDF, then upload that. A signing link sends exactly this document to everyone, so it must keep Word's layout: the logo, borders and numbering.",
+      );
     const head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
     if (String.fromCharCode(...head) !== "%PDF-")
       return setFileErr(
@@ -639,7 +624,7 @@ export default function LinkWizard({
             >
               <input
                 type="file"
-                accept="application/pdf,.pdf,.docx"
+                accept="application/pdf,.pdf"
                 hidden
                 onChange={(e) => void pick(e.target.files?.[0])}
               />
@@ -654,7 +639,7 @@ export default function LinkWizard({
               <p>
                 {file
                   ? "Drop a different file to replace it"
-                  : "PDF (best) or Word (.docx) · up to 10 MB"}
+                  : "PDF saved from Word · up to 10 MB"}
               </p>
               <span className="fds-btn ink">
                 {file ? "Choose another file" : "Choose a file"}

@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
  * and who has signed it, the three steps, then the details. Signing for themselves or a company (name,
  * UEN, their ACRA BizFile if they like). A form sent within 1.5 seconds of opening is a bot (instead of
  * a hidden box, which phones' autofill filled in).
+ * 0352 (Rachel: "capital C"): "A Company".
  */
 export default function FormClient({
   slug,
@@ -182,7 +183,7 @@ export default function FormClient({
                 >
                   {(
                     [
-                      ["company", "A company"],
+                      ["company", "A Company"],
                       ["self", "Myself"],
                     ] as const
                   ).map(([k, t]) => (
