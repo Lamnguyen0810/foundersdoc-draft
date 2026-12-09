@@ -18,6 +18,7 @@ import Loan from "../Loan";
 import Cln from "../Cln";
 import Ipaa from "../Ipaa";
 import Jva from "../Jva";
+import Advisor from "../Advisor";
 import { recentDrafts } from "../recent";
 import type { DraftStatus, Flag } from "@/lib/termsheet/types";
 
@@ -157,7 +158,9 @@ export default async function EditDraftPage({ params }: { params: Promise<{ id: 
                               ? "IP Assignment Agreement"
                               : docType.slug === "jva"
                                 ? "Joint Venture Agreement"
-                                : "Term Sheet"),
+                                : docType.slug === "advisor"
+                                  ? "Advisor Agreement"
+                                  : "Term Sheet"),
       answers: saved,
       output: row.output ?? "",
       outputHtml: row.output_html,
@@ -191,7 +194,9 @@ export default async function EditDraftPage({ params }: { params: Promise<{ id: 
                             ? Ipaa
                             : docType.slug === "jva"
                               ? Jva
-                              : TermSheet;
+                              : docType.slug === "advisor"
+                                ? Advisor
+                                : TermSheet;
     return (
       <Screen
         look={looks[docType.slug]}
