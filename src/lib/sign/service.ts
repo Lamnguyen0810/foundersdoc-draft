@@ -576,6 +576,13 @@ async function complete(store: SignStore, envelopeId: string, origin: string, wh
     } catch (e) {
       console.error("[sign] filing on the ESOP dashboard failed:", e);
     }
+    /* 0356: the last certificate of a vesting: the company's contact hears that all are signed */
+    try {
+      const { batchSigned } = await import("@/lib/esop/batch-signed");
+      await batchSigned(store, env, origin);
+    } catch (e) {
+      console.error("[sign] batch signed email failed:", e);
+    }
   }
   /* Everyone gets a link that now downloads the signed copy: the person who
      just signed keeps theirs (they are looking at it), the others get a fresh
