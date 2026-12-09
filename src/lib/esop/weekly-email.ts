@@ -54,11 +54,17 @@ export function weeklyCounts(it: Pick<WeeklyItem, "vestings">) {
   const waiting = all.flatMap((c) =>
     c.people.filter((p) => !p.signed_on).map((p) => p.name),
   );
+  /* 0357 (Rachel: "Maybe a progress bar? So more visual on the top"): every signature counts */
+  const people = all.flatMap((c) => c.people);
+  const signed = people.filter((p) => !!p.signed_on).length;
   return {
     total: all.length,
     done,
     open: all.length - done,
     waiting: [...new Set(waiting)],
+    signatures: people.length,
+    signed,
+    pct: people.length ? Math.round((signed / people.length) * 100) : 0,
   };
 }
 
@@ -90,44 +96,80 @@ export function weeklyEmail(it: WeeklyItem) {
       : ""
   }</tr></table>`;
 
-  const stat = (big: string, small: string, last = false) =>
-    `<td width="33%" valign="top" style="width:33%;padding:16px 16px 15px 16px;${last ? "" : "border-right:1px solid #ecebe6;"}font-family:${FONT};">
-<p style="margin:0;font-family:${HEAD};font-size:24px;line-height:28px;font-weight:bold;letter-spacing:-0.6px;color:#161616;">${big}</p>
-<p style="margin:4px 0 0 0;font-size:12px;line-height:16px;color:#8a8a86;">${small}</p></td>`;
-  const stats = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border:1px solid #ecebe6;border-radius:10px;"><tr>
-${stat(String(k.total), k.total === 1 ? "Certificate" : "Certificates")}${stat(String(k.done), "Fully signed")}${stat(String(k.open), "Still open", true)}</tr></table>`;
+  /* 0357 (Rachel: "Maybe a progress bar? So more visual on the top"; Lam: "more professional"): a summary
+     panel under the header. The bar is a table, so it shows in every email app (Outlook included). */
+  /* Lam: "thicker and divided by part": one part per certificate (a batch of 3 = 3 parts). A completed
+     certificate is solid black; a pending one is plain light grey (Lam: "just make it full light grey").
+     Each holder's full name (names differ in order, e.g. Tan Shi Tong) and status under their part,
+     when there are up to 6 (more would crowd the line). */
+  const certs = it.vestings.flatMap((v) => v.certificates);
+  const H = 14;
+  const fill = (w: number, color: string) =>
+    `<td width="${w}%" height="${H}" bgcolor="${color}" style="width:${w}%;height:${H}px;background-color:${color};font-size:1px;line-height:1px;">&nbsp;</td>`;
+  const part = (c: (typeof certs)[number]) => {
+    const inner = certDone(c) ? fill(100, "#161616") : fill(100, "#e7e6e1");
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-radius:4px;overflow:hidden;"><tr>${inner}</tr></table>`;
+  };
+  const gap = `<td width="6" style="width:6px;font-size:1px;line-height:1px;">&nbsp;</td>`;
+  const each = certs.length ? Math.floor(100 / certs.length) : 100;
+  const labels = certs.length > 0 && certs.length <= 6;
+  const bar = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;"><tr>${certs
+    .map(
+      (c, i) =>
+        `${i ? gap : ""}<td width="${each}%" valign="top" style="width:${each}%;">${part(c)}${
+          labels
+            ? `<p style="margin:7px 0 0 0;font-family:${FONT};font-size:12px;line-height:16px;color:#161616;">${esc(c.holder)}</p><p style="margin:1px 0 0 0;font-family:${FONT};font-size:11.5px;line-height:15px;color:${certDone(c) ? "#1e7a3c" : "#9a6200"};">${certDone(c) ? "Completed" : "Pending"}</p>`
+            : ""
+        }</td>`,
+    )
+    .join("")}</tr></table>`;
+  const figure = (big: string, small: string, align: "left" | "right") =>
+    `<td valign="bottom" align="${align}" style="font-family:${FONT};">
+<p style="margin:0;font-size:11px;line-height:16px;font-weight:bold;letter-spacing:1.4px;color:#8a8a86;">${small}</p>
+<p style="margin:4px 0 0 0;font-family:${HEAD};font-size:22px;line-height:28px;font-weight:bold;letter-spacing:-0.5px;color:#161616;">${big}</p></td>`;
+  const summary = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border:1px solid #e7e6e1;border-radius:10px;"><tr><td style="padding:20px 22px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr>
+${figure(`${k.done} of ${k.total}`, k.total === 1 ? "CERTIFICATE COMPLETED" : "CERTIFICATES COMPLETED", "left")}
+${figure(`${k.pct}%`, `${k.signed} OF ${k.signatures} SIGNATURES`, "right")}</tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:14px;"><tr><td>${bar}</td></tr></table>
+<p style="margin:12px 0 0 0;font-family:${FONT};font-size:13px;line-height:19px;color:#666666;">${
+    k.waiting.length
+      ? `Pending signature: <b style="color:#161616;font-weight:600;">${k.waiting.map(esc).join(", ")}</b>`
+      : "All signatures received."
+  }</p></td></tr></table>`;
 
   const person = (p: WeeklyPerson) =>
-    `<tr>${td("padding:3px 0;font-size:14px;line-height:20px;color:#666666;", `${esc(p.name)} <span style="font-size:12.5px;color:#9a9a96;">&middot; ${esc(p.role)}</span>`)}${td(
-      `padding:3px 0;font-size:13.5px;line-height:20px;white-space:nowrap;text-align:right;color:${p.signed_on ? "#1e7a3c" : "#b26a00"};`,
-      p.signed_on
-        ? `&#10003; Signed ${esc(p.signed_on)}`
-        : "&#9203; Not signed yet",
+    `<tr>${td("padding:3px 0;font-size:14px;line-height:20px;color:#444444;", `${esc(p.name)} <span style="font-size:12.5px;color:#9a9a96;">&middot; ${esc(p.role)}</span>`)}${td(
+      `padding:3px 0;font-size:13.5px;line-height:20px;white-space:nowrap;text-align:right;color:${p.signed_on ? "#444444" : "#9a6200"};`,
+      p.signed_on ? `Signed ${esc(p.signed_on)}` : "Pending",
     )}</tr>`;
+  const badge = (done: boolean) =>
+    `<span style="display:inline-block;padding:3px 8px;border-radius:4px;font-size:11px;line-height:14px;font-weight:bold;letter-spacing:0.8px;${
+      done
+        ? "background-color:#e9f4ec;color:#1e7a3c;"
+        : "background-color:#fdf3e1;color:#9a6200;"
+    }">${done ? "COMPLETED" : "PENDING"}</span>`;
 
   const vesting = (v: WeeklyVesting) => {
     const cards = v.certificates
       .map((c, i) => {
         const done = certDone(c);
-        return `<tr><td style="padding:12px 0;${i === v.certificates.length - 1 ? "" : "border-bottom:1px solid #ecebe6;"}">
+        return `<tr><td style="padding:14px 0;${i === v.certificates.length - 1 ? "" : "border-bottom:1px solid #ecebe6;"}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
-<tr>${td("padding:0 0 4px 0;font-size:15px;line-height:22px;color:#161616;", `<b style="font-weight:600;">${esc(c.holder)}</b>`)}${td(
-          `padding:0 0 4px 0;font-size:12px;line-height:22px;text-align:right;font-weight:bold;letter-spacing:0.8px;color:${done ? "#1e7a3c" : "#b26a00"};`,
-          done ? "DONE" : "WAITING",
-        )}</tr>
+<tr>${td("padding:0 0 6px 0;font-size:15px;line-height:22px;color:#161616;", `<b style="font-weight:600;">${esc(c.holder)}</b>`)}${td("padding:0 0 6px 0;text-align:right;", badge(done))}</tr>
 ${c.people.map(person).join("")}</table></td></tr>`;
       })
       .join("");
-    return `<tr><td class="px" style="padding:24px 32px 0 32px;font-family:${FONT};">
+    return `<tr><td class="px" style="padding:26px 32px 0 32px;font-family:${FONT};">
 <p style="margin:0 0 2px 0;font-size:11px;line-height:16px;font-weight:bold;letter-spacing:1.6px;color:#8a8a86;">VESTING ${esc(v.vest_date_text.toUpperCase())} &middot; TRANCHE ${v.tranche}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">${cards}</table></td></tr>`;
   };
 
-  const waitingLine =
+  const intro =
     k.waiting.length === 0
-      ? "Every certificate is signed."
-      : `Still to sign: <b style="color:#161616;">${k.waiting.map(esc).join(", ")}</b>. We follow up with them, so nothing is needed from you unless you'd like to give them a nudge.`;
-  const preheader = `${k.done} of ${k.total} ${company} Option Certificates fully signed${k.waiting.length ? `; still to sign: ${k.waiting.join(", ")}` : ""}.`;
+      ? `Please find below this week's signing status of the ${esc(company)} Option Certificates. All signatures have been received.`
+      : `Please find below this week's signing status of the ${esc(company)} Option Certificates. We will continue to follow up with those yet to sign; no action is required from you.`;
+  const preheader = `${k.done} of ${k.total} ${company} Option Certificates completed${k.waiting.length ? `; pending signature: ${k.waiting.join(", ")}` : ""}.`;
 
   const html = `<!DOCTYPE html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -143,24 +185,25 @@ ${c.people.map(person).join("")}</table></td></tr>`;
 <tr><td style="padding:24px 32px;">${logos}</td></tr>
 
 <tr><td class="px" bgcolor="#161616" style="background-color:#161616;padding:30px 32px;font-family:${FONT};">
-<p style="margin:0;"><span style="display:inline-block;background-color:#f2c14e;color:#161616;font-size:11px;font-weight:bold;letter-spacing:1.6px;padding:5px 10px;border-radius:4px;">WEEKLY UPDATE</span></p>
-<p class="hero" style="margin:14px 0 0 0;font-family:${HEAD};font-size:28px;line-height:34px;font-weight:bold;letter-spacing:-0.8px;color:#ffffff;">Option Certificates: who has signed</p>
-<p style="margin:8px 0 0 0;font-size:15px;line-height:22px;color:#bdbdb8;">As of ${esc(it.today_text)}, 12pm Singapore time</p></td></tr>
+<p style="margin:0;font-size:11px;line-height:16px;font-weight:bold;letter-spacing:1.6px;color:#f2c14e;">WEEKLY SIGNING STATUS</p>
+<p class="hero" style="margin:10px 0 0 0;font-family:${HEAD};font-size:26px;line-height:32px;font-weight:bold;letter-spacing:-0.6px;color:#ffffff;">Option Certificates</p>
+<p style="margin:6px 0 0 0;font-size:14px;line-height:21px;color:#bdbdb8;">As at ${esc(it.today_text)}, 12:00 pm (Singapore time)</p></td></tr>
 
 <tr><td class="px" style="padding:28px 32px 0 32px;font-family:${FONT};font-size:15px;line-height:23px;color:#666666;">
-<p style="margin:0 0 14px 0;color:#161616;">Hi ${esc(first || "there")},</p>
-<p style="margin:0;">Here is this week's update on the ${esc(company)} Option Certificates still being signed. ${waitingLine}</p></td></tr>
+<p style="margin:0 0 14px 0;color:#161616;">Dear ${esc(first || "Sir/Madam")},</p>
+<p style="margin:0;">${intro}</p></td></tr>
 
-<tr><td class="px" style="padding:22px 32px 0 32px;">${stats}</td></tr>
+<tr><td class="px" style="padding:22px 32px 0 32px;">${summary}</td></tr>
+
 ${it.vestings.map(vesting).join("")}
 
 <tr><td class="px" style="padding:26px 32px 0 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td align="center" bgcolor="#f2c14e" style="background-color:#f2c14e;border-radius:10px;">
-<a href="${url}" style="display:block;padding:16px 18px;font-family:${FONT};font-size:16px;line-height:22px;font-weight:bold;color:#161616;text-decoration:none;">Open your ESOP dashboard &rarr;</a></td></tr></table></td></tr>
+<a href="${url}" style="display:block;padding:16px 18px;font-family:${FONT};font-size:15px;line-height:22px;font-weight:bold;color:#161616;text-decoration:none;">View on the ESOP dashboard</a></td></tr></table></td></tr>
 
 <tr><td class="px" style="padding:30px 32px 0 32px;font-family:${FONT};font-size:15px;line-height:23px;color:#666666;">
-<p style="margin:0 0 18px 0;">You'll get this update every Friday while any certificate is still open, and a separate email once all certificates of a vesting are signed. Questions? Just reply to this email.</p>
-<p style="margin:0;">Best,</p><p style="margin:0;font-weight:bold;color:#161616;">Founders Doc</p></td></tr>
+<p style="margin:0 0 18px 0;">This update is sent every Friday while any Option Certificate remains pending. You will also receive a confirmation once all certificates of a vesting have been signed. Should you have any questions, please reply to this email.</p>
+<p style="margin:0;">Kind regards,</p><p style="margin:0;font-weight:bold;color:#161616;">Founders Doc</p></td></tr>
 
 <tr><td class="px" style="padding:26px 32px 0 32px;"><a href="https://foundersdoc.com" style="text-decoration:none;"><img src="${ASSETS}/button.png" width="176" height="42" alt="foundersdoc.com" style="display:block;width:176px;height:42px;"></a></td></tr>
 
@@ -171,27 +214,27 @@ ${it.vestings.map(vesting).join("")}
 </table></td></tr></table></body></html>`;
 
   const text = [
-    `Hi ${first || "there"},`,
+    `Dear ${first || "Sir/Madam"},`,
     "",
-    `Here is this week's update on the ${company} Option Certificates still being signed (as of ${it.today_text}, 12pm Singapore time).`,
-    `${k.done} of ${k.total} fully signed.${k.waiting.length ? ` Still to sign: ${k.waiting.join(", ")}.` : ""}`,
+    `Please find below this week's signing status of the ${company} Option Certificates, as at ${it.today_text}, 12:00 pm (Singapore time).`,
+    `${k.done} of ${k.total} completed (${k.signed} of ${k.signatures} signatures, ${k.pct}%).${k.waiting.length ? ` Pending signature: ${k.waiting.join(", ")}.` : ""}`,
     "",
     ...it.vestings.flatMap((v) => [
       `Vesting ${v.vest_date_text} (Tranche ${v.tranche})`,
       ...v.certificates.flatMap((c) => [
-        `  ${c.holder}: ${certDone(c) ? "done" : "waiting"}`,
+        `  ${c.holder}: ${certDone(c) ? "completed" : "pending"}`,
         ...c.people.map(
           (p) =>
-            `    - ${p.name} (${p.role}): ${p.signed_on ? `signed ${p.signed_on}` : "not signed yet"}`,
+            `    - ${p.name} (${p.role}): ${p.signed_on ? `signed ${p.signed_on}` : "pending"}`,
         ),
       ]),
       "",
     ]),
-    `Your ESOP dashboard: ${it.dashboard}`,
+    `ESOP dashboard: ${it.dashboard}`,
     "",
-    "You'll get this update every Friday while any certificate is still open, and a separate email once all certificates of a vesting are signed. Questions? Just reply to this email.",
+    "This update is sent every Friday while any Option Certificate remains pending. You will also receive a confirmation once all certificates of a vesting have been signed. Should you have any questions, please reply to this email.",
     "",
-    "Best,",
+    "Kind regards,",
     "Founders Doc",
   ].join("\n");
   return { subject, html, text };
