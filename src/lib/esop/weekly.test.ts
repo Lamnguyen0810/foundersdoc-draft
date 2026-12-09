@@ -66,15 +66,15 @@ test("esop weekly: the email shows signed and not signed, links the dashboard, n
   assert.match(m.html, /Pending signature: <b[^>]*>Jo Lim<\/b>/);
   assert.match(m.html, /Signed 7 Dec 2026/);
   assert.match(m.html, />Pending</);
-  /* the progress bar on top: 3 of 4 signatures */
-  assert.match(m.html, />75%</);
-  assert.match(m.html, /3 OF 4 SIGNATURES/);
-  /* one part per certificate, with names: Jo Lim pending (plain light grey), Sam Lee completed (black) */
-  assert.match(m.html, />Jo Lim<\/p><p[^>]*>Pending</);
-  assert.match(m.html, />Sam Lee<\/p><p[^>]*>Completed</);
-  assert.match(m.html, /width="100%" height="14" bgcolor="#e7e6e1"/);
-  assert.match(m.html, /width="100%" height="14" bgcolor="#161616"/);
-  assert.doesNotMatch(m.html, /#b5b4ae/);
+  /* no percentage (Rachel: "rather than 83% which is confusing"), just 1 of 2 completed */
+  assert.doesNotMatch(m.html + m.text, /75%|OF 4 SIGNATURES|of 4 signatures/);
+  assert.match(m.html, /1 of 2/);
+  /* rounded segments, one per certificate: Sam Lee completed (green tick), Jo Lim pending (grey) */
+  assert.match(m.html, /bgcolor="#1e7a3c"[^>]*>&#10003;<\/td>/);
+  assert.match(m.html, /bgcolor="#f1f0ec"[^>]*>PENDING<\/td>/);
+  assert.match(m.html, />Jo Lim<\/p>/);
+  assert.match(m.html, />Sam Lee<\/p>/);
+  assert.match(m.html, />1 pending</);
   assert.match(m.html, /VESTING 1 DEC 2026 &middot; TRANCHE 2/);
   assert.match(m.html, /href="https:\/\/foundersdoc\.com\/esop\/hitpay"/);
   assert.match(m.text, /Jo Lim \(Option Holder\): pending/);
