@@ -29,6 +29,7 @@ export const PUBLIC_SLUG: Record<string, string> = {
   cln: "convertibleloanagreement",
   ipaa: "ipassignmentagreement",
   jva: "jointventureagreement",
+  advisor: "advisoragreement",
 };
 
 /** The link to start a document. */

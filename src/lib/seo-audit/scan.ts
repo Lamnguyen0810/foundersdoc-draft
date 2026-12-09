@@ -92,6 +92,7 @@ const DOC_WORDS: Record<string, string[]> = {
   cln: ["convertible"],
   ipaa: ["ip assignment", "intellectual property"],
   jva: ["joint venture"],
+  advisor: ["advisor agreement", "advisory agreement"],
 };
 
 export async function scanSite(origin: string): Promise<ScanReport> {

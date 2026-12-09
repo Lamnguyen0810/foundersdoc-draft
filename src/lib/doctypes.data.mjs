@@ -506,4 +506,21 @@ export const JVA_DATA = {
     "Assembled from Founders Doc's joint venture agreement wording. The AI only flags points for the lawyer (upload the playbook under Playbook → Joint Venture Agreement).",
 };
 
-export const DOC_TYPE_DATA = [NDA_DATA, TERM_DATA, EMPLOYMENT_DATA, CONTRACTOR_DATA, COFOUNDER_DATA, SHA_DATA, SPA_DATA, SSA_DATA, IA_DATA, SERVICES_DATA, LOAN_DATA, CLN_DATA, IPAA_DATA, JVA_DATA];
+/**
+ * The advisor agreement (156): the FD Lite advisor agreement master
+ * (010425) between a company and an individual advisor, Basic, Standard or
+ * Complex, Singapore law, assembled by rule (src/lib/advisor).
+ * The database gets this row from 156_advisor_agreement.sql.
+ */
+export const ADVISOR_DATA = {
+  slug: "advisor",
+  label: "Advisor Agreement",
+  description:
+    "An agreement between a company and an advisor (an individual) under Singapore law: the advisor's role (project advisor, consultant, key advisor or board advisor), the services, time commitment, fees, and confidentiality. Basic, Standard or Complex: Basic has the role, the services, a cash fee, expenses and how it ends; Standard adds subcontracting, the time commitment, competitors, ownership of IP, and options with vesting; Complex adds a board seat, disclosure of interests and other jobs, performance, promotion and investor introductions, and shares with a call option and good and bad leaver prices (Schedule 1). Assembled from the FD Lite master; FD AI flags points for the lawyer.",
+  engine: "assembly",
+  fields: [],
+  systemPrompt:
+    "Assembled from Founders Doc's advisor agreement wording (FD Lite master 010425). The AI only flags points for the lawyer (upload the playbook under Playbook → Advisor Agreement).",
+};
+
+export const DOC_TYPE_DATA = [NDA_DATA, TERM_DATA, EMPLOYMENT_DATA, CONTRACTOR_DATA, COFOUNDER_DATA, SHA_DATA, SPA_DATA, SSA_DATA, IA_DATA, SERVICES_DATA, LOAN_DATA, CLN_DATA, IPAA_DATA, JVA_DATA, ADVISOR_DATA];

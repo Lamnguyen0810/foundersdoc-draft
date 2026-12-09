@@ -16,6 +16,7 @@ import Loan from "./Loan";
 import Cln from "./Cln";
 import Ipaa from "./Ipaa";
 import Jva from "./Jva";
+import Advisor from "./Advisor";
 import { recentDrafts } from "./recent";
 import { loadCompanyProfile, loadPrefill } from "@/lib/settings.server";
 import { redirect } from "next/navigation";
@@ -103,6 +104,10 @@ const SEARCH_META: Record<string, { title: string; description: string }> = {
   jva: {
     title: "Joint Venture Agreement — Draft Online Free | FD AI",
     description: "Draft a joint venture agreement online: 50:50 or majority, shares and funding, the board, reserved matters, deadlock and exit. Choose the law. Free.",
+  },
+  advisor: {
+    title: "Advisor Agreement — Draft One Online Free | FD AI",
+    description: "Draft a Singapore advisor agreement online: the advisor's role and time, cash fees, shares or options with vesting, confidentiality, IP and termination. Free.",
   },
 };
 
@@ -234,7 +239,9 @@ export default async function DraftPage({
                             ? Ipaa
                             : preset.slug === "jva"
                               ? Jva
-                              : TermSheet;
+                              : preset.slug === "advisor"
+                                ? Advisor
+                                : TermSheet;
     return (
       <>
         {ld}

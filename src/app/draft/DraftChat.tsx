@@ -126,6 +126,13 @@ const CATALOGUE: CatFolder[] = [
         true,
         "jva joint venture agreement jv partner shareholders 50:50 deadlock reserved matters shotgun tag drag company partnership",
       ],
+      [
+        "advisor",
+        "Advisor Agreement",
+        "Bring in an advisor — their role and time, a cash fee, shares or options with vesting, and how it ends",
+        true,
+        "advisor agreement advisory board consultant mentor key advisor sweat equity shares options vesting startup",
+      ],
       ["vesting", "Share Vesting Letter", "Vest founder shares over time", false, "cliff equity founders"],
       ["esop", "Employee Share Option Plan", "Grant options to your team", false, "esop options equity staff"],
     ],
@@ -706,6 +713,7 @@ export default function DraftChat({
         ["fdai.cln-handoff", "cln"],
         ["fdai.ipaa-handoff", "ipaa"],
         ["fdai.jva-handoff", "jva"],
+        ["fdai.advisor-handoff", "advisor"],
         ["fdai.term-handoff", "term"],
       ] as const) {
         const raw = window.localStorage.getItem(key);
