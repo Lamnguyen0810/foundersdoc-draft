@@ -71,3 +71,19 @@ test("every question id is AA-numbered and unique", () => {
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) assert.match(id, /^AA\d+[a-z]?$/);
 });
+
+test("the page is laid out as the master: cover, contents, tables, User Notes", async () => {
+  const { advisorPageHtml, withNotesBox } = await import("./page-html");
+  const { blocksToHtml } = await import("../termsheet/render");
+  const out = assemble({ answers: { ...base, AA0: "complex", AA16: "cash_shares", AA22: "before", AA28: "agreed", AA28a: "1,000" }, company, advisor, date: "2026-12-09" });
+  const page = advisorPageHtml(blocksToHtml(out.blocks));
+  assert.match(page, /class="doc-cover-title">ADVISOR AGREEMENT</);
+  assert.equal((page.match(/class="doc-toc-row/g) ?? []).length, 9, "8 clauses and Schedule 1");
+  assert.match(page, /<table class="doc-table doc-keyterms"/);
+  assert.match(page, /<table class="doc-table doc-schedule"/);
+  assert.match(page, /id="toc_1"/);
+  assert.equal(advisorPageHtml(page), page, "laid out once");
+  const boxed = withNotesBox(withNotesBox(page, [{ title: "A", reason: "B." }]), [{ title: "C", reason: "D." }]);
+  assert.equal((boxed.match(/doc-userbox"/g) ?? []).length, 1, "one box");
+  assert.match(boxed, /<b>C\.<\/b> D\./);
+});

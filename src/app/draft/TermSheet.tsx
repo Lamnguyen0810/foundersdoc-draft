@@ -1733,6 +1733,8 @@ export default function TermSheet({ look = DEFAULT_LOOK, userEmail, guest, walle
                   text={text}
                   savedHtml={html}
                   look={look}
+                  layout={look?.layout}
+                  stackSigns
                   onContentChange={(h, p) => {
                     editorRef.current = { html: h, plain: p };
                   }}

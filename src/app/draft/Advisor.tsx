@@ -27,6 +27,7 @@ import { track } from "@/lib/track";
 import { DEFAULT_LOOK, type DocumentLook } from "@/lib/playbook";
 import { applyDefaults, levelOf, problemWith, questionsFor, withFixed, type Option, type Question } from "@/lib/advisor/questions";
 import { ADVISOR_INTRO } from "@/lib/advisor/data/intro";
+import { withNotesBox } from "@/lib/advisor/page-html";
 import type { Answers, DraftStatus, Flag, Party, PartyKind } from "@/lib/advisor/types";
 import { STASH_DAYS, dropStash, readStash, writeStash } from "./stash";
 import StashNote from "./StashNote";
@@ -217,6 +218,9 @@ export default function Advisor({ look = DEFAULT_LOOK, userEmail, guest, wallet,
 
   /* ── the steps, from the answers ────────────────────────────────────── */
   const steps = useMemo<Step[]>(() => stepsFor(answers), [answers]);
+  /* The page as the master: FD AI's points for the lawyer in the orange
+     "User Notes" box on the cover, on screen as in the Word file. */
+  const pagePoints = useMemo(() => flags.filter((f) => f.level === "yellow" || f.level === "red").map((f) => ({ title: f.title, reason: f.reason })), [flags]);
   const pending = steps.filter((s) => !settled[stepKey(s)]);
   const opened = openKey ? steps.find((s) => stepKey(s) === openKey) : undefined;
   const step = stage === "questions" ? (opened ?? pending[0]) : undefined;
@@ -485,7 +489,9 @@ export default function Advisor({ look = DEFAULT_LOOK, userEmail, guest, wallet,
     if (!html || status === "stopped") return;
     setExporting(true);
     try {
-      const cover = coverSheet();
+      /* The points are already in the cover's "User Notes" box. */
+      const boxed = (editorRef.current?.html ?? html ?? "").includes("doc-userbox");
+      const cover = boxed ? { html: "", text: "" } : coverSheet();
       const res = await fetch("/api/export", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -1272,8 +1278,10 @@ export default function Advisor({ look = DEFAULT_LOOK, userEmail, guest, wallet,
                 <DocumentEditor
                   key={`${draftId ?? "unsaved"}:v${version}`}
                   text={text}
-                  savedHtml={html}
+                  savedHtml={html ? withNotesBox(html, pagePoints) : html}
                   look={look}
+                  layout={look?.layout}
+                  stackSigns
                   onContentChange={(h, p) => {
                     editorRef.current = { html: h, plain: p };
                   }}

@@ -1490,6 +1490,8 @@ export default function Loan({ look = DEFAULT_LOOK, userEmail, guest, wallet, is
                   text={text}
                   savedHtml={html}
                   look={look}
+                  layout={look?.layout}
+                  stackSigns
                   onContentChange={(h, p) => {
                     editorRef.current = { html: h, plain: p };
                   }}
