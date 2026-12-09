@@ -19,7 +19,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import DetailSlider, { type SliderSteps } from "./DetailSlider";
 import DocumentEditor from "./DocumentEditor";
 import ShareButton from "./ShareButton";
-import { AskComposer, atLeast, buildReminders, DocIcon, ReminderList, DraftingLeft, FollowStream, GenCompose, TypingTurn, useAskFD, useDraftProgress } from "./AgreementParts";
+import { AskComposer, atLeast, buildReminders, DocIcon, DraftingLeft, FollowStream, FormTip, isAsked, GenCompose, QuestionTip, ReminderList, scrollThread, TypingTurn, useAskFD, useDraftProgress } from "./AgreementParts";
 import JurisdictionPicker from "./JurisdictionPicker";
 import RailHistory from "./RailHistory";
 import type { RecentDraft } from "./history";
@@ -302,8 +302,8 @@ export default function Contractor({ look = DEFAULT_LOOK, userEmail, guest, wall
   }, [answers, employer, employee, job, settled, msgs, stage, resume, userEmail]);
 
   useEffect(() => {
-    threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: "smooth" });
-  }, [msgs.length, stage, error, fd.follow.length, fd.asking, busy, paywalled]);
+    scrollThread(threadRef.current, msgs);
+  }, [msgs, fd.holding, stage, error, fd.follow.length, fd.asking, busy, paywalled]);
 
   /* ── answering ──────────────────────────────────────────────────────── */
 
@@ -407,16 +407,21 @@ export default function Contractor({ look = DEFAULT_LOOK, userEmail, guest, wall
 
   /** A question typed into the message box, answered as on the NDA. */
   async function askQuestion(q: string) {
-    say({ who: "me", label: "Question", text: q });
-    const onScreen = stage === "questions" && step && step.kind === "q" ? step.q.text : "";
-    const help = stage === "questions" && step && step.kind === "q" ? (step.q.help ?? "") : "";
-    say({ who: "fd", text: await fd.answer(q, onScreen, help) });
+    /* The step waits until the answer is in (fd.hold), then eases back in under it. */
+    await fd.hold(async () => {
+      say({ who: "me", label: "Your question", text: q });
+      const onScreen = stage === "questions" && step ? (step.kind === "q" ? step.q.text : step.kind === "people" ? PEOPLE_Q : JOB_Q) : "";
+      const help = stage === "questions" && step && step.kind === "q" ? (step.q.help ?? "") : "";
+      say({ who: "fd", text: await fd.answer(q, onScreen, help) });
+    });
   }
 
   /** "+": a file to ask FD AI about, as on the NDA. */
   async function attachFile(f: File) {
-    say({ who: "me", label: "Attached", text: f.name });
-    say({ who: "fd", text: await fd.attach(f) });
+    await fd.hold(async () => {
+      say({ who: "me", label: "Attached", text: f.name });
+      say({ who: "fd", text: await fd.attach(f) });
+    });
   }
 
   async function prepare() {
@@ -1103,7 +1108,7 @@ export default function Contractor({ look = DEFAULT_LOOK, userEmail, guest, wall
                       <div><div className="txt">{m.text}</div></div>
                     </div>
                   ) : (
-                    <div className="m me" key={k}>
+                    <div className="m me" key={k} data-asked={isAsked(m.label) ? "" : undefined}>
                       <div className={`txt${m.skipped ? " skipped" : ""}`}>
                         <b>{m.label}</b>
                         {m.text}
@@ -1112,15 +1117,15 @@ export default function Contractor({ look = DEFAULT_LOOK, userEmail, guest, wall
                   ),
                 )}
 
-                {fd.asking && <TypingTurn convo />}
+                {(fd.asking || fd.holding) && <TypingTurn convo />}
 
-                {stage === "questions" && step && (
-                  <div className="m">
+                {stage === "questions" && step && !fd.holding && (
+                  <div className="m m-step">
                     <div className="av">FD</div>
                     <div>
                       <div className="txt">
                         {step.kind === "q" ? step.q.text : step.kind === "people" ? PEOPLE_Q : JOB_Q}
-                        {step.kind === "q" && step.q.help && <p className="sub">{step.q.help}</p>}
+                        {step.kind === "q" ? <QuestionTip q={step.q} /> : <FormTip label="this step" />}
                         {step.kind === "people" && company && <p className="sub">The Company is filled in from your company profile — change anything that is not right.</p>}
                       </div>
                       <div className="ans">{step.kind === "q" ? questionUI(step.q) : step.kind === "people" ? peopleUI() : jobUI()}</div>

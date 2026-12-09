@@ -28,7 +28,7 @@ import { BetaBadge } from "./beta";
 import { useEffect, useMemo, useRef, useState } from "react";
 import DocumentEditor from "./DocumentEditor";
 import ShareButton from "./ShareButton";
-import { AskComposer, atLeast, buildReminders, DocIcon, ReminderList, DraftingLeft, FollowStream, GenCompose, TypingTurn, useAskFD, useDraftProgress } from "./AgreementParts";
+import { AskComposer, atLeast, buildReminders, DocIcon, DraftingLeft, FollowStream, FormTip, isAsked, GenCompose, QuestionTip, ReminderList, scrollThread, TypingTurn, useAskFD, useDraftProgress } from "./AgreementParts";
 import RailHistory from "./RailHistory";
 import type { RecentDraft } from "./history";
 import { track } from "@/lib/track";
@@ -343,8 +343,8 @@ export default function TermSheet({ look = DEFAULT_LOOK, userEmail, guest, walle
   }, [answers, parties, settled, msgs, stage, resume, userEmail]);
 
   useEffect(() => {
-    threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight, behavior: "smooth" });
-  }, [msgs.length, stage, asks, error, fd.follow.length, fd.asking, busy, paywalled]);
+    scrollThread(threadRef.current, msgs);
+  }, [msgs, fd.holding, stage, asks, error, fd.follow.length, fd.asking, busy, paywalled]);
 
   /* ── answering ──────────────────────────────────────────────────────── */
 
@@ -522,16 +522,21 @@ export default function TermSheet({ look = DEFAULT_LOOK, userEmail, guest, walle
 
   /** A question typed into the message box, answered as on the NDA. */
   async function askQuestion(q: string) {
-    say({ who: "me", label: "Question", text: q });
-    const onScreen = stage === "questions" && step && step.kind === "q" ? step.q.text : "";
-    const help = stage === "questions" && step && step.kind === "q" ? (step.q.help ?? "") : "";
-    say({ who: "fd", text: await fd.answer(q, onScreen, help) });
+    /* The step waits until the answer is in (fd.hold), then eases back in under it. */
+    await fd.hold(async () => {
+      say({ who: "me", label: "Your question", text: q });
+      const onScreen = stage === "questions" && step ? (step.kind === "q" ? step.q.text : PARTIES_Q) : "";
+      const help = stage === "questions" && step && step.kind === "q" ? (step.q.help ?? "") : "";
+      say({ who: "fd", text: await fd.answer(q, onScreen, help) });
+    });
   }
 
   /** "+": a file to ask FD AI about, as on the NDA. */
   async function attachFile(f: File) {
-    say({ who: "me", label: "Attached", text: f.name });
-    say({ who: "fd", text: await fd.attach(f) });
+    await fd.hold(async () => {
+      say({ who: "me", label: "Attached", text: f.name });
+      say({ who: "fd", text: await fd.attach(f) });
+    });
   }
 
   async function prepare() {
@@ -1322,7 +1327,7 @@ export default function TermSheet({ look = DEFAULT_LOOK, userEmail, guest, walle
                       </div>
                     </div>
                   ) : (
-                    <div className="m me" key={k}>
+                    <div className="m me" key={k} data-asked={isAsked(m.label) ? "" : undefined}>
                       <div className={`txt${m.skipped ? " skipped" : ""}`}>
                         <b>{m.label}</b>
                         {m.text}
@@ -1331,15 +1336,15 @@ export default function TermSheet({ look = DEFAULT_LOOK, userEmail, guest, walle
                   ),
                 )}
 
-                {fd.asking && <TypingTurn convo />}
+                {(fd.asking || fd.holding) && <TypingTurn convo />}
 
-                {stage === "questions" && step && (
-                  <div className="m">
+                {stage === "questions" && step && !fd.holding && (
+                  <div className="m m-step">
                     <div className="av">FD</div>
                     <div>
                       <div className="txt">
                         {step.kind === "q" ? step.q.text : PARTIES_Q}
-                        {step.kind === "q" && step.q.help && <p className="sub">{step.q.help}</p>}
+                        {step.kind === "q" ? <QuestionTip q={step.q} /> : <FormTip label="this step" />}
                         {step.kind === "parties" && <p className="sub">The side sending the term sheet is party 1. Your own details are filled in from your profile where you have one.</p>}
                       </div>
                       <div className="ans">{step.kind === "q" ? questionUI(step.q) : partiesUI()}</div>

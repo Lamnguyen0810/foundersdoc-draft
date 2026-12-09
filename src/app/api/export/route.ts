@@ -7,6 +7,7 @@ import {
   Header,
   LineRuleType,
   PageNumber,
+  ShadingType,
   Packer,
   Paragraph,
   Table,
@@ -489,17 +490,74 @@ function signTable(cols: string[][]): Table {
    where the name follows the answers (the IP assignment agreement is a deed
    when no fee is paid, and an ownership and licence agreement when the
    creator keeps the IP). */
-type FrontMatter = { title: string | RegExp; header: string; breakBefore: RegExp[]; /** Which party names the cover: 0 (the first, default) or 1. */ coverParty?: number };
+type FrontMatter = {
+  title: string | RegExp;
+  header: string;
+  breakBefore: RegExp[];
+  /** Which party names the cover: 0 (the first, default) or 1. */
+  coverParty?: number;
+  /** A master laid out its own way (the advisor agreement, FD Lite 010425).
+      Unset for every other document, which keeps the layout above. */
+  master?: MasterLayout;
+};
+
+/** What the advisor agreement's master does differently, measured from its PDF. */
+type MasterLayout = {
+  /** The cover: the title alone between two rules, at this size (pt). */
+  coverTitlePt: number;
+  /** The header line on the cover and the signing page only (not every page),
+      and page numbers from the agreement's first page, in black. */
+  headerOn: RegExp;
+  /** Contents: the clause-number column (twips); entries in bold; the
+      header's HEADING and each schedule's line run across both columns. */
+  tocFirst: number;
+  /** Clause text 1.5cm in; each sub-clause level a further 1cm. */
+  indent: { clause: number; sub: number };
+  /** Centred, bold: the schedule's heading, the signing page's. */
+  center: RegExp[];
+  /** HTML touches for what the page cannot mark: underlining, italics. */
+  marks: [RegExp, string][];
+  /** The key terms as a table: the rows between `after` and `until`. */
+  keyTable: { after: RegExp; until: RegExp; head: [string, string, string]; widths: [number, number] };
+  /** Schedule 1's figures as a table: lines labelled like this. */
+  scheduleRow: RegExp;
+  /** Room to sign above "By:" and between the lines (twips). */
+  sign: { room: number; line: number; after: number };
+};
+
+/** The master's table header: white bold on its blue. */
+const MASTER_BLUE = "00B0F0";
+const MASTER_GREY = "D9D9D9";
+
+const ADVISOR_LAYOUT: MasterLayout = {
+  coverTitlePt: 12,
+  headerOn: /^\[Signing Page\]$/i,
+  tocFirst: 600,
+  indent: { clause: 850, sub: 560 },
+  center: [/^\[Signing Page\]$/i, /^SCHEDULE\s+\d+$/i, /^VESTING SCHEDULE$/i],
+  marks: [
+    [/<b>Table A:/, "<b><u>Table A</u>:"],
+    [/^\s*<b>The (Company|Advisor)<\/b>\s*$/, "<b><u>The $1</u></b>"],
+    [/<b>\[Signing Page\]<\/b>/, "<b>[<i>Signing Page</i>]</b>"],
+  ],
+  keyTable: { after: /^This summary should not be a substitute/i, until: /^NOW THEREFORE/i, head: ["Item", "Key Term", "Details"], widths: [700, 2056] },
+  scheduleRow: /^(Time Period \/ Milestone|No\. of Advisor Shares Issued to the Advisor|No\. of Options \(each over one Advisor Share\)|Class of Shares|Aggregate Exercise Price):\s*/,
+  sign: { room: 1000, line: 250, after: 1000 },
+};
 const FRONT_MATTER: Record<string, FrontMatter> = {
   cln: { title: "CONVERTIBLE LOAN AGREEMENT", header: "Private and Confidential", breakBefore: [/^By signing below/i, /^SCHEDULE\s+\d+\b/i] },
   ipaa: { title: /^INTELLECTUAL PROPERTY (ASSIGNMENT|OWNERSHIP AND LICENCE) (AGREEMENT|DEED)$/, header: "Private and Confidential", breakBefore: [/^IN WITNESS WHEREOF/i, /^SCHEDULE\s+\d+\b/i], coverParty: 1 },
-  advisor: { title: "ADVISOR AGREEMENT", header: "Private & Confidential", breakBefore: [/^\[Signing Page\]/i, /^SCHEDULE\s+\d+\b/i] },
+  advisor: { title: "ADVISOR AGREEMENT", header: "Private & Confidential", breakBefore: [/^\[Signing Page\]/i, /^SCHEDULE\s+\d+\b/i], master: ADVISOR_LAYOUT },
   jva: { title: "JOINT VENTURE AGREEMENT", header: "Private and Confidential", breakBefore: [/^IN WITNESS WHEREOF/i, /^SCHEDULE\s+\d+\b/i] },
 };
 
 const plainOf = (fragment: string) => decodeHtml(fragment.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
 /** An empty paragraph that starts a new page. */
 const pageBreak = () => new Paragraph({ pageBreakBefore: true, spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT }, children: [] });
+
+/** "Private & Confidential", right-aligned and bold, as a line on the page. */
+const headerLine = (text: string) =>
+  new Paragraph({ alignment: AlignmentType.RIGHT, keepNext: true, spacing: { before: 0, after: S.tw(12), ...single(bodyLine()) }, children: [run(text, { b: true })] });
 
 /** The cover page and the table of contents, from the agreement as written. */
 function frontPages(items: FormalItem[], start: number, fm: FrontMatter): (Paragraph | Table)[] {
@@ -523,7 +581,21 @@ function frontPages(items: FormalItem[], start: number, fm: FrontMatter): (Parag
   });
 
   const rule = { style: BorderStyle.SINGLE, size: 6, color: S.INK, space: 12 };
-  const cover = [
+  const ml = fm.master;
+  const titleText = plainOf((items[start] as Extract<FormalItem, { kind: "p" }>).fragment).toUpperCase();
+  /* The master's cover: "Private & Confidential" at the top, then the title
+     alone between two rules. */
+  const cover = ml
+    ? [
+        headerLine(fm.header),
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 4800, after: 0, ...single(bodyLine(), ml.coverTitlePt) },
+          border: { top: rule, bottom: rule },
+          children: [run(titleText, { b: true, size: S.pt(ml.coverTitlePt) })],
+        }),
+      ]
+    : [
     new Paragraph({
       alignment: AlignmentType.CENTER,
       keepNext: true,
@@ -535,12 +607,13 @@ function frontPages(items: FormalItem[], start: number, fm: FrontMatter): (Parag
       alignment: AlignmentType.CENTER,
       spacing: { before: 0, after: 0, ...single(bodyLine()) },
       border: { bottom: rule },
-      children: [run(plainOf((items[start] as Extract<FormalItem, { kind: "p" }>).fragment).toUpperCase(), { b: true })],
+      children: [run(titleText, { b: true })],
     }),
   ];
 
   const text = S.FORMAL.page.width - S.FORMAL.page.margin.left - S.FORMAL.page.margin.right;
-  const first = 1800;
+  const first = ml?.tocFirst ?? 1800;
+  const tocBold = Boolean(ml);
   const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
   const cell = (t: string, width: number, b = false) =>
     new TableCell({
@@ -549,14 +622,30 @@ function frontPages(items: FormalItem[], start: number, fm: FrontMatter): (Parag
       borders: { top: none, bottom: none, left: none, right: none },
       children: [new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 0, after: 0, ...single(bodyLine()) }, children: [run(t, { b })] })],
     });
+  /* The master's contents: "CLAUSE  HEADING" on one line, the schedule as
+     one line ("SCHEDULE 1 VESTING SCHEDULE"). */
+  const wide = (t: string) =>
+    new TableCell({
+      columnSpan: 2,
+      width: { size: text, type: WidthType.DXA },
+      margins: { top: 60, bottom: 60, left: 0, right: 0 },
+      borders: { top: none, bottom: none, left: none, right: none },
+      children: [new Paragraph({ alignment: AlignmentType.LEFT, tabStops: [{ type: TabStopType.LEFT, position: 1276 }], spacing: { before: 0, after: 0, ...single(bodyLine()) }, children: [run(t, { b: true })] })],
+    });
   const toc = new Table({
     layout: TableLayoutType.FIXED,
     width: { size: text, type: WidthType.DXA },
     columnWidths: [first, text - first],
     borders: TableBorders.NONE,
     rows: [
-      new TableRow({ children: [cell("CLAUSE", first, true), cell("HEADING", text - first, true)] }),
-      ...rows.map(([n, h]) => new TableRow({ cantSplit: true, children: [cell(n, first), cell(h, text - first)] })),
+      ml
+        ? new TableRow({ children: [wide("CLAUSE\tHEADING")] })
+        : new TableRow({ children: [cell("CLAUSE", first, true), cell("HEADING", text - first, true)] }),
+      ...rows.map(([n, h]) =>
+        ml && /^SCHEDULE/.test(n)
+          ? new TableRow({ cantSplit: true, children: [wide(`${n} ${h}`)] })
+          : new TableRow({ cantSplit: true, children: [cell(n, first, tocBold), cell(h, text - first, tocBold)] }),
+      ),
     ],
   });
 
@@ -569,12 +658,18 @@ function frontPages(items: FormalItem[], start: number, fm: FrontMatter): (Parag
   ];
 }
 
-function formalFromHtml(html: string, fm?: FrontMatter): (Paragraph | Table)[] {
+function formalFromHtml(html: string, fm?: FrontMatter, at0: { bodyAt?: number } = {}): (Paragraph | Table)[] {
   const out: (Paragraph | Table)[] = [];
   const step = S.FORMAL.step;
+  const ml = fm?.master;
+  /* Where clause text and each sub-clause level start. */
+  const clauseIn = ml?.indent.clause ?? step;
+  const subIn = ml?.indent.sub ?? step;
   const body = { alignment: bodyAlign(), spacing: { after: paraAfter(), ...single(bodyLine()) } };
 
-  const items = formalItems(html);
+  const items = formalItems(html).map((x) =>
+    ml && x.kind === "p" ? { ...x, fragment: ml.marks.reduce((f, [re, to]) => f.replace(re, to), x.fragment) } : x,
+  );
   /* The agreement's own title, where the cover page and contents go in. */
   const titleAt = fm
     ? items.findIndex((x) => {
@@ -584,15 +679,44 @@ function formalFromHtml(html: string, fm?: FrontMatter): (Paragraph | Table)[] {
       })
     : -1;
 
+  /* The master's key terms, as its table: the rows between the note and
+     "NOW THEREFORE". */
+  const plainAt = (k: number) => (items[k]?.kind === "p" ? plainOf((items[k] as Extract<FormalItem, { kind: "p" }>).fragment) : "");
+  let keyFrom = -1;
+  let keyTo = -1;
+  if (ml) {
+    const a = items.findIndex((_, k) => k > titleAt && ml.keyTable.after.test(plainAt(k)));
+    const b = a >= 0 ? items.findIndex((_, k) => k > a && ml.keyTable.until.test(plainAt(k))) : -1;
+    if (a >= 0 && b > a + 1) [keyFrom, keyTo] = [a + 1, b];
+  }
+
   for (const [at, item] of items.entries()) {
     if (fm && at === titleAt) {
       /* Anything before it (FD AI's points for the lawyer) keeps its own page. */
       if (out.length) out.push(pageBreak());
       out.push(...frontPages(items, at, fm));
+      at0.bodyAt = out.length;
       continue;
     }
+    if (at === keyFrom) {
+      out.push(keyTermsTable(items.slice(keyFrom, keyTo), ml!, clauseIn, subIn));
+      out.push(new Paragraph({ spacing: { after: 0, ...single(bodyLine()) }, children: [] }));
+    }
+    if (at >= keyFrom && at < keyTo) continue;
     if (fm && titleAt >= 0 && at > titleAt && item.kind === "p" && fm.breakBefore.some((re) => re.test(plainOf(item.fragment)))) {
       out.push(pageBreak());
+      if (ml && ml.headerOn.test(plainOf(item.fragment))) out.push(headerLine(fm.header));
+    }
+    /* The schedule's figures: one row of the master's table. */
+    if (ml && item.kind === "p" && ml.scheduleRow.test(plainOf(item.fragment))) {
+      const prev = items[at - 1];
+      if (!(prev?.kind === "p" && ml.scheduleRow.test(plainOf(prev.fragment)))) {
+        let end = at;
+        while (items[end]?.kind === "p" && ml.scheduleRow.test(plainAt(end))) end += 1;
+        out.push(scheduleTable(items.slice(at, end) as Extract<FormalItem, { kind: "p" }>[], ml));
+        out.push(new Paragraph({ spacing: { after: 0, ...single(bodyLine()) }, children: [] }));
+      }
+      continue;
     }
     if (item.kind === "sign") {
       out.push(signTable(item.cols));
@@ -602,6 +726,19 @@ function formalFromHtml(html: string, fm?: FrontMatter): (Paragraph | Table)[] {
     }
     const { cls, fragment } = item;
     const has = (name: string) => new RegExp(`(?:^|\\s)${name}(?:\\s|$)`).test(cls);
+
+    /* The master centres the signing page's heading and the schedule's. */
+    if (ml && ml.center.some((re) => re.test(plainOf(fragment)))) {
+      out.push(
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          keepNext: true,
+          spacing: { before: 0, after: /^SCHEDULE\s+\d+$/i.test(plainOf(fragment)) ? 0 : paraAfter(), ...single(bodyLine()) },
+          children: runsFromHtml(fragment, { b: true }),
+        }),
+      );
+      continue;
+    }
 
     /* The title as it always was: centred, bold, two points larger. */
     if (has("doc-title")) {
@@ -637,9 +774,9 @@ function formalFromHtml(html: string, fm?: FrontMatter): (Paragraph | Table)[] {
         new Paragraph({
           alignment: AlignmentType.LEFT,
           keepNext: true,
-          spacing: { before: headBefore(), after: headAfter(), ...single(bodyLine()) },
-          indent: parts ? { left: step, hanging: step } : undefined,
-          tabStops: parts ? [{ type: TabStopType.LEFT, position: step }] : undefined,
+          spacing: { before: headBefore(), after: ml ? paraAfter() : headAfter(), ...single(bodyLine()) },
+          indent: parts ? { left: clauseIn, hanging: clauseIn } : undefined,
+          tabStops: parts ? [{ type: TabStopType.LEFT, position: clauseIn }] : undefined,
           children: parts
             ? [run(`${parts.num}\t`, { b: true }), ...runsFromHtml(parts.body, { b: true, u: true })]
             : runsFromHtml(fragment, { b: true }),
@@ -651,11 +788,11 @@ function formalFromHtml(html: string, fm?: FrontMatter): (Paragraph | Table)[] {
     const parts = splitNumbered(fragment);
     if (parts && (has("doc-party") || has("doc-recital") || has("doc-clause") || has("doc-subclause"))) {
       const level = has("doc-subclause") ? (has("doc-level-3") ? 3 : has("doc-level-2") ? 2 : 1) : 0;
-      const left = step * (level + 1);
+      const left = ml ? clauseIn + subIn * level : step * (level + 1);
       out.push(
         new Paragraph({
           ...body,
-          indent: { left, hanging: step },
+          indent: { left, hanging: ml && level ? subIn : clauseIn },
           tabStops: [{ type: TabStopType.LEFT, position: left }],
           children: [run(`${parts.num}\t`), ...runsFromHtml(parts.body)],
         }),
@@ -668,18 +805,138 @@ function formalFromHtml(html: string, fm?: FrontMatter): (Paragraph | Table)[] {
     if (has("doc-sign")) {
       /* A line to sign on gets room above it to sign in. */
       const rule = Boolean(fm) && /^_{5,}$/.test(plainOf(fragment));
-      out.push(new Paragraph({ alignment: AlignmentType.LEFT, keepNext: true, spacing: { before: rule ? S.FORMAL.signRoom : 0, after: 0, ...single(bodyLine()) }, children: runsFromHtml(fragment, {}, S.SIGN.blank) }));
+      /* The master: room to sign above "By:", a line's space between the lines. */
+      const room = ml ? (/^By:/i.test(plainOf(fragment)) ? ml.sign.room : 0) : rule ? S.FORMAL.signRoom : 0;
+      out.push(new Paragraph({ alignment: AlignmentType.LEFT, keepNext: true, spacing: { before: room, after: ml ? ml.sign.line : 0, ...single(bodyLine()) }, children: runsFromHtml(fragment, {}, S.SIGN.blank) }));
       const next = items[at + 1];
       /* After the last line of a block, a blank line before what follows. */
-      if (fm && !(next?.kind === "p" && /(?:^|\s)doc-sign(?:\s|$)/.test(next.cls))) out.push(new Paragraph({ spacing: { before: 0, after: paraAfter(), ...single(bodyLine()) }, children: [] }));
+      if (fm && !(next?.kind === "p" && /(?:^|\s)doc-sign(?:\s|$)/.test(next.cls))) out.push(new Paragraph({ spacing: { before: 0, after: ml ? ml.sign.after : paraAfter(), ...single(bodyLine()) }, children: [] }));
       continue;
     }
 
     const children = runsFromHtml(fragment);
     if (!children.length) continue;
-    out.push(new Paragraph({ ...body, indent: has("doc-cont") ? { left: step } : undefined, children }));
+    out.push(new Paragraph({ ...body, indent: has("doc-cont") ? { left: clauseIn } : undefined, children }));
   }
   return out;
+}
+
+/* ── THE MASTER'S TABLES (the advisor agreement) ──────────────────────── */
+
+const cellBorder = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
+const cellBorders = { top: cellBorder, bottom: cellBorder, left: cellBorder, right: cellBorder };
+
+/** A header cell: white bold on the master's blue. */
+const headCell = (t: string, width: number) =>
+  new TableCell({
+    width: { size: width, type: WidthType.DXA },
+    borders: cellBorders,
+    shading: { type: ShadingType.CLEAR, fill: MASTER_BLUE, color: "auto" },
+    margins: { top: 0, bottom: 0, left: 108, right: 108 },
+    children: [new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 0, after: 0, ...single(bodyLine()) }, children: [new TextRun({ text: t, bold: true, color: "FFFFFF", font: LOOK.font, size: bodySize() })] })],
+  });
+
+const bodyCell = (children: Paragraph[], width: number, fill?: string) =>
+  new TableCell({
+    width: { size: width, type: WidthType.DXA },
+    borders: cellBorders,
+    shading: fill ? { type: ShadingType.CLEAR, fill, color: "auto" } : undefined,
+    margins: { top: 0, bottom: 0, left: 108, right: 108 },
+    children: children.length ? children : [new Paragraph({ children: [] })],
+  });
+
+const textWidth = () => S.FORMAL.page.width - S.FORMAL.page.margin.left - S.FORMAL.page.margin.right;
+
+/**
+ * Table A as the master sets it: Item | Key Term | Details, the header in
+ * blue on every page. Each "(n) **Key Term:** details" line is a row; the
+ * lettered lines and "(per Clause …)" under it go in its Details.
+ */
+function keyTermsTable(rows: FormalItem[], ml: MasterLayout, clauseIn: number, subIn: number): Table {
+  void clauseIn;
+  const [w1, w2] = ml.keyTable.widths;
+  const w3 = textWidth() - w1 - w2;
+  const cellPara = (children: TextRun[], extra: object = {}) =>
+    new Paragraph({ alignment: bodyAlign(), spacing: { before: 0, after: paraAfter(), ...single(bodyLine()) }, children, ...extra });
+  const built: { num: string; key: string; details: Paragraph[] }[] = [];
+  for (const x of rows) {
+    if (x.kind !== "p") continue;
+    const parts = splitNumbered(x.fragment);
+    const sub = /(?:^|\s)doc-level-[23](?:\s|$)/.test(x.cls);
+    if (parts && !sub && /(?:^|\s)doc-subclause(?:\s|$)/.test(x.cls)) {
+      const m = /^\s*<b>([\s\S]*?)<\/b>\s*:?\s*/.exec(parts.body);
+      const key = m ? plainOf(m[1]).replace(/:\s*$/, "") : "";
+      const rest = m ? parts.body.slice(m[0].length) : parts.body;
+      const details = plainOf(rest) ? [cellPara(runsFromHtml(rest))] : [];
+      built.push({ num: parts.num, key, details });
+      continue;
+    }
+    const row = built[built.length - 1];
+    if (!row) continue;
+    if (parts) {
+      row.details.push(
+        cellPara([run(`${parts.num}\t`), ...runsFromHtml(parts.body)], {
+          indent: { left: subIn, hanging: subIn },
+          tabStops: [{ type: TabStopType.LEFT, position: subIn }],
+        }),
+      );
+    } else if (plainOf(x.fragment)) {
+      row.details.push(cellPara(runsFromHtml(x.fragment), { alignment: AlignmentType.LEFT }));
+    }
+  }
+  const [h1, h2, h3] = ml.keyTable.head;
+  return new Table({
+    layout: TableLayoutType.FIXED,
+    width: { size: textWidth(), type: WidthType.DXA },
+    columnWidths: [w1, w2, w3],
+    rows: [
+      new TableRow({ tableHeader: true, cantSplit: true, children: [headCell(h1, w1), headCell(h2, w2), headCell(h3, w3)] }),
+      ...built.map(
+        (r) =>
+          new TableRow({
+            children: [
+              bodyCell([cellPara([run(r.num)], { alignment: AlignmentType.LEFT })], w1),
+              bodyCell([cellPara([run(r.key)], { alignment: AlignmentType.LEFT })], w2),
+              bodyCell(r.details, w3),
+            ],
+          }),
+      ),
+    ],
+  });
+}
+
+/**
+ * Schedule 1's figures as the master's table: one column per label (Time
+ * Period/Milestone, the number, the class, the exercise price), the values
+ * beneath, and a grey TOTAL row with the number.
+ */
+function scheduleTable(lines: Extract<FormalItem, { kind: "p" }>[], ml: MasterLayout): Table {
+  const cols = lines.map((x) => {
+    const m = ml.scheduleRow.exec(plainOf(x.fragment));
+    const label = m ? m[1] : "";
+    /* The value: what follows the bold label. */
+    const value = x.fragment.replace(/^\s*<b>[\s\S]*?<\/b>\s*:?\s*/, "");
+    return { label, value };
+  });
+  /* The master's proportions: 2066 | 3540 | 1580 | 1834 of 9020. */
+  const base = [2066, 3540, 1580, 1834].slice(0, cols.length);
+  const sum = base.reduce((a, b) => a + b, 0);
+  const widths = base.map((w) => Math.round((w / sum) * textWidth()));
+  const para = (children: TextRun[]) => new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 0, after: 0, ...single(bodyLine()) }, children });
+  const isNumber = (label: string) => /^No\./.test(label);
+  return new Table({
+    layout: TableLayoutType.FIXED,
+    width: { size: textWidth(), type: WidthType.DXA },
+    columnWidths: widths,
+    rows: [
+      new TableRow({ tableHeader: true, cantSplit: true, children: cols.map((c, k) => headCell(c.label.replace(" / ", "/ "), widths[k])) }),
+      new TableRow({ cantSplit: true, children: cols.map((c, k) => bodyCell([para(runsFromHtml(c.value))], widths[k])) }),
+      new TableRow({
+        cantSplit: true,
+        children: cols.map((c, k) => bodyCell([para(k === 0 ? [run("TOTAL", { b: true })] : isNumber(c.label) ? runsFromHtml(c.value, { b: true }) : [])], widths[k], MASTER_GREY)),
+      }),
+    ],
+  });
 }
 
 
@@ -778,11 +1035,12 @@ export async function POST(req: NextRequest) {
   const fm = formal ? FRONT_MATTER[docSlug] : undefined;
   const html = (body.html ?? "").trim();
   let children: (Paragraph | Table)[];
+  const marks: { bodyAt?: number } = {};
 
   if (formal) {
     /* The page's HTML, or — sent only the text — the same HTML built from
        it, so there is one road to Word for this layout. */
-    children = formalFromHtml(html || blocksToPageHtml(parseDraft(splitNotes(text).body)), fm);
+    children = formalFromHtml(html || blocksToPageHtml(parseDraft(splitNotes(text).body)), fm, marks);
   } else if (html) {
     /* The screen, verbatim — notes and the end line included, because they
        are on the screen. The lawyer decides what to delete before sending, and
@@ -802,6 +1060,35 @@ export async function POST(req: NextRequest) {
       );
     }
   }
+
+  /* A master laid out its own way (the advisor agreement): the cover and
+     contents unnumbered, then the agreement numbered from 1 in black, with
+     no running header ("Private & Confidential" is on the cover and the
+     signing page, as lines). */
+  const ml = fm?.master;
+  const formalPage = { size: { width: S.FORMAL.page.width, height: S.FORMAL.page.height }, margin: { ...S.FORMAL.page.margin, footer: S.FORMAL.footer.distance } };
+  const masterSections =
+    ml && marks.bodyAt !== undefined
+      ? [
+          /* The trailing page break of the contents: the next section starts a new page anyway. */
+          { properties: { page: formalPage }, children: children.slice(0, marks.bodyAt - 1) },
+          {
+            properties: { page: { ...formalPage, pageNumbers: { start: 1 } } },
+            footers: {
+              default: new Footer({
+                children: [
+                  new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 0, after: 0 },
+                    children: [new TextRun({ children: [PageNumber.CURRENT], font: LOOK.font, size: bodySize(), color: "000000" })],
+                  }),
+                ],
+              }),
+            },
+            children: children.slice(marks.bodyAt),
+          },
+        ]
+      : undefined;
 
   const doc = new Document({
     styles: {
@@ -829,7 +1116,7 @@ export async function POST(req: NextRequest) {
         },
       ],
     },
-    sections: [
+    sections: masterSections ?? [
       {
         properties: {
           page: formal

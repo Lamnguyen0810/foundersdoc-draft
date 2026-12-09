@@ -3787,6 +3787,13 @@ html[data-theme=dark] .q-info-pop{background:#2a2b30;border-color:#3a3b41;color:
 .q-info-pop.above{animation-name:qInfoInUp}
 @keyframes qInfoInUp{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.q-info-pop{animation:none}}
+/* The "i" on every step of every agreement: a list of choices keeps its lines. */
+.q-info-pop.lines{white-space:pre-line}
+/* A step coming back under FD AI's answer to a question about it: it eases
+   in after the answer, rather than jumping ahead of it. */
+.m.m-step{animation:mStepIn .32s ease-out .12s both}
+@keyframes mStepIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.m.m-step{animation:none}}
 
 /* Filter the rail's past drafts by type. */
 .rail .hist-filter{display:flex;flex-wrap:wrap;gap:5px;padding:4px 12px 6px}

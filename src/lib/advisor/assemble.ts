@@ -33,6 +33,18 @@ const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ", ").trim();
 const LEVEL_RANK: Record<Level, number> = { basic: 1, standard: 2, complex: 3 };
 
 /** Fields that may legitimately be empty (an optional tail). */
+/**
+ * Cross-references in bold, as the master sets them: "**Clause 2.1
+ * (Commencement)**", "**item (1) of Table A (Summary of Advisor Terms)**",
+ * "**Schedule 1 (Vesting Schedule)**". Already bold: left alone.
+ */
+export function boldRefs(text: string): string {
+  return text.replace(
+    /(\*\*)?((?:Clauses? \d+(?:\.\d+)*(?: (?:and|or|to) \d+(?:\.\d+)*)?|item \(\d+\) of Table A|Schedule \d+) \((?:[^()]|\([^()]*\))+\))(\*\*)?/g,
+    (m, a: string | undefined, ref: string, b: string | undefined) => (a || b ? m : `**${ref}**`),
+  );
+}
+
 const MAY_BE_EMPTY = new Set(["shares_def_tail", "key_director", "board_no_director", "fee_per", "renew", "renew_tail", "esop_doc", "remit"]);
 
 /** 2 → "two (2)"; anything else → [●]. */
@@ -322,7 +334,7 @@ export function assemble(input: AdvisorInput): Assembled {
   const fill = (text: string, extra: Record<string, string> = {}) => {
     let out = fillOnce(text, extra);
     if (out.includes("{{")) out = fillOnce(out, extra);
-    return out.replace(/\bClause (\d+(?:\.\d+)*) (and|or|to) Clause (\d+(?:\.\d+)*)/g, "Clauses $1 $2 $3");
+    return boldRefs(out.replace(/\bClause (\d+(?:\.\d+)*) (and|or|to) Clause (\d+(?:\.\d+)*)/g, "Clauses $1 $2 $3"));
   };
 
   /* ── the blocks ────────────────────────────────────────────────────── */
@@ -356,7 +368,7 @@ export function assemble(input: AdvisorInput): Assembled {
   plain(TABLE_A_NOTE);
   /* As the master has it: "(per Clause x (Name))" on its own line, after the item's details. */
   const per = (clause: string, name: string) => {
-    if (clauseNo[clause]) plain(`(per Clause ${clauseNo[clause]} (${name}))`, true);
+    if (clauseNo[clause]) plain(`(per **Clause ${clauseNo[clause]} (${name})**)`, true);
   };
   items.forEach((id, i) => {
     const n = `(${i + 1})`;
@@ -438,12 +450,12 @@ export function assemble(input: AdvisorInput): Assembled {
     const nm = str(p.name) || GAP;
     plain(`**The ${label}**`);
     if (p.kind === "company") {
-      blocks.push({ kind: "sign-head", num: "", text: `For and on Behalf of **${nm}**` });
+      blocks.push({ kind: "sign-head", num: "", text: `**For and on Behalf of ${nm}**` });
       for (const l of [`By: ${line}`, `Name: ${str(p.signatory_name) || GAP}`, `Title: ${str(p.signatory_title) || GAP}`, `Email: ${str(p.email) || GAP}`])
         blocks.push({ kind: "sign", num: "", text: l });
       if (!str(p.signatory_name)) missing.add(`the ${label}'s signatory`);
     } else {
-      blocks.push({ kind: "sign-head", num: "", text: `Signed by **${nm}**` });
+      blocks.push({ kind: "sign-head", num: "", text: `**Signed by ${nm}**` });
       for (const l of [`By: ${line}`, `Name: ${nm}`, `Email: ${str(p.email) || GAP}`]) blocks.push({ kind: "sign", num: "", text: l });
     }
     if (!str(p.email)) missing.add(`the ${label}'s email`);
@@ -463,12 +475,13 @@ export function assemble(input: AdvisorInput): Assembled {
       ["Class of Shares", "Ordinary shares"],
       ...(r.optionsPay ? ([["Aggregate Exercise Price", exercisePrice[r.exercise] ?? exercisePrice.nominal]] as [string, string][]) : []),
     ];
-    rows.forEach(([k, v], i) => blocks.push({ kind: "clause", num: `${i + 1}.`, text: `**${k}.** ${v}` }));
+    /* The master's table (Word sets these lines as its columns). */
+    rows.forEach(([k, v]) => plain(`**${k}:** ${v}`));
     if (r.vesting === "milestone" && !r.milestones) missing.add("the vesting milestones");
     plain("The Advisor Shares shall be issued subject to the following terms:");
     const terms = SCHEDULE_TERMS.filter((t) => keep(t.when));
     terms.forEach((t, i) => {
-      blocks.push({ kind: "clause", num: `${rows.length + i + 1}.`, text: fill(t.text) });
+      blocks.push({ kind: "clause", num: `${i + 1}.`, text: fill(t.text) });
       for (const s of prune(t.subs ?? [])) emit(s, 1);
       included.push(`schedule:${t.id}`);
     });
