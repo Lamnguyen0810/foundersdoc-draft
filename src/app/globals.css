@@ -4191,3 +4191,59 @@ html[data-theme=dark] .emp-soft{color:#e3b341}
   .nav .nav-cta .btn-white { display: none; }
   #scr-chat .strip { min-height: 44px; padding-block: 3px; }
 }
+
+
+/* ── The Advisor Agreement as the FD Lite master (010425) ──────────────────
+   A page laid out by lib/advisor/page-html.ts carries a cover; these rules
+   follow the master and match the Word file (api/export MasterLayout):
+   a ruled border round every page, clause text 1.5cm in and each
+   sub-clause level 1cm more, the tables with the master's blue header, the
+   orange "User Notes" box, the contents dotted to the page. */
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet.wd-page::before{
+  content:"";position:absolute;inset:24.5pt;border:1pt solid #000;pointer-events:none}
+.wd-pages.fd-formal:has(.doc-cover-title) .wd-ftr{font-size:var(--doc-size,10pt);color:var(--doc-ink)}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-page-break{height:0;margin:0!important;padding:0;overflow:hidden;line-height:0!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-cover-head{text-align:right!important;font-weight:700;margin:0 0 12pt!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-cover-title{
+  margin:206pt 0 0!important;padding:12pt 0!important;border-top:.75pt solid var(--doc-ink);border-bottom:1.5pt solid var(--doc-ink);
+  text-align:center!important;font-weight:700;font-size:12pt!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-center{text-align:center!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-section.doc-center{display:block!important;font-weight:700;margin-bottom:0!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-toc-title{text-align:center!important;font-weight:700;margin:0 0 18pt!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-toc-head,
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-toc-row{display:flex!important;align-items:baseline;font-weight:700;text-align:left!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-toc-head .doc-toc-num{flex:0 0 63.8pt}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-toc-row .doc-toc-num{flex:0 0 30pt}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-toc-text{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-toc-row .doc-toc-text::after{
+  content:" ..............................................................................................................................................................................................................................";font-weight:400}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-toc-page{flex:0 0 auto;padding-left:1pt}
+/* Clause text 1.5cm in (42.5pt), sub-clauses 1cm (28pt) a level. */
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-structured{grid-template-columns:42.5pt minmax(0,1fr)!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-subclause{grid-template-columns:28pt minmax(0,1fr)!important;margin-left:42.5pt!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-subclause.doc-level-2{margin-left:70.5pt!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-subclause.doc-level-3{margin-left:98.5pt!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-cont{margin-left:42.5pt!important}
+/* The master's tables. */
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-table{width:100%;border-collapse:collapse;margin:0 0 var(--doc-after,12pt)}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-table:not(.doc-userbox){table-layout:fixed}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-table th,
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-table td{border:.5pt solid #000;vertical-align:top;padding:0 5.4pt;text-align:left}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-table th{background:#00b0f0;color:#fff;font-weight:700}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-table th p{color:#fff!important;margin:0!important;text-align:left!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-table td p{margin:0 0 var(--doc-after,12pt)!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-schedule td p{margin:0!important;text-align:left!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-total td{background:#d9d9d9}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-cell-sub{display:grid!important;grid-template-columns:28pt minmax(0,1fr)}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-cell-ref{text-align:left!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-keyterms td:not(:last-child) p{text-align:left!important}
+/* The orange "User Notes" box under the title. */
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-userbox{margin:0}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-userbox td{background:#ffc000;border:0;padding:14pt 24pt 18pt}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-userbox p{color:#fff!important;font-weight:700;text-align:left!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-userbox .doc-userbox-title{
+  color:#4472c4!important;text-align:center!important;border-top:.5pt solid #7f6000;border-bottom:.5pt solid #7f6000;padding:8pt 0!important;margin:0 24pt 14pt!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-userbox-item{display:grid!important;grid-template-columns:18pt minmax(0,1fr)}
+/* The signing page: room to sign above "By:", a line's space between. */
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-sign{margin:0 0 12.5pt!important;text-align:left!important}
+.wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-sign-by{margin-top:50pt!important}

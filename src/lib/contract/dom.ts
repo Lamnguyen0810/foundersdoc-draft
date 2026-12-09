@@ -166,7 +166,10 @@ export function signRow(doc: Document, cols: string[][]): HTMLElement {
  * signature lines ("SIGNED for and on behalf of X", "Signature:", "Name:" …)
  * set out as a row of blocks. Everything else is left exactly as saved.
  */
-export function upgradeSaved(doc: Document, items: HTMLElement[]): HTMLElement[] {
+/** `stack`: keep signature lines one under another, as the assembled
+ *  agreements' masters (and their Word files) have them, rather than pairing
+ *  them side by side as the NDA does. */
+export function upgradeSaved(doc: Document, items: HTMLElement[], stack = false): HTMLElement[] {
   const out: HTMLElement[] = [];
   let run: HTMLElement[] = [];
   const flushRun = () => {
@@ -192,7 +195,7 @@ export function upgradeSaved(doc: Document, items: HTMLElement[]): HTMLElement[]
   };
 
   for (const el of items) {
-    if (el.tagName === "P" && el.classList.contains("doc-sign")) {
+    if (!stack && el.tagName === "P" && el.classList.contains("doc-sign")) {
       run.push(el);
       continue;
     }

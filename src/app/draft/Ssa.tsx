@@ -1407,6 +1407,8 @@ export default function Ssa({ look = DEFAULT_LOOK, userEmail, guest, wallet, isA
                   text={text}
                   savedHtml={html}
                   look={look}
+                  layout={look?.layout}
+                  stackSigns
                   onContentChange={(h, p) => {
                     editorRef.current = { html: h, plain: p };
                   }}

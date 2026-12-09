@@ -40,6 +40,9 @@ export interface DocumentEditorProps {
    * /api/export is told the same, so the Word file matches.
    */
   layout?: "formal" | "letter";
+  /** Formal layout, signature lines kept one under another (the assembled
+   *  agreements, whose masters sign that way) rather than side by side. */
+  stackSigns?: boolean;
 }
 
 /**
@@ -80,6 +83,7 @@ export default function DocumentEditor({
   onContentChange,
   look = DEFAULT_LOOK,
   layout = "letter",
+  stackSigns = false,
 }: DocumentEditorProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
@@ -212,6 +216,13 @@ export default function DocumentEditor({
       const limit = pg.clientHeight - (parseFloat(getComputedStyle(pg).paddingBottom) || 0);
 
       for (const p of list) {
+        /* A page break in the document (the signing page, a schedule, the
+           master's cover and contents): what follows starts a new page. */
+        if (p.classList.contains("doc-page-break")) {
+          pg.appendChild(p);
+          if (pg.children.length > 2) pg = newPage();
+          continue;
+        }
         pg.appendChild(p);
         if (p.offsetTop + p.offsetHeight > limit && pg.children.length > 2) {
           /* Don't leave a heading stranded at the foot of a page, and don't
@@ -239,10 +250,24 @@ export default function DocumentEditor({
       }
 
       const sheets = Array.from(pages.querySelectorAll<HTMLElement>(".wd-page"));
+      /* A document with the master's cover and contents (the Advisor
+         Agreement) numbers its pages from the agreement itself, as its Word
+         file does, and its contents show the page each heading is on. */
+      const tocTitle = pages.querySelector(".doc-toc-title");
+      const tocPage = tocTitle ? sheets.indexOf(tocTitle.closest(".wd-page") as HTMLElement) : -1;
       sheets.forEach((s, k) => {
         const f = s.querySelector(".wd-ftr");
-        if (f) f.textContent = `Page ${k + 1} of ${sheets.length}`;
+        if (f) f.textContent = tocPage < 0 ? `Page ${k + 1} of ${sheets.length}` : k > tocPage ? String(k - tocPage) : "";
       });
+      if (tocPage >= 0) {
+        pages.querySelectorAll<HTMLElement>(".doc-toc-row[data-ref]").forEach((row) => {
+          const ref = row.getAttribute("data-ref") ?? "";
+          const target = ref ? pages.querySelector<HTMLElement>(`[id="${ref}"]`) : null;
+          const at = target ? sheets.indexOf(target.closest(".wd-page") as HTMLElement) : -1;
+          const cell = row.querySelector(".doc-toc-page");
+          if (cell) cell.textContent = at > tocPage ? String(at - tocPage) : "";
+        });
+      }
       setPageCount(sheets.length || 1);
       fitPage();
       countWords();
@@ -334,11 +359,13 @@ export default function DocumentEditor({
          an old draft opens as the document alone, like a new one. */
       tmp.querySelectorAll(".fd-note").forEach((n) => n.remove());
       items = (Array.from(tmp.children) as HTMLElement[]).filter(
-        (p) => !/\b(doc-notes-title|doc-note|doc-end-note)\b/.test(p.className) && (p.textContent ?? "").trim() !== "",
+        (p) =>
+          !/\b(doc-notes-title|doc-note|doc-end-note)\b/.test(p.className) &&
+          ((p.textContent ?? "").trim() !== "" || p.classList.contains("doc-page-break")),
       );
       /* Saved before the formal layout: headings and signatures brought up
          to it, so an old draft opens looking like a new one. */
-      if (layout === "formal") items = upgradeSaved(document, items);
+      if (layout === "formal") items = upgradeSaved(document, items, stackSigns);
     } else {
       items = draftToParagraphs(document, text);
     }

@@ -18,6 +18,7 @@ import { aiReview, logReviewUsage } from "@/lib/ai/review";
 import { tidyTypedName } from "@/lib/draft-name";
 import { formatDate, todaySingapore, toIso } from "../termsheet/format";
 import { blocksToHtml, blocksToText, wordCount } from "../termsheet/render";
+import { advisorPageHtml } from "./page-html";
 import { assemble, type Assembled } from "./assemble";
 import { ruleChecks, titleFor } from "./checks";
 import { MASTER_LOADED, MASTER_VERSION } from "./data/master";
@@ -153,7 +154,7 @@ export async function prepareAdvisor(req: AdvisorRequest, userId: string): Promi
     status,
     draftId,
     title,
-    html: blocksToHtml(assembled.blocks),
+    html: advisorPageHtml(blocksToHtml(assembled.blocks)),
     text: blocksToText(assembled.blocks),
     flags: unique,
     ai: {},
@@ -188,7 +189,7 @@ async function persist(input: {
     const supabase = await createClient();
     const { data: dt } = await supabase.from("doc_types").select("id").eq("slug", ADVISOR_SLUG).maybeSingle();
     const text = input.assembled ? blocksToText(input.assembled.blocks) : null;
-    const html = input.assembled ? blocksToHtml(input.assembled.blocks) : null;
+    const html = input.assembled ? advisorPageHtml(blocksToHtml(input.assembled.blocks)) : null;
     const { data: draft, error } = await supabase
       .from("drafts")
       .insert({

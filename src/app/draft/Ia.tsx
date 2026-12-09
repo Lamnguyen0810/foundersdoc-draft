@@ -1383,6 +1383,8 @@ export default function Ia({ look = DEFAULT_LOOK, userEmail, guest, wallet, isAd
                   text={text}
                   savedHtml={html}
                   look={look}
+                  layout={look?.layout}
+                  stackSigns
                   onContentChange={(h, p) => {
                     editorRef.current = { html: h, plain: p };
                   }}

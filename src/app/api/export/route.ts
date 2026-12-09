@@ -6,7 +6,12 @@ import {
   Footer,
   Header,
   LineRuleType,
+  Bookmark,
+  PageBorderDisplay,
+  PageBorderOffsetFrom,
   PageNumber,
+  SimpleField,
+  LeaderType,
   ShadingType,
   Packer,
   Paragraph,
@@ -424,21 +429,37 @@ function paragraphsFromText(text: string): Paragraph[] {
    sign side by side. The title and the opening line are as they were. Every number is in
    lib/doc-style.ts (FORMAL) beside the CSS rule it copies. */
 
-type FormalItem = { kind: "p"; cls: string; fragment: string } | { kind: "sign"; cols: string[][] };
+type FormalItem =
+  | { kind: "p"; cls: string; fragment: string; id?: string; ref?: string }
+  | { kind: "sign"; cols: string[][] }
+  /** A table laid out on the page (the advisor agreement's master tables). */
+  | { kind: "table"; cls: string; html: string; widths: number[] };
 
 /** The page's HTML as its flow items: paragraphs, and rows of signatures. */
 function formalItems(html: string): FormalItem[] {
   const items: FormalItem[] = [];
   const re =
-    /<div\b[^>]*\bdoc-sign-row\b[^>]*>((?:\s*<div\b[^>]*\bdoc-sign-col\b[^>]*>[\s\S]*?<\/div>)*)\s*<\/div>|<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
+    /<table\b([^>]*\bdoc-table\b[^>]*)>([\s\S]*?)<\/table>|<div\b[^>]*\bdoc-sign-row\b[^>]*>((?:\s*<div\b[^>]*\bdoc-sign-col\b[^>]*>[\s\S]*?<\/div>)*)\s*<\/div>|<p\b([^>]*)>([\s\S]*?)<\/p>/gi;
   for (const m of html.matchAll(re)) {
-    if (m[1] !== undefined) {
-      const cols = Array.from(m[1].matchAll(/<div\b[^>]*\bdoc-sign-col\b[^>]*>([\s\S]*?)<\/div>/gi)).map((c) =>
+    if (m[2] !== undefined) {
+      const attrs = m[1] ?? "";
+      const widths = (/data-widths=["']([\d,]+)["']/i.exec(attrs)?.[1] ?? "").split(",").filter(Boolean).map(Number);
+      items.push({ kind: "table", cls: /class=["']([^"']*)["']/i.exec(attrs)?.[1] ?? "", html: m[2], widths });
+      continue;
+    }
+    if (m[3] !== undefined) {
+      const cols = Array.from(m[3].matchAll(/<div\b[^>]*\bdoc-sign-col\b[^>]*>([\s\S]*?)<\/div>/gi)).map((c) =>
         Array.from(c[1].matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)).map((x) => x[1]),
       );
       items.push({ kind: "sign", cols });
     } else {
-      items.push({ kind: "p", cls: /class=["']([^"']*)["']/i.exec(m[2] ?? "")?.[1] ?? "", fragment: m[3] ?? "" });
+      items.push({
+        kind: "p",
+        cls: /class=["']([^"']*)["']/i.exec(m[4] ?? "")?.[1] ?? "",
+        fragment: m[5] ?? "",
+        id: /\bid=["']([^"']*)["']/i.exec(m[4] ?? "")?.[1],
+        ref: /\bdata-ref=["']([^"']*)["']/i.exec(m[4] ?? "")?.[1],
+      });
     }
   }
   return items;
@@ -687,8 +708,12 @@ function formalFromHtml(html: string, fm?: FrontMatter, at0: { bodyAt?: number }
   if (ml) {
     const a = items.findIndex((_, k) => k > titleAt && ml.keyTable.after.test(plainAt(k)));
     const b = a >= 0 ? items.findIndex((_, k) => k > a && ml.keyTable.until.test(plainAt(k))) : -1;
-    if (a >= 0 && b > a + 1) [keyFrom, keyTo] = [a + 1, b];
+    if (a >= 0 && b > a + 1 && items.slice(a + 1, b).every((x) => x.kind === "p")) [keyFrom, keyTo] = [a + 1, b];
   }
+  /* The page already laid out as the master (lib/advisor/page-html.ts): its
+     cover, contents, page breaks and tables are on the page; follow them. */
+  const laidOut = Boolean(ml) && items.some((x) => x.kind === "p" && /(?:^|\s)doc-cover-title(?:\s|$)/.test(x.cls));
+  let tocSeen = false;
 
   for (const [at, item] of items.entries()) {
     if (fm && at === titleAt) {
@@ -703,6 +728,93 @@ function formalFromHtml(html: string, fm?: FrontMatter, at0: { bodyAt?: number }
       out.push(new Paragraph({ spacing: { after: 0, ...single(bodyLine()) }, children: [] }));
     }
     if (at >= keyFrom && at < keyTo) continue;
+    if (laidOut && ml) {
+      if (item.kind === "table") {
+        out.push(item.cls.includes("doc-userbox") ? userBoxTable(item.html) : pageTable(item, clauseIn, subIn));
+        out.push(new Paragraph({ spacing: { after: 0, line: 240, lineRule: LineRuleType.AUTO }, children: [] }));
+        continue;
+      }
+      if (item.kind === "p") {
+        const c = item.cls;
+        const is = (n: string) => new RegExp(`(?:^|\\s)${n}(?:\\s|$)`).test(c);
+        if (is("doc-page-break")) {
+          out.push(pageBreak());
+          /* The page after the contents: the agreement, numbered from 1. */
+          if (tocSeen && at0.bodyAt === undefined) at0.bodyAt = out.length;
+          continue;
+        }
+        if (is("doc-cover-head")) {
+          out.push(headerLine(plainOf(item.fragment)));
+          continue;
+        }
+        if (is("doc-cover-title")) {
+          const thin = { style: BorderStyle.SINGLE, size: 6, color: S.INK, space: 12 };
+          const thick = { style: BorderStyle.SINGLE, size: 12, color: S.INK, space: 12 };
+          out.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              keepNext: true,
+              spacing: { before: 4100, after: 360, ...single(bodyLine(), ml.coverTitlePt) },
+              border: { top: thin, bottom: thick },
+              children: [run(plainOf(item.fragment).toUpperCase(), { b: true, size: S.pt(ml.coverTitlePt) })],
+            }),
+          );
+          continue;
+        }
+        if (is("doc-toc-title")) {
+          out.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 0, after: 360, ...single(bodyLine()) }, children: [run(plainOf(item.fragment), { b: true })] }));
+          continue;
+        }
+        if (is("doc-toc-head") || is("doc-toc-row")) {
+          tocSeen = true;
+          const text = S.FORMAL.page.width - S.FORMAL.page.margin.left - S.FORMAL.page.margin.right;
+          const span = (n: string) => plainOf(new RegExp(`<span class="${n}">([\\s\\S]*?)<\/span>`).exec(item.fragment)?.[1] ?? "");
+          const num = span("doc-toc-num");
+          const heading = span("doc-toc-text");
+          const page = span("doc-toc-page");
+          if (is("doc-toc-head")) {
+            out.push(
+              new Paragraph({
+                alignment: AlignmentType.LEFT,
+                spacing: { before: 0, after: 240, ...single(bodyLine()) },
+                tabStops: [{ type: TabStopType.LEFT, position: 1276 }, { type: TabStopType.RIGHT, position: text }],
+                children: [run(`${num}\t${heading}\t${page}`, { b: true })],
+              }),
+            );
+            continue;
+          }
+          const target = item.ref && /^[A-Za-z]\w*$/.test(item.ref) ? item.ref : undefined;
+          out.push(
+            new Paragraph({
+              alignment: AlignmentType.LEFT,
+              spacing: { before: 0, after: 240, ...single(bodyLine()) },
+              tabStops: [
+                ...(num ? [{ type: TabStopType.LEFT, position: 600 }] : []),
+                { type: TabStopType.RIGHT, position: text, leader: LeaderType.DOT },
+              ],
+              children: [
+                run(num ? `${num}\t${heading}\t` : `${heading}\t`, { b: true }),
+                ...(target ? [new SimpleField(`PAGEREF ${target} \\h`, page || "1")] : [run(page, { b: true })]),
+              ],
+            }),
+          );
+          continue;
+        }
+        if (is("doc-center")) {
+          const anchor = item.id;
+          const runs = runsFromHtml(item.fragment, { b: true });
+          out.push(
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              keepNext: true,
+              spacing: { before: 0, after: /^SCHEDULE\s+\d+$/i.test(plainOf(item.fragment)) ? 0 : paraAfter(), ...single(bodyLine()) },
+              children: anchor ? [new Bookmark({ id: anchor, children: runs })] : runs,
+            }),
+          );
+          continue;
+        }
+      }
+    }
     if (fm && titleAt >= 0 && at > titleAt && item.kind === "p" && fm.breakBefore.some((re) => re.test(plainOf(item.fragment)))) {
       out.push(pageBreak());
       if (ml && ml.headerOn.test(plainOf(item.fragment))) out.push(headerLine(fm.header));
@@ -718,6 +830,7 @@ function formalFromHtml(html: string, fm?: FrontMatter, at0: { bodyAt?: number }
       }
       continue;
     }
+    if (item.kind === "table") continue;
     if (item.kind === "sign") {
       out.push(signTable(item.cols));
       /* Space after the row, as the page has it. */
@@ -778,7 +891,12 @@ function formalFromHtml(html: string, fm?: FrontMatter, at0: { bodyAt?: number }
           indent: parts ? { left: clauseIn, hanging: clauseIn } : undefined,
           tabStops: parts ? [{ type: TabStopType.LEFT, position: clauseIn }] : undefined,
           children: parts
-            ? [run(`${parts.num}\t`, { b: true }), ...runsFromHtml(parts.body, { b: true, u: true })]
+            ? [
+                run(`${parts.num}\t`, { b: true }),
+                ...(item.id
+                  ? [new Bookmark({ id: item.id, children: runsFromHtml(parts.body, { b: true, u: true }) })]
+                  : runsFromHtml(parts.body, { b: true, u: true })),
+              ]
             : runsFromHtml(fragment, { b: true }),
         }),
       );
@@ -822,6 +940,115 @@ function formalFromHtml(html: string, fm?: FrontMatter, at0: { bodyAt?: number }
 }
 
 /* ── THE MASTER'S TABLES (the advisor agreement) ──────────────────────── */
+
+/** A table laid out on the page (Table A, Schedule 1): header cells in the
+ *  master's blue, a TOTAL row in grey, each cell's paragraphs as on screen. */
+function pageTable(t: Extract<FormalItem, { kind: "table" }>, clauseIn: number, subIn: number): Table {
+  void clauseIn;
+  const rows = Array.from(t.html.matchAll(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi)).map((r) => ({
+    total: /doc-total/.test(r[1] ?? ""),
+    cells: Array.from(r[2].matchAll(/<(th|td)\b[^>]*>([\s\S]*?)<\/\1>/gi)).map((c) => ({ head: c[1].toLowerCase() === "th", html: c[2] })),
+  }));
+  const n = Math.max(1, ...rows.map((r) => r.cells.length));
+  const base = t.widths.length === n ? t.widths : Array.from({ length: n }, () => 1);
+  const sum = base.reduce((a, b) => a + b, 0);
+  const widths = base.map((w) => Math.round((w / sum) * textWidth()));
+  const schedule = t.cls.includes("doc-schedule");
+  const cellParas = (html: string, total: boolean, justify: boolean): Paragraph[] => {
+    const ps = Array.from(html.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi));
+    return ps.map((m, k) => {
+      const pc = /class=["']([^"']*)["']/i.exec(m[1] ?? "")?.[1] ?? "";
+      const last = k === ps.length - 1;
+      const after = schedule ? 0 : last ? paraAfter() : paraAfter();
+      const parts = splitNumbered(m[2]);
+      if (parts && /doc-cell-sub/.test(pc)) {
+        return new Paragraph({
+          alignment: bodyAlign(),
+          spacing: { before: 0, after, ...single(bodyLine()) },
+          indent: { left: subIn, hanging: subIn },
+          tabStops: [{ type: TabStopType.LEFT, position: subIn }],
+          children: [run(`${parts.num}\t`), ...runsFromHtml(parts.body)],
+        });
+      }
+      return new Paragraph({
+        alignment: schedule || !justify || /doc-cell-ref/.test(pc) ? AlignmentType.LEFT : bodyAlign(),
+        spacing: { before: 0, after, ...single(bodyLine()) },
+        children: runsFromHtml(m[2], total ? { b: true } : {}),
+      });
+    });
+  };
+  return new Table({
+    layout: TableLayoutType.FIXED,
+    width: { size: textWidth(), type: WidthType.DXA },
+    columnWidths: widths,
+    rows: rows.map(
+      (r) =>
+        new TableRow({
+          tableHeader: r.cells.every((c) => c.head),
+          cantSplit: true,
+          children: r.cells.map((c, k) =>
+            c.head ? headCell(plainOf(c.html), widths[k]) : bodyCell(cellParas(c.html, r.total, k === r.cells.length - 1), widths[k], r.total ? MASTER_GREY : undefined),
+          ),
+        }),
+    ),
+  });
+}
+
+/** The master's orange "User Notes" box: its title in blue between two
+ *  rules, the points numbered in white bold, the closing words beneath. */
+function userBoxTable(html: string): Table {
+  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const rule = { style: BorderStyle.SINGLE, size: 4, color: "7F6000", space: 6 };
+  const paras: Paragraph[] = [];
+  for (const m of html.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)) {
+    const pc = /class=["']([^"']*)["']/i.exec(m[1] ?? "")?.[1] ?? "";
+    const text = m[2];
+    if (/doc-userbox-title/.test(pc)) {
+      paras.push(
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 120, after: 280, ...single(bodyLine()) },
+          indent: { left: 480, right: 480 },
+          border: { top: rule, bottom: rule },
+          children: [new TextRun({ text: plainOf(text), bold: true, color: "4472C4", font: LOOK.font, size: bodySize() })],
+        }),
+      );
+      continue;
+    }
+    const parts = splitNumbered(text);
+    const runsOf = (frag: string) => [new TextRun({ text: plainOf(frag), bold: true, color: "FFFFFF", font: LOOK.font, size: bodySize() })];
+    paras.push(
+      parts
+        ? new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
+            spacing: { before: 0, after: 200, ...single(bodyLine()) },
+            indent: { left: 840, hanging: 360 },
+            tabStops: [{ type: TabStopType.LEFT, position: 840 }],
+            children: [new TextRun({ text: `${parts.num}\t`, color: "FFFFFF", font: LOOK.font, size: bodySize() }), ...runsOf(parts.body)],
+          })
+        : new Paragraph({ alignment: AlignmentType.LEFT, spacing: { before: 60, after: 120, ...single(bodyLine()) }, indent: { left: 480 }, children: runsOf(text) }),
+    );
+  }
+  return new Table({
+    layout: TableLayoutType.FIXED,
+    width: { size: textWidth(), type: WidthType.DXA },
+    columnWidths: [textWidth()],
+    borders: TableBorders.NONE,
+    rows: [
+      new TableRow({
+        children: [
+          new TableCell({
+            width: { size: textWidth(), type: WidthType.DXA },
+            borders: { top: none, bottom: none, left: none, right: none },
+            shading: { type: ShadingType.CLEAR, fill: "FFC000", color: "auto" },
+            margins: { top: 240, bottom: 360, left: 120, right: 480 },
+            children: paras,
+          }),
+        ],
+      }),
+    ],
+  });
+}
 
 const cellBorder = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
 const cellBorders = { top: cellBorder, bottom: cellBorder, left: cellBorder, right: cellBorder };
@@ -1066,7 +1293,19 @@ export async function POST(req: NextRequest) {
      no running header ("Private & Confidential" is on the cover and the
      signing page, as lines). */
   const ml = fm?.master;
-  const formalPage = { size: { width: S.FORMAL.page.width, height: S.FORMAL.page.height }, margin: { ...S.FORMAL.page.margin, footer: S.FORMAL.footer.distance } };
+  /* The master rules a border round every page, 24.5pt in from its edge. */
+  const pageEdge = { style: BorderStyle.SINGLE, size: 8, color: "000000", space: 24 };
+  const formalPage = {
+    size: { width: S.FORMAL.page.width, height: S.FORMAL.page.height },
+    margin: { ...S.FORMAL.page.margin, footer: S.FORMAL.footer.distance },
+    borders: {
+      pageBorders: { display: PageBorderDisplay.ALL_PAGES, offsetFrom: PageBorderOffsetFrom.PAGE },
+      pageBorderTop: pageEdge,
+      pageBorderRight: pageEdge,
+      pageBorderBottom: pageEdge,
+      pageBorderLeft: pageEdge,
+    },
+  };
   const masterSections =
     ml && marks.bodyAt !== undefined
       ? [
@@ -1091,6 +1330,9 @@ export async function POST(req: NextRequest) {
       : undefined;
 
   const doc = new Document({
+    /* The master's contents give each heading's page (PAGEREF): Word asks
+       to update them on opening, so the numbers are Word's own. */
+    ...(ml && marks.bodyAt !== undefined ? { features: { updateFields: true } } : {}),
     styles: {
       default: {
         document: {
