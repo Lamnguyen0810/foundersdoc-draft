@@ -32,6 +32,7 @@ import DocumentEditor from "./DocumentEditor";
 import DraftReady, { notesToReminders } from "./DraftReady";
 import ShareButton from "./ShareButton";
 import InfoTip from "./InfoTip";
+import { isAsked, scrollThread } from "./AgreementParts";
 import JurisdictionPicker from "./JurisdictionPicker";
 import RailHistory from "./RailHistory";
 import type { RecentDraft } from "./history";
@@ -1944,8 +1945,8 @@ function Chat({
   useEffect(() => {
     /* Changing an earlier answer where it was asked: stay up there. */
     if (editAnchor !== null) return;
-    const el = threadRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    /* After an answer to a typed question: to the question, so the answer reads from its top. */
+    scrollThread(threadRef.current, msgs);
   }, [msgs, i, editAnchor]);
 
   /* …and go up to it when it opens. */
@@ -3637,7 +3638,7 @@ function Chat({
                   </div>
                 </div>
               ) : (
-                <div className="m me" key={k}>
+                <div className="m me" key={k} data-asked={isAsked(m.label) ? "" : undefined}>
                   <div className={`txt${m.skipped ? " skipped" : ""}`}>
                     <b>{m.label}</b>
                     {m.text}
@@ -3661,8 +3662,9 @@ function Chat({
               </div>
             )}
 
-            {step && editAnchor === null && (
-              <div className="m">
+            {/* While FD AI answers a question, the step waits; it eases back in under the answer. */}
+            {step && editAnchor === null && !asking && (
+              <div className="m m-step">
                 <div className="av">FD</div>
                 <div>
                   <div className="txt">

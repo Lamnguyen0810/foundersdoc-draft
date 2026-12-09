@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import DraftReady, { type AnswerLine } from "./DraftReady";
 import { offTopicAnswer, smallTalk } from "@/lib/draft-help";
 import { track } from "@/lib/track";
+import InfoTip from "./InfoTip";
 
 type Turn = { who: "fd" | "me"; text: string; label?: string; skipped?: boolean };
 
@@ -100,6 +101,11 @@ export function DraftingLeft({
  */
 export function useAskFD(docLabel: string, docSlug: string, guest: boolean) {
   const [asking, setAsking] = useState(false);
+  /* A question typed while a step is open: the step stays out of the way
+     until FD AI's answer is in the thread, then comes back under it
+     (holding), rather than jumping below the question and then being
+     pushed down again by the answer. */
+  const [holding, setHolding] = useState(false);
   const [follow, setFollow] = useState<Turn[]>([]);
   /* A file the person attached with "+", read once and sent with each
      question so FD AI can answer about it (as the NDA reads an attached
@@ -168,7 +174,16 @@ export function useAskFD(docLabel: string, docSlug: string, guest: boolean) {
     setFollow((f) => [...f, { who: "fd", text: a }]);
   }
 
-  return { asking, answer, follow, askFollow, attach, attachFollow };
+  async function hold(run: () => Promise<void>) {
+    setHolding(true);
+    try {
+      await run();
+    } finally {
+      setHolding(false);
+    }
+  }
+
+  return { asking, holding, hold, answer, follow, askFollow, attach, attachFollow };
 }
 
 /** The NDA's typing dots, as a message from FD AI. */
@@ -482,4 +497,84 @@ export function buildReminders<S>(o: {
     });
   }
   return items;
+}
+
+
+/* ── THE "i" ON EVERY STEP (as on the NDA) ────────────────────────────────
+   Point at it (or tap it) for what the question means; the message box
+   below still takes any question about it. The explanation is the
+   question's own help; a question without one is explained from its
+   choices or its example. */
+
+type Explained = {
+  text: string;
+  help?: string;
+  placeholder?: string;
+  type?: string;
+  options?: readonly { label: string }[];
+};
+
+const ASK_MORE = "Not sure? Type your question in the box below and FD AI will explain.";
+
+/** What the "i" says for a question. */
+export function explainQuestion(q: Explained): string {
+  const help = (q.help ?? "").replace(/^Pro[- ]?tip:\s*/i, "").trim();
+  if (help) return `${help}\n\n${ASK_MORE}`;
+  if (q.options?.length) {
+    const lines = q.options.map((o) => `• ${o.label}`).join("\n");
+    return `${q.type === "multi_choice" ? "Choose any that apply" : "Choose the one that fits"}:\n${lines}\n\n${ASK_MORE}`;
+  }
+  if (q.placeholder) return `${q.placeholder.replace(/^e\.g\.\s*/i, "For example: ")}${/[.!?]$/.test(q.placeholder) ? "" : "."}\n\n${ASK_MORE}`;
+  return ASK_MORE;
+}
+
+/** The step's short name: "Engagement Frequency" from "Engagement Frequency. How often…?" */
+function stepName(text: string): string {
+  const m = /^([^.?]{2,40})\.\s/.exec(text);
+  return m ? m[1] : "this question";
+}
+
+/** The "i" for a question step. */
+export function QuestionTip({ q }: { q: Explained }) {
+  /* The level of detail has its own "i" on the slider. */
+  if (q.type === "scale") return null;
+  return <InfoTip text={explainQuestion(q)} label={stepName(q.text)} lines />;
+}
+
+/** The "i" for a form step (the parties, the company, the people…), or an
+ *  overview step with its own words. */
+export function FormTip({ label, text }: { label: string; text?: string }) {
+  return (
+    <InfoTip
+      text={`${text ?? "Fill in what you know now. You can change any answer later from the list on the right."}\n\n${ASK_MORE}`}
+      label={label}
+      lines
+    />
+  );
+}
+
+/** A turn the person typed or attached (as the NDA labels it), not an answer to a step. */
+export function isAsked(label: string | undefined): boolean {
+  return /^(?:Your question|Your message|Question|Attached)$/.test(label ?? "");
+}
+
+/**
+ * Where the thread goes after a turn. After FD AI answers a typed question,
+ * to the question, so the answer is read from its first line (the step
+ * comes back beneath it); otherwise to the foot, as before.
+ */
+export function scrollThread(el: HTMLElement | null, msgs: readonly { who: string; label?: string }[]) {
+  if (!el) return;
+  const last = msgs[msgs.length - 1];
+  const before = msgs[msgs.length - 2];
+  if (last?.who === "fd" && before && isAsked(before.label)) {
+    const asked = el.querySelectorAll<HTMLElement>("[data-asked]");
+    const q = asked[asked.length - 1];
+    if (q) {
+      const top = el.scrollTop + q.getBoundingClientRect().top - el.getBoundingClientRect().top - 12;
+      el.scrollTo({ top, behavior: "smooth" });
+      return;
+    }
+  }
+  el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
 }

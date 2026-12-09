@@ -22,7 +22,7 @@ import { createPortal } from "react-dom";
 const WIDTH = 320;
 const GAP = 8;
 
-export default function InfoTip({ text, label }: { text: string; label: string }) {
+export default function InfoTip({ text, label, lines = false }: { text: string; label: string; /** Keep the text's line breaks (a list of choices). */ lines?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [pos, setPos] = useState<{
@@ -140,7 +140,7 @@ export default function InfoTip({ text, label }: { text: string; label: string }
           <span
             ref={boxRef}
             role="tooltip"
-            className={`q-info-pop${pos?.above ? " above" : ""}`}
+            className={`q-info-pop${pos?.above ? " above" : ""}${lines ? " lines" : ""}`}
             style={pos ? { top: pos.top, left: pos.left } : { visibility: "hidden" }}
             onClick={(e) => {
               e.preventDefault();
