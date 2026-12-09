@@ -98,19 +98,17 @@ export function weeklyEmail(it: WeeklyItem) {
 
   /* 0357 (Rachel: "Maybe a progress bar? So more visual on the top"; Lam: "more professional"): a summary
      panel under the header. The bar is a table, so it shows in every email app (Outlook included). */
-  /* Lam: "thicker and divided by part": one part per certificate (a batch of 3 = 3 parts). A completed
-     certificate is solid black; a pending one is plain light grey (Lam: "just make it full light grey").
-     Each holder's full name (names differ in order, e.g. Tan Shi Tong) and status under their part,
-     when there are up to 6 (more would crowd the line). */
+  /* Rachel, 9 Dec: "a progress bar visual rather than 83% which is confusing": no percentage, just
+     "2 of 3 certificates completed" and the bar. */
+  /* Lam, 9 Dec ("professional, visual, business use"): rounded segments, one per certificate. Completed:
+     green with a tick; pending: light grey marked PENDING. Each holder's full name underneath (names
+     differ in order, e.g. Tan Shi Tong), when there are up to 6 (more would crowd the line). */
   const certs = it.vestings.flatMap((v) => v.certificates);
-  const H = 14;
-  const fill = (w: number, color: string) =>
-    `<td width="${w}%" height="${H}" bgcolor="${color}" style="width:${w}%;height:${H}px;background-color:${color};font-size:1px;line-height:1px;">&nbsp;</td>`;
-  const part = (c: (typeof certs)[number]) => {
-    const inner = certDone(c) ? fill(100, "#161616") : fill(100, "#e7e6e1");
-    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-radius:4px;overflow:hidden;"><tr>${inner}</tr></table>`;
-  };
-  const gap = `<td width="6" style="width:6px;font-size:1px;line-height:1px;">&nbsp;</td>`;
+  const part = (c: (typeof certs)[number]) =>
+    certDone(c)
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr><td height="24" align="center" bgcolor="#1e7a3c" style="height:24px;background-color:#1e7a3c;border-radius:12px;font-family:Arial,sans-serif;font-size:13px;line-height:24px;font-weight:bold;color:#ffffff;">&#10003;</td></tr></table>`
+      : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr><td height="24" align="center" bgcolor="#f1f0ec" style="height:24px;background-color:#f1f0ec;border-radius:12px;font-family:${FONT};font-size:10.5px;line-height:24px;font-weight:bold;letter-spacing:0.8px;color:#9a9a96;">PENDING</td></tr></table>`;
+  const gap = `<td width="8" style="width:8px;font-size:1px;line-height:1px;">&nbsp;</td>`;
   const each = certs.length ? Math.floor(100 / certs.length) : 100;
   const labels = certs.length > 0 && certs.length <= 6;
   const bar = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;table-layout:fixed;"><tr>${certs
@@ -118,7 +116,7 @@ export function weeklyEmail(it: WeeklyItem) {
       (c, i) =>
         `${i ? gap : ""}<td width="${each}%" valign="top" style="width:${each}%;">${part(c)}${
           labels
-            ? `<p style="margin:7px 0 0 0;font-family:${FONT};font-size:12px;line-height:16px;color:#161616;">${esc(c.holder)}</p><p style="margin:1px 0 0 0;font-family:${FONT};font-size:11.5px;line-height:15px;color:${certDone(c) ? "#1e7a3c" : "#9a6200"};">${certDone(c) ? "Completed" : "Pending"}</p>`
+            ? `<p style="margin:8px 0 0 0;font-family:${FONT};font-size:12.5px;line-height:17px;color:#161616;">${esc(c.holder)}</p>`
             : ""
         }</td>`,
     )
@@ -130,8 +128,9 @@ export function weeklyEmail(it: WeeklyItem) {
   const summary = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border:1px solid #e7e6e1;border-radius:10px;"><tr><td style="padding:20px 22px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr>
 ${figure(`${k.done} of ${k.total}`, k.total === 1 ? "CERTIFICATE COMPLETED" : "CERTIFICATES COMPLETED", "left")}
-${figure(`${k.pct}%`, `${k.signed} OF ${k.signatures} SIGNATURES`, "right")}</tr></table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:14px;"><tr><td>${bar}</td></tr></table>
+<td valign="bottom" align="right" style="font-family:${FONT};font-size:13px;line-height:20px;padding-bottom:3px;color:${k.open ? "#9a6200" : "#1e7a3c"};">${k.open ? `${k.open} pending` : "All completed"}</td>
+</tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin-top:16px;"><tr><td>${bar}</td></tr></table>
 <p style="margin:12px 0 0 0;font-family:${FONT};font-size:13px;line-height:19px;color:#666666;">${
     k.waiting.length
       ? `Pending signature: <b style="color:#161616;font-weight:600;">${k.waiting.map(esc).join(", ")}</b>`
@@ -217,7 +216,7 @@ ${it.vestings.map(vesting).join("")}
     `Dear ${first || "Sir/Madam"},`,
     "",
     `Please find below this week's signing status of the ${company} Option Certificates, as at ${it.today_text}, 12:00 pm (Singapore time).`,
-    `${k.done} of ${k.total} completed (${k.signed} of ${k.signatures} signatures, ${k.pct}%).${k.waiting.length ? ` Pending signature: ${k.waiting.join(", ")}.` : ""}`,
+    `${k.done} of ${k.total} completed.${k.waiting.length ? ` Pending signature: ${k.waiting.join(", ")}.` : ""}`,
     "",
     ...it.vestings.flatMap((v) => [
       `Vesting ${v.vest_date_text} (Tranche ${v.tranche})`,
