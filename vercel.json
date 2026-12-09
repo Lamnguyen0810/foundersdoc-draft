@@ -24,6 +24,10 @@
     {
       "path": "/api/onpoint/cron",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/esop/weekly",
+      "schedule": "0 4 * * 5"
     }
   ]
 }
