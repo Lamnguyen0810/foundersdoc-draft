@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { deadlinesFor, invoiceStatus, nextDeadline, type Deadline } from "@/lib/cosec/deadlines";
 import type { CosecCompany } from "@/lib/cosec/types";
+import TeamActions from "./TeamActions";
 
 /**
  * One cosec client's file (0364), in the cosec mock-up's design (0326):
@@ -68,6 +69,7 @@ export default function CosecView({ company: c, today, team, preview = false }: 
             <p className="cs-sec">FD team</p>
             <nav>
               <Link href="/cosec">All cosec clients</Link>
+              <Link href="/cosec/new">+ Add client</Link>
             </nav>
           </>
         )}
@@ -110,6 +112,8 @@ export default function CosecView({ company: c, today, team, preview = false }: 
             <p className="s">{c.data.retainer?.renews ? `Renews ${day(c.data.retainer.renews)}` : "Renewal date to confirm"}</p>
           </div>
         </section>
+
+        {team && <TeamActions company={c} open={deadlines.filter((d) => d.status !== "done" && d.due <= nextYear(today))} preview={preview} />}
 
         <section className="cs-box">
           <h2>Company</h2>

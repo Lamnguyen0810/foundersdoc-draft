@@ -88,3 +88,26 @@ html[data-theme=dark] .cs-table tr.soon td{background:#2a2414}
 html[data-theme=dark] .cs-table tr.overdue td{background:#2c1816}
 html[data-theme=dark] .cs-meta,html[data-theme=dark] .cs-sub,html[data-theme=dark] .cs-note,html[data-theme=dark] .cs-rule,html[data-theme=dark] .cs-card .k,html[data-theme=dark] .cs-card .s{color:#a9aab0}
 html[data-theme=dark] .cs-btn{background:#1a1b1f;border-color:#3a3b41}
+
+/* 0366: adding a client, the team's actions */
+.cs-btn.gold{background:#f3bf4b;border-color:#f3bf4b;color:#141416}
+.cs-btn.gold:hover{border-color:#141416}
+.cs-btn.on{border-color:#141416;background:#141416;color:#fff}
+.cs-btn:disabled{opacity:.6;cursor:default}
+.cs-add{margin-left:auto}
+.cs-upload{cursor:pointer}
+.cs-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.cs-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:14px 0}
+.cs-form label{display:grid;gap:5px;font-size:12.5px;color:#5d5e64;min-width:0}
+.cs-form input,.cs-form select{font:inherit;font-size:14px;color:#141416;padding:8px 10px;border:1px solid #d9d9d6;border-radius:8px;background:#fff;min-width:0;width:100%;box-sizing:border-box}
+.cs-form .cs-actions{grid-column:1/-1}
+.cs-addr{display:flex;align-items:center;gap:2px;color:#141416;font-size:13.5px}
+.cs-addr input{flex:1}
+.cs-fye{display:flex;gap:8px}
+.cs-warn{color:#a3261b}
+.cs-err{color:#a3261b;font-size:13px;margin:8px 0 0}
+.cs-new{margin-top:18px;border-top:1px solid #efefec;padding-top:16px}
+.cs-new .cs-dl{margin:6px 0 14px}
+.cs-team-actions{border-color:#f3bf4b}
+@media (max-width:900px){.cs-form{grid-template-columns:1fr}}
+html[data-theme=dark] .cs-form input,html[data-theme=dark] .cs-form select{background:#141416;color:#ececef;border-color:#3a3b41}

@@ -33,7 +33,10 @@ export default async function CosecClientsPage() {
       <aside className="cs-side">
         <div className="cs-brand">FOUNDERS DOC</div>
         <p className="cs-sec">Overview</p>
-        <nav><Link href="/cosec">All cosec clients</Link></nav>
+        <nav>
+          <Link href="/cosec">All cosec clients</Link>
+          <Link href="/cosec/new">+ Add client</Link>
+        </nav>
         <p className="cs-foot">Deadlines worked out from each company&apos;s FYE · to be confirmed by the team.</p>
       </aside>
       <main className="cs-main">
@@ -42,7 +45,7 @@ export default async function CosecClientsPage() {
             <h1>All cosec clients</h1>
             <p className="cs-meta">{companies.length} client{companies.length === 1 ? "" : "s"} · Founders Doc is company secretary</p>
           </div>
-          <span className="cs-view">FD team view</span>
+          <Link className="cs-btn gold cs-add" href="/cosec/new">+ Add client</Link>
         </header>
         <section className="cs-box">
           <div className="cs-table">

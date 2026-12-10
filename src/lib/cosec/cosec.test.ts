@@ -35,3 +35,74 @@ test("a filing marked to check shows To confirm, not Overdue, and is not the nex
   assert.equal(eci?.status, "check");
   assert.notEqual(nextDeadline(d)?.kind === "eci" && nextDeadline(d)?.fye === "2026-06-30", true);
 });
+
+/* A made-up Business Profile in ACRA's layout (no real company or person). */
+const SAMPLE_BIZFILE = `ACCOUNTING AND CORPORATE REGULATORY AUTHORITY
+Business Profile (Company) of SAMPLE HOLDINGS PTE. LTD.
+(202599999Z) Date: 23 Sep 2026
+Name of Company : SAMPLE HOLDINGS PTE. LTD.
+Former Name if any :
+UEN : 202599999Z
+Incorporation Date : 13 NOV 2025
+Company Type : EXEMPT PRIVATE COMPANY LIMITED BY SHARES
+Status of Company : LIVE COMPANY
+Registered Office Address : 1 SAMPLE ROAD, #01-01, SINGAPORE 000001
+Date of Address : 13 NOV 2025
+Date of Last AGM : 23 SEP 2026
+Date of Last AR : 23 SEP 2026
+FYE As At Date of Last AR : 30 JUN 2026
+Primary Activity : HOLDING COMPANIES OF FIRMS ENGAGED IN NON-FINANCIAL AND INSURANCE
+ACTIVITIES (64202)
+Secondary Activity :
+Issued Share Capital
+Amount Number of Shares Currency Share Type
+1 2,000,000 SINGAPORE DOLLAR ORDINARY
+Officer(s)
+Name Identification Nationality/ Position Date of
+JANE SAMPLE TAN S0000001A SINGAPORE CITIZEN DIRECTOR 13 NOV 2025
+1 SAMPLE STREET, SINGAPORE 000002
+AHMAD BIN SAMPLE S0000002B SINGAPORE SECRETARY 13 NOV 2025
+CITIZEN
+Shareholder(s)
+Name Identification Nationality / Number of Address
+JANE SAMPLE TAN S0000001A SINGAPORE CITIZEN 1,500,000
+(ORDINARY)
+SAMPLE PARENT PTE. LTD. 202000000A SINGAPORE 500,000
+(ORDINARY)
+Abbreviation
+AR : Annual Return`;
+
+test("a Business Profile fills in the client: company, FYE, officers, shareholders, shares, last AGM/AR — never IDs", async () => {
+  const { parseBizfile, companyFromBizfile } = await import("./bizfile");
+  const b = parseBizfile(SAMPLE_BIZFILE.split("\n"));
+  assert.equal(b.company.name, "Sample Holdings Pte. Ltd.");
+  assert.equal(b.company.slug, "sample-holdings");
+  assert.equal(b.company.uen, "202599999Z");
+  assert.equal(b.company.incorporated, "2025-11-13");
+  assert.equal(b.company.fye, "06-30");
+  assert.equal(b.company.registeredOffice, "1 Sample Road, #01-01, Singapore 000001");
+  assert.deepEqual(b.shares, { amount: 1, issued: 2000000, currency: "SGD", class: "Ordinary" });
+  assert.deepEqual(b.people, [
+    { name: "Jane Sample Tan", role: "Director", appointed: "2025-11-13" },
+    { name: "Ahmad bin Sample", role: "Secretary", appointed: "2025-11-13" },
+  ]);
+  assert.deepEqual(b.shareholders, [
+    { name: "Jane Sample Tan", shares: 1500000, class: "Ordinary" },
+    { name: "Sample Parent Pte. Ltd.", shares: 500000, class: "Ordinary" },
+  ]);
+  assert.equal(b.lastAgm, "2026-09-23");
+  assert.equal(b.fyeOfLastAr, "2026-06-30");
+  assert.doesNotMatch(JSON.stringify(b), /S000000\dA|S0000002B/, "no identification numbers kept");
+  const c = companyFromBizfile(b, "06-30");
+  assert.equal(c.data.filings?.length, 2);
+  assert.equal(deadlinesFor(c, "2026-12-10").find((d) => d.kind === "agm" && d.fye === "2026-06-30")?.status, "done");
+});
+
+test("saving checks the file: page name, company name, FYE", async () => {
+  const { checkCompany } = await import("./validate");
+  assert.equal(checkCompany({ ...DEMO_COSEC }).ok, true);
+  assert.equal(checkCompany({ ...DEMO_COSEC, slug: "Bad Slug!" }).ok, false);
+  assert.equal(checkCompany({ ...DEMO_COSEC, fye: "13-01" }).ok, false);
+  assert.equal(checkCompany({ ...DEMO_COSEC, name: " " }).ok, false);
+  assert.equal(checkCompany(null).ok, false);
+});
