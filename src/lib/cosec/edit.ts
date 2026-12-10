@@ -1,4 +1,4 @@
-import type { CosecCompany, CosecDeadlineKind, CosecDocument, CosecInvoice, CosecPerson, CosecShareholder } from "./types";
+import type { CosecCompany, CosecController, CosecDeadlineKind, CosecDocument, CosecInvoice, CosecNomineeDirector, CosecNomineeShareholder, CosecParty, CosecPerson, CosecRequest, CosecRequestStatus, CosecShareholder } from "./types";
 
 /**
  * The team's changes to a client's file (0368), as pure functions: the file
@@ -29,9 +29,9 @@ const KIND_NAME: Record<Kind, string> = { eci: "ECI", agm: "AGM", ar: "Annual re
 const fyOf = (fye: string) => `FY${fye.slice(0, 4)}`;
 const otherFilings = (c: C, fye: string, kind: Kind) => (c.data.filings ?? []).filter((f) => !(f.fye === fye && f.kind === kind));
 
-export function markFilingDone(c: C, fye: string, kind: Kind, done: string, note?: string): C {
+export function markFilingDone(c: C, fye: string, kind: Kind, done: string, note?: string, ref?: string): C {
   need(isDate(done), "Choose the date it was done.");
-  const filings = [...otherFilings(c, fye, kind), { fye, kind, done, note: clean(note) }];
+  const filings = [...otherFilings(c, fye, kind), { fye, kind, done, note: clean(note), ref: clean(ref) }];
   return log({ ...c, data: { ...c.data, filings } }, `${KIND_NAME[kind]} – ${fyOf(fye)} done`, done);
 }
 
@@ -46,6 +46,14 @@ export function setToConfirm(c: C, fye: string, kind: Kind, on: boolean, note?: 
   const filings = otherFilings(c, fye, kind);
   if (on) filings.push({ fye, kind, check: true, note: clean(note) });
   return { ...c, data: { ...c.data, filings } };
+}
+
+/** Whose move it is on an open filing: the client's ("on you") or Founders Doc's. Keeps its note and flag. */
+export function setWaitingOn(c: C, fye: string, kind: Kind, who: CosecParty, note?: string): C {
+  const was = (c.data.filings ?? []).find((f) => f.fye === fye && f.kind === kind);
+  need(!was?.done, "That filing is already done.");
+  const filings = [...otherFilings(c, fye, kind), { ...was, fye, kind, waitingOn: who, note: clean(note) ?? was?.note }];
+  return log({ ...c, data: { ...c.data, filings } }, `${KIND_NAME[kind]} – ${fyOf(fye)}: waiting on ${who === "client" ? "the client" : "Founders Doc"}`);
 }
 
 /** Undo "done" or "not required": the deadline counts again. */
@@ -234,6 +242,113 @@ export function updateDetails(c: C, d: Details): C {
   if (next.fye !== c.fye) changed.push("financial year end");
   if (next.name !== c.name) changed.push("name");
   return changed.length ? log(next, `Company details updated: ${changed.join(", ")}`) : next;
+}
+
+/* ── Requests (0370) ─────────────────────────────────────────────────── */
+
+const NEXT: Partial<Record<CosecRequestStatus, CosecRequestStatus>> = { received: "in_progress", in_progress: "signing", signing: "filed" };
+const STAGE_NAME: Record<CosecRequestStatus, string> = { received: "received", in_progress: "in progress", signing: "sent for signing", filed: "completed", cancelled: "cancelled" };
+const findRequest = (c: C, id: string) => {
+  const i = (c.data.requests ?? []).findIndex((r) => r.id === id);
+  need(i >= 0, "That request is no longer on the file. Reload the page.");
+  return i;
+};
+const feeOf = (fee?: number) => {
+  need(fee === undefined || (Number.isFinite(fee) && fee >= 0), "The fee is not a number.");
+  return fee === undefined ? undefined : Math.round(fee * 100) / 100;
+};
+
+export type NewRequest = { kind: string; title?: string; detail?: string; fee?: number; opened: string; waitingOn?: CosecParty };
+
+export function addRequest(c: C, r: NewRequest): C {
+  const kind = clean(r.kind);
+  need(kind, "Choose what the request is for.");
+  need(isDate(r.opened), "Choose the date it was received.");
+  const n = Math.max(0, ...(c.data.requests ?? []).map((x) => Number(x.id.replace(/\D/g, "")) || 0)) + 1;
+  const req: CosecRequest = { id: `R-${String(n).padStart(4, "0")}`, kind: kind as string, title: clean(r.title) ?? (kind as string), detail: clean(r.detail), status: "received", waitingOn: r.waitingOn ?? "fd", fee: feeOf(r.fee), opened: r.opened };
+  return log({ ...c, data: { ...c.data, requests: [...(c.data.requests ?? []), req] } }, `Request ${req.id} received: ${req.title}`, r.opened);
+}
+
+export function updateRequest(c: C, id: string, r: { title: string; detail?: string; fee?: number; waitingOn: CosecParty }): C {
+  const i = findRequest(c, id);
+  const title = clean(r.title);
+  need(title, "Add a short title.");
+  const requests = [...(c.data.requests ?? [])];
+  requests[i] = { ...requests[i], title: title as string, detail: clean(r.detail), fee: feeOf(r.fee), waitingOn: r.waitingOn };
+  return { ...c, data: { ...c.data, requests } };
+}
+
+/** On to the next step: received → in progress → with the client for signing → completed. */
+export function advanceRequest(c: C, id: string, date: string, ref?: string): C {
+  const i = findRequest(c, id);
+  const was = (c.data.requests ?? [])[i];
+  const status = NEXT[was.status];
+  need(status, "That request is already closed.");
+  need(isDate(date), "Choose the date.");
+  const requests = [...(c.data.requests ?? [])];
+  requests[i] = { ...was, status: status as CosecRequestStatus, waitingOn: status === "signing" ? "client" : "fd", ...(status === "filed" ? { closed: date, ref: clean(ref) } : {}) };
+  return log({ ...c, data: { ...c.data, requests } }, `Request ${was.id} ${STAGE_NAME[status as CosecRequestStatus]}: ${was.title}`, date);
+}
+
+export function cancelRequest(c: C, id: string, date: string): C {
+  const i = findRequest(c, id);
+  const was = (c.data.requests ?? [])[i];
+  need(was.status !== "filed" && was.status !== "cancelled", "That request is already closed.");
+  need(isDate(date), "Choose the date.");
+  const requests = [...(c.data.requests ?? [])];
+  requests[i] = { ...was, status: "cancelled", closed: date };
+  return log({ ...c, data: { ...c.data, requests } }, `Request ${was.id} cancelled: ${was.title}`, date);
+}
+
+/* ── Registers kept by the company (0370) ────────────────────────────── */
+
+const dates = (since?: string, ceased?: string) => {
+  need(!since || isDate(since), "Choose the start date.");
+  need(!ceased || isDate(ceased), "Choose the end date.");
+  need(!since || !ceased || ceased >= since, "The end date is before the start date.");
+  return { since: since || undefined, ceased: ceased || undefined };
+};
+function put<T>(list: T[] | undefined, i: number | null, x: T, what: string): T[] {
+  const out = [...(list ?? [])];
+  if (i === null) out.push(x);
+  else {
+    at(list, i, what);
+    out[i] = x;
+  }
+  return out;
+}
+
+/** Add (i = null) or change an entry in the register of registrable controllers. */
+export function saveController(c: C, i: number | null, x: CosecController): C {
+  const name = clean(x.name);
+  need(name, "Add the controller's name.");
+  const entry: CosecController = { name: name as string, kind: x.kind === "Corporate" ? "Corporate" : "Individual", nature: clean(x.nature), ...dates(x.since, x.ceased), confirmed: x.confirmed || undefined };
+  const next = { ...c, data: { ...c.data, controllers: put(c.data.controllers, i, entry, "controller") } };
+  return i === null ? log(next, `Register of controllers: ${entry.name} entered`, entry.since) : next;
+}
+export function saveNomineeDirector(c: C, i: number | null, x: CosecNomineeDirector): C {
+  const director = clean(x.director);
+  const nominator = clean(x.nominator);
+  need(director, "Choose the director.");
+  need(nominator, "Add who they act for (the nominator).");
+  const entry: CosecNomineeDirector = { director: director as string, nominator: nominator as string, ...dates(x.since, x.ceased) };
+  const next = { ...c, data: { ...c.data, nomineeDirectors: put(c.data.nomineeDirectors, i, entry, "entry") } };
+  return i === null ? log(next, `Register of nominee directors: ${entry.director} entered`, entry.since) : next;
+}
+export function saveNomineeShareholder(c: C, i: number | null, x: CosecNomineeShareholder): C {
+  const shareholder = clean(x.shareholder);
+  const nominator = clean(x.nominator);
+  need(shareholder, "Choose the shareholder.");
+  need(nominator, "Add who they hold the shares for (the nominator).");
+  need(x.shares === undefined || (Number.isInteger(x.shares) && x.shares > 0), "The number of shares must be a whole number.");
+  const entry: CosecNomineeShareholder = { shareholder: shareholder as string, nominator: nominator as string, shares: x.shares, ...dates(x.since, x.ceased) };
+  const next = { ...c, data: { ...c.data, nomineeShareholders: put(c.data.nomineeShareholders, i, entry, "entry") } };
+  return i === null ? log(next, `Register of nominee shareholders: ${entry.shareholder} entered`, entry.since) : next;
+}
+/** Take an entry off a register (entered by mistake). To end one, give it an end date instead. */
+export function removeRegisterEntry(c: C, register: "controllers" | "nomineeDirectors" | "nomineeShareholders", i: number): C {
+  at(c.data[register] as unknown[] | undefined, i, "entry");
+  return { ...c, data: { ...c.data, [register]: (c.data[register] as unknown[]).filter((_, k) => k !== i) } };
 }
 
 /** Archive a client (Founders Doc no longer secretary) or make it live again. Nothing is deleted. */

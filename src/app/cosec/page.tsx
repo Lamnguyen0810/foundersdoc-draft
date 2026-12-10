@@ -6,6 +6,7 @@ import Icon from "./ui/Icon";
 import { money } from "./ui/format";
 import { teamClients } from "./ui/data";
 import ClientsTable, { type ClientListRow } from "./ClientsTable";
+import ExportAll from "./ExportAll";
 import { todaySg } from "./[slug]/file";
 import "./cosec.css";
 
@@ -68,12 +69,14 @@ export default async function CosecClientsPage() {
     openInvoices: r.openInvoices,
     overdueInvoices: r.overdueInvoices,
     outstanding: r.outstanding,
+    withClient: r.withClient,
+    openRequests: r.openRequests,
   }));
 
   const tiles = [
     { k: "Clients", big: String(totals.clients), s: archived.length ? `${archived.length} archived` : "Founders Doc is secretary", icon: "building" as const },
-    { k: "Overdue filings", big: String(totals.overdue), s: totals.overdue ? "Act now" : "None", icon: "alert" as const, tone: totals.overdue ? "bad" : "" },
-    { k: "Due in 30 days", big: String(totals.soon), s: totals.check ? `${totals.check} to confirm` : "Nothing to confirm", icon: "calendar" as const, tone: totals.soon ? "warn" : "" },
+    { k: "Open requests", big: String(totals.openRequests), s: totals.withClient ? `${totals.withClient} item${totals.withClient === 1 ? "" : "s"} waiting on clients` : "Nothing waiting on clients", icon: "inbox" as const, tone: "" },
+    { k: "Filings to act on", big: String(totals.overdue + totals.soon), s: `${totals.overdue} overdue · ${totals.soon} due in 30 days${totals.check ? ` · ${totals.check} to confirm` : ""}`, icon: "calendar" as const, tone: totals.overdue ? "bad" : totals.soon ? "warn" : "" },
     { k: "Outstanding invoices", big: money(totals.outstanding), s: totals.overdueInvoices ? `${totals.overdueInvoices} overdue` : "None overdue", icon: "receipt" as const, tone: totals.overdueInvoices ? "bad" : "" },
   ];
 
@@ -87,6 +90,7 @@ export default async function CosecClientsPage() {
           </p>
         </div>
         <div className="cs-top-r">
+          <ExportAll companies={live} today={today} />
           <Link className="cs-btn" href="/cosec/upcoming">
             <Icon name="calendar" /> Coming up
           </Link>

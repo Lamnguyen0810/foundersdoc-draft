@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deadlinesFor, fyes, invoiceStatus, nextDeadline } from "./deadlines";
+import { deadlinesFor, fyes, invoiceStatus, nextDeadline, yearTimeline } from "./deadlines";
 import { DEMO_COSEC } from "./demo";
-import { addDocument, addInvoice, addPerson, ceasePerson, markFilingDone, markInvoicePaid, markNotRequired, reopenFiling, removeDocument, setArchived, setToConfirm, updateDetails, updateShareholder } from "./edit";
+import { addDocument, addInvoice, addPerson, addRequest, advanceRequest, cancelRequest, ceasePerson, markFilingDone, markInvoicePaid, markNotRequired, removeRegisterEntry, reopenFiling, removeDocument, saveController, saveNomineeDirector, saveNomineeShareholder, setArchived, setToConfirm, setWaitingOn, updateDetails, updateShareholder } from "./edit";
+import { nextStepLabel, openRequests } from "./requests";
+import { registerTables, registersHtml, registersOf } from "./registers";
 import { officerChecks } from "./checks";
 import { deadlinesIcs } from "./ics";
 import { portfolio } from "./portfolio";
@@ -188,4 +190,78 @@ test("all clients: totals and the coming-up list", () => {
   assert.ok(p.totals.overdue >= 2, "B's FY2026 AGM and AR are overdue");
   assert.equal(p.rows[0].company.slug, "b", "the client with the earliest open deadline first");
   assert.ok(p.upcoming.every((u, k, a) => !k || a[k - 1].deadline.due <= u.deadline.due));
+});
+
+/* ── 0370: whose move it is, requests, registers, the year at a glance ── */
+
+test("waiting on: Founders Doc by default, the client when set; cleared once done", () => {
+  let c = setWaitingOn(open, "2026-06-30", "agm", "client", "Signed accounts needed");
+  let d = deadlinesFor(c, "2026-12-10").find((x) => x.fye === "2026-06-30" && x.kind === "agm")!;
+  assert.equal(d.waitingOn, "client");
+  assert.equal(d.note, "Signed accounts needed");
+  assert.equal(deadlinesFor(c, "2026-12-10").find((x) => x.kind === "ar")!.waitingOn, "fd");
+  c = markFilingDone(c, "2026-06-30", "agm", "2026-12-01", "", "T260012345");
+  d = deadlinesFor(c, "2026-12-10").find((x) => x.fye === "2026-06-30" && x.kind === "agm")!;
+  assert.equal(d.status, "done");
+  assert.equal(d.ref, "T260012345");
+  assert.throws(() => setWaitingOn(c, "2026-06-30", "agm", "client"), /already done/);
+});
+
+test("requests: numbered, moved step by step, with the client while signing, then completed", () => {
+  const bare = { ...open, data: { ...open.data, requests: [] } };
+  let c = addRequest(bare, { kind: "Appoint a director", fee: 100, opened: "2026-12-01" });
+  c = addRequest(c, { kind: "Share transfer", title: "Transfer 100 shares", opened: "2026-12-02" });
+  assert.deepEqual(c.data.requests!.map((r) => r.id), ["R-0001", "R-0002"]);
+  assert.equal(c.data.requests![0].title, "Appoint a director");
+  assert.equal(openRequests(c).length, 2);
+  c = advanceRequest(c, "R-0001", "2026-12-03");
+  c = advanceRequest(c, "R-0001", "2026-12-04");
+  assert.equal(c.data.requests![0].status, "signing");
+  assert.equal(c.data.requests![0].waitingOn, "client");
+  assert.equal(nextStepLabel(c.data.requests![0]), "Completed");
+  c = advanceRequest(c, "R-0001", "2026-12-08", "T26000001");
+  assert.equal(c.data.requests![0].status, "filed");
+  assert.equal(c.data.requests![0].closed, "2026-12-08");
+  assert.throws(() => advanceRequest(c, "R-0001", "2026-12-09"), /already closed/);
+  c = cancelRequest(c, "R-0002", "2026-12-09");
+  assert.equal(openRequests(c).length, 0);
+  assert.match(c.data.history!.at(-1)!.text, /R-0002 cancelled/);
+  assert.throws(() => addRequest(bare, { kind: "Other", fee: -1, opened: "2026-12-01" }), /fee/);
+});
+
+test("registers: officers and members from the file; controllers and nominees kept on their own; never an ID", () => {
+  let c = saveController(open, null, { name: "Sample Holdings Ltd", kind: "Corporate", nature: "Holds more than 25% of the shares", since: "2025-11-13" });
+  c = saveNomineeDirector(c, null, { director: "Sample Director Two", nominator: "Sample Holdings Ltd", since: "2025-11-13" });
+  const r = Object.fromEntries(registersOf(c).map((x) => [x.key, x]));
+  assert.equal(r.directors.rows.length, 2);
+  assert.equal(r.secretaries.rows.length, 1);
+  assert.deepEqual(r.members.rows[0], ["Sample Director One", "Ordinary", 2_000_000, 100]);
+  assert.equal(r.controllers.rows.at(-1)![5], "Not yet confirmed");
+  assert.equal(r.nomineeDirectors.rows[0][4], "Current");
+  assert.equal(r.nomineeShareholders.rows.length, 0);
+  assert.throws(() => saveNomineeShareholder(c, null, { shareholder: "A", nominator: "" }), /nominator/);
+  assert.throws(() => saveController(c, null, { name: "X", kind: "Individual", since: "2026-01-02", ceased: "2026-01-01" }), /before/);
+  const html = registersHtml(c, "10 Dec 2026");
+  assert.match(html, /Register of registrable controllers <small>\(s 386AF Companies Act\)<\/small>/);
+  assert.match(html, /Register of nominee shareholders[^<]*<small>[^<]*<\/small><\/h2><p class="none">Nil\.<\/p>/);
+  assert.doesNotMatch(html, /NRIC|passport/i);
+  assert.equal(Object.keys(registerTables(c)).length, 6);
+  assert.equal(removeRegisterEntry(c, "nomineeDirectors", 0).data.nomineeDirectors!.length, 0);
+});
+
+test("the year at a glance: the year with the next open filing, year end first, in date order", () => {
+  const t = yearTimeline(deadlinesFor(DEMO_COSEC, "2026-12-10"), "2026-12-10")!;
+  assert.equal(t.fye, "2027-06-30");
+  assert.deepEqual(t.steps.map((s) => s.key), ["fye", "eci", "agm", "ar", "tax"]);
+  assert.equal(t.steps[1].deadline?.waitingOn, "client");
+  const late = yearTimeline(deadlinesFor(open, "2027-02-05"), "2027-02-05")!;
+  assert.equal(late.fye, "2026-06-30");
+  assert.equal(late.steps[0].state, "past");
+  assert.equal(late.steps.find((s) => s.key === "ar")?.state, "overdue");
+});
+
+test("all clients: open requests and what is waiting on clients are counted", () => {
+  const p = portfolio([DEMO_COSEC], "2026-12-10");
+  assert.equal(p.totals.openRequests, 2);
+  assert.equal(p.totals.withClient, 2, "the FY2027 ECI and R-0002");
 });

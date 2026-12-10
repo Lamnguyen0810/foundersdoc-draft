@@ -24,6 +24,8 @@ export type ClientListRow = {
   openInvoices: number;
   overdueInvoices: number;
   outstanding: number;
+  withClient: number;
+  openRequests: number;
 };
 
 type Filter = "all" | "attention" | "unpaid";
@@ -104,6 +106,8 @@ export default function ClientsTable({ rows, today }: { rows: ClientListRow[]; t
                           {r.soon > 0 && <span className="cs-pill warn">{r.soon} due soon</span>}
                           {r.check > 0 && <span className="cs-pill warn">{r.check} to confirm</span>}
                           {r.officerIssues > 0 && <span className="cs-pill bad">Officers</span>}
+                          {r.openRequests > 0 && <span className="cs-pill mute">{r.openRequests} request{r.openRequests === 1 ? "" : "s"}</span>}
+                          {r.withClient > 0 && <span className="cs-pill warn">{r.withClient} with client</span>}
                           {!needs(r) && <span className="cs-pill ok">In order</span>}
                         </span>
                       </td>

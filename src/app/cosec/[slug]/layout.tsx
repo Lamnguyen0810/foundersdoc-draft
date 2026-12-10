@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { deadlinesFor, invoiceStatus } from "@/lib/cosec/deadlines";
 import { officerChecks } from "@/lib/cosec/checks";
+import { openRequests } from "@/lib/cosec/requests";
 import Shell, { TEAM_NAV } from "../ui/Shell";
 import type { NavGroup } from "../ui/SideNav";
 import { FileProvider } from "../ui/kit";
@@ -34,7 +35,9 @@ export default async function ClientLayout({ params, children }: { params: Promi
     items: [
       { href: base, label: "Overview", icon: "home", exact: true },
       { href: `${base}/deadlines`, label: "Deadlines and filings", icon: "calendar", badge: late || soon, tone: late ? "bad" : "warn" },
+      { href: `${base}/requests`, label: "Requests", icon: "inbox", badge: openRequests(c).length, tone: "warn" },
       { href: `${base}/people`, label: "People and shares", icon: "users", badge: officerIssues, tone: "bad" },
+      { href: `${base}/registers`, label: "Registers", icon: "book" },
       { href: `${base}/documents`, label: "Documents", icon: "folder" },
       { href: `${base}/billing`, label: "Billing", icon: "receipt", badge: open.length, tone: lateInv ? "bad" : "warn" },
       { href: `${base}/history`, label: "History", icon: "clock" },

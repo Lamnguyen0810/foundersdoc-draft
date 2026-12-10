@@ -24,7 +24,14 @@ export const DEMO_COSEC: CosecCompany = {
       { fye: "2026-06-30", kind: "ar", done: "2026-09-23" },
       { fye: "2026-06-30", kind: "tax", done: "2026-09-22", note: "Tax computation YA2027 – nil chargeable income" },
       { fye: "2026-06-30", kind: "eci", done: "2026-09-22", note: "Nil ECI" },
+      { fye: "2027-06-30", kind: "eci", waitingOn: "client", note: "Management accounts to 30 June 2027 requested" },
     ],
+    requests: [
+      { id: "R-0001", kind: "Change of an officer's particulars", title: "Update Sample Director Two's residential address", status: "filed", waitingOn: "fd", opened: "2026-10-12", closed: "2026-10-15" },
+      { id: "R-0002", kind: "Appoint a director", title: "Appoint Sample Director Three", detail: "Consent to act (Form 45) and board resolution sent for signing.", status: "signing", waitingOn: "client", fee: 100, opened: "2026-11-24" },
+      { id: "R-0003", kind: "Change of registered office", title: "Move the registered office to 2 Sample Road", status: "in_progress", waitingOn: "fd", fee: 80, opened: "2026-12-01" },
+    ],
+    controllers: [{ name: "Sample Director One", kind: "Individual", nature: "Holds more than 25% of the shares", since: "2025-11-13", confirmed: true }],
     documents: [
       { title: "Bizfile (as at 23 Sep 2026)", date: "2026-09-23", folder: "Bizfile" },
       { title: "AGM 2026 – resolutions and Directors' statement", date: "2026-09-22", folder: "AGM", signed: true },

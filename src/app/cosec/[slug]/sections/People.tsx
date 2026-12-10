@@ -58,6 +58,15 @@ export default function People() {
   const holders = c.data.shareholders ?? [];
   const issued = c.data.shares?.issued ?? holders.reduce((n, h) => n + h.shares, 0);
   const checks = officerChecks(c);
+  /* What the company would be left without if this officer goes (Osome stops the request; we warn the team). */
+  const leaves = (p: CosecPerson, i: number): string | null => {
+    const rest = now.filter((x) => x.i !== i).map((x) => x.p);
+    const dirs = rest.filter((x) => /director/i.test(x.role) && !/alternate/i.test(x.role));
+    if (/director/i.test(p.role) && !dirs.length) return "This is the only director. A company must have at least one director ordinarily resident in Singapore (s 145(1) Companies Act): appoint the replacement first.";
+    if (/director/i.test(p.role) && p.resident === true && !dirs.some((x) => x.resident === true)) return "This is the only director recorded as resident in Singapore (s 145(1) Companies Act): check a resident director remains before filing.";
+    if (/secretary/i.test(p.role) && !rest.some((x) => /secretary/i.test(x.role))) return "This is the only secretary. The office must not be left vacant for more than 6 months (s 171(4A) Companies Act).";
+    return null;
+  };
 
   return (
     <>
@@ -126,7 +135,22 @@ export default function People() {
                             label: "Ceased (resigned / removed)",
                             icon: "archive",
                             render: (close) => (
-                              <FormModal title={`${p.name} ceased as ${p.role.toLowerCase()}`} intro="They stay on the file under Former officers, and a line is added to the history." submit="Save" onClose={close} change={(f) => (x) => ceasePerson(x, i, str(f, "date"))}>
+                              <FormModal
+                                title={`${p.name} ceased as ${p.role.toLowerCase()}`}
+                                intro={
+                                  <>
+                                    They stay on the file under Former officers, and a line is added to the history.
+                                    {leaves(p, i) && (
+                                      <span className="cs-warnbox">
+                                        <Icon name="alert" size={14} /> {leaves(p, i)}
+                                      </span>
+                                    )}
+                                  </>
+                                }
+                                submit="Save"
+                                onClose={close}
+                                change={(f) => (x) => ceasePerson(x, i, str(f, "date"))}
+                              >
                                 <Field label="Left office on" name="date" type="date" value={today} required />
                               </FormModal>
                             ),

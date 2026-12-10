@@ -1,5 +1,6 @@
 import { daysUntil, deadlinesFor, invoiceStatus, nextDeadline, type Deadline } from "./deadlines";
 import { officerChecks } from "./checks";
+import { openRequests } from "./requests";
 import type { CosecCompany } from "./types";
 
 /**
@@ -19,6 +20,9 @@ export type ClientRow = {
   openInvoices: number;
   overdueInvoices: number;
   outstanding: number;
+  /** Open filings and requests where it is the client's move. */
+  withClient: number;
+  openRequests: number;
 };
 
 export type Upcoming = { company: CosecCompany; deadline: Deadline; days: number };
@@ -36,6 +40,8 @@ export function clientRow(c: CosecCompany, today: string): ClientRow {
     openInvoices: open.length,
     overdueInvoices: open.filter((i) => invoiceStatus(i, today) === "overdue").length,
     outstanding: open.reduce((n, i) => n + i.amount, 0),
+    withClient: d.filter((x) => x.status !== "done" && x.waitingOn === "client").length + openRequests(c).filter((r) => r.waitingOn === "client").length,
+    openRequests: openRequests(c).length,
   };
 }
 
@@ -51,6 +57,8 @@ export function portfolio(companies: CosecCompany[], today: string, withinDays =
     check: rows.reduce((n, r) => n + r.check, 0),
     outstanding: rows.reduce((n, r) => n + r.outstanding, 0),
     overdueInvoices: rows.reduce((n, r) => n + r.overdueInvoices, 0),
+    withClient: rows.reduce((n, r) => n + r.withClient, 0),
+    openRequests: rows.reduce((n, r) => n + r.openRequests, 0),
   };
   return { rows, upcoming, totals };
 }
