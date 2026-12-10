@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { deadlinesFor, invoiceStatus } from "@/lib/cosec/deadlines";
 import { officerChecks } from "@/lib/cosec/checks";
 import { openRequests } from "@/lib/cosec/requests";
+import { clientRow } from "@/lib/cosec/portfolio";
+import { loadCompanies } from "@/lib/cosec/load";
 import Shell, { TEAM_NAV } from "../ui/Shell";
 import type { NavGroup } from "../ui/SideNav";
 import { FileProvider } from "../ui/kit";
-import Icon from "../ui/Icon";
+import TopBar, { type SwitchClient } from "../ui/TopBar";
+import Assistant from "../ui/Assistant";
 import { fyeLabel, initials } from "../ui/format";
 import { clientFile } from "./file";
 import "../cosec.css";
@@ -37,22 +39,30 @@ export default async function ClientLayout({ params, children }: { params: Promi
       { href: `${base}/deadlines`, label: "Deadlines and filings", icon: "calendar", badge: late || soon, tone: late ? "bad" : "warn" },
       { href: `${base}/requests`, label: "Requests", icon: "inbox", badge: openRequests(c).length, tone: "warn" },
       { href: `${base}/people`, label: "People and shares", icon: "users", badge: officerIssues, tone: "bad" },
-      { href: `${base}/registers`, label: "Registers", icon: "book" },
       { href: `${base}/documents`, label: "Documents", icon: "folder" },
       { href: `${base}/billing`, label: "Billing", icon: "receipt", badge: open.length, tone: lateInv ? "bad" : "warn" },
+    ],
+    /* 0371: the pages opened less often sit under "More", to keep the rail short. */
+    more: [
+      { href: `${base}/registers`, label: "Registers", icon: "book" },
       { href: `${base}/history`, label: "History", icon: "clock" },
       ...(team ? [{ href: `${base}/settings`, label: "Settings", icon: "settings" as const }] : []),
     ],
   };
 
+  /* The team's switcher: every live client, with how many things need attention there. */
+  const all = !team ? [] : preview ? [c] : await loadCompanies();
+  const clients: SwitchClient[] = all
+    .filter((x) => !/archiv/i.test(x.status ?? "") || x.slug === c.slug)
+    .map((x) => {
+      const r = clientRow(x, today);
+      return { slug: x.slug, name: x.name, uen: x.uen, badge: r.overdue + r.soon + r.check + r.overdueInvoices };
+    });
+
   return (
     <Shell groups={team ? [client, TEAM_NAV] : [client]} foot={preview ? "Preview · sample data only." : undefined}>
       <FileProvider company={c} team={team} preview={preview} today={today}>
-        {team && (
-          <Link className="cs-crumb" href="/cosec">
-            <Icon name="back" size={14} /> All clients
-          </Link>
-        )}
+        <TopBar clients={clients} />
         <header className="cs-top">
           <div className="cs-av">{initials(c.name)}</div>
           <div className="cs-top-t">
@@ -69,6 +79,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
           </div>
         </header>
         {children}
+        <Assistant />
       </FileProvider>
     </Shell>
   );

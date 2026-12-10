@@ -5,6 +5,8 @@ import { DEMO_COSEC } from "./demo";
 import { addDocument, addInvoice, addPerson, addRequest, advanceRequest, cancelRequest, ceasePerson, markFilingDone, markInvoicePaid, markNotRequired, removeRegisterEntry, reopenFiling, removeDocument, saveController, saveNomineeDirector, saveNomineeShareholder, setArchived, setToConfirm, setWaitingOn, updateDetails, updateShareholder } from "./edit";
 import { nextStepLabel, openRequests } from "./requests";
 import { registerTables, registersHtml, registersOf } from "./registers";
+import { searchFile } from "./search";
+import { ASSISTANT_SYSTEM, assistantUser, builtInAnswer, fileFacts } from "./assistant";
 import { officerChecks } from "./checks";
 import { deadlinesIcs } from "./ics";
 import { portfolio } from "./portfolio";
@@ -264,4 +266,44 @@ test("all clients: open requests and what is waiting on clients are counted", ()
   const p = portfolio([DEMO_COSEC], "2026-12-10");
   assert.equal(p.totals.openRequests, 2);
   assert.equal(p.totals.withClient, 2, "the FY2027 ECI and R-0002");
+});
+
+/* ── 0371: search on a file, the assistant ── */
+
+test("search: every word must match; pages, people, documents, requests, other clients", () => {
+  const others = [{ slug: "demo", name: DEMO_COSEC.name }, { slug: "acme", name: "Acme Holdings Pte. Ltd.", uen: "201912345A" }];
+  const hit = (q: string, team = true) => searchFile(DEMO_COSEC, q, "2026-12-10", { team, others });
+  assert.deepEqual(hit("director two").map((h) => `${h.group}:${h.label}`), ["People:Sample Director Two", "Requests:R-0001 · Update Sample Director Two's residential address"]);
+  assert.ok(hit("tax").some((h) => h.group === "Documents" && /Tax computation/.test(h.label)));
+  assert.ok(hit("agm").some((h) => h.group === "Filings"));
+  assert.deepEqual(hit("acme").map((h) => h.href), ["/cosec/acme"]);
+  assert.equal(hit("201912345a").length, 1, "by UEN");
+  assert.ok(hit("settings").some((h) => h.group === "Pages"));
+  assert.ok(!hit("settings", false).some((h) => h.label === "Settings"), "no Settings page for a client");
+  assert.deepEqual(hit("   "), []);
+  assert.deepEqual(hit("zzzz"), []);
+});
+
+test("assistant (built in): answers from the file, with a link to the page", () => {
+  const ask = (q: string) => builtInAnswer(q, DEMO_COSEC, "2026-12-10");
+  assert.match(ask("What is due next?").text, /^Next: Estimated chargeable income \(ECI\) – FY2027, due 30 Sep 2027 \(in 294 days\), waiting on the client\./);
+  assert.match(ask("when is the AGM").text, /AGM – FY2027: due 31 Dec 2027[^\n]*with Founders Doc\nLast one: AGM – FY2026, done 23 Sep 2026\./);
+  assert.match(ask("Who are the directors?").text, /Sample Director One – Director, since 13 Nov 2025\n• Sample Director Two/);
+  assert.doesNotMatch(ask("Who are the directors?").text, /Secretary/);
+  assert.match(ask("Any unpaid invoices?").text, /INV-0001 – S\$980\.00, due 8 Oct 2026 \(overdue\)/);
+  assert.match(ask("What is waiting on the client?").text, /ECI\) – FY2027[^\n]*Management accounts[^\n]*\n• R-0002 Appoint Sample Director Three/);
+  assert.match(ask("who owns the shares").text, /2,000,000 shares issued[\s\S]*Registrable controller: Sample Director One/);
+  assert.equal(ask("What is due next?").links?.[0].href, "/cosec/demo/deadlines");
+  assert.equal(ask("What is due next?").source, "file");
+  assert.match(ask("what's the weather").text, /I can answer from this file/);
+});
+
+test("assistant (AI on): the prompt holds the file's facts and the question, and tells the model to stay on the file", () => {
+  const u = assistantUser(DEMO_COSEC, "2026-12-10", "  when is\nthe AGM?  ");
+  assert.match(u, /^<file>\nToday: 2026-12-10\nCompany: Sample ESOP Holdings Pte\. Ltd\., UEN 202500000X/);
+  assert.match(u, /- AGM – FY2027: due 2027-12-31; status later; with Founders Doc/);
+  assert.match(u, /<\/file>\n\nQuestion: when is the AGM\?$/);
+  assert.match(ASSISTANT_SYSTEM, /only from the FILE/);
+  assert.match(ASSISTANT_SYSTEM, /not give legal or tax advice/);
+  assert.ok(fileFacts(DEMO_COSEC, "2026-12-10").length < 12_001);
 });

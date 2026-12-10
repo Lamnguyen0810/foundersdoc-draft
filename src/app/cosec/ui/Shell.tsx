@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import SideNav, { type NavGroup } from "./SideNav";
+import Frame from "./Frame";
+import type { NavGroup } from "./SideNav";
 
 /** The cosec pages' frame (0368): the dark side rail and the main column. */
 
@@ -14,15 +15,9 @@ export const TEAM_NAV: NavGroup = {
 
 export default function Shell({ groups, foot, children }: { groups: NavGroup[]; foot?: ReactNode; children: ReactNode }) {
   return (
-    <div className="cs">
-      <aside className="cs-side">
-        <div className="cs-brand">FOUNDERS DOC</div>
-        <p className="cs-app">Cosec dashboard</p>
-        <SideNav groups={groups} />
-        <p className="cs-foot">{foot ?? "Deadlines are worked out from each company's financial year end and confirmed by the team."}</p>
-      </aside>
-      <main className="cs-main">{children}</main>
-    </div>
+    <Frame groups={groups} foot={foot ?? "Deadlines are worked out from each company's financial year end and confirmed by the team."}>
+      {children}
+    </Frame>
   );
 }
 

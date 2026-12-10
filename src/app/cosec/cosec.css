@@ -4,7 +4,7 @@
    tokens on .cs, swapped for dark mode. Scoped under .cs (and the pop-ups
    under .cs-overlay) so nothing leaks into the site. */
 
-.cs,.cs-overlay,.cs-saved,.cs-menu{
+.cs,.cs-overlay,.cs-saved,.cs-menu,.cs-chat,.cs-chat-btn{
   --bg:#f5f5f2;--card:#fff;--line:#e6e6e1;--line2:#efefea;--ink:#141416;--ink2:#2c2d31;--mute:#5d5e64;--faint:#8b8c92;
   --gold:#f3bf4b;--gold-d:#d9a22c;--gold-ink:#6f5200;--gold-bg:#fdf3d8;
   --ok:#1f6b35;--ok-bg:#e3f2e7;--bad:#a3261b;--bad-bg:#fde4e1;--warn:#7a5b00;--warn-bg:#fdf1d2;--mute-bg:#efefed;
@@ -12,7 +12,7 @@
   --hover:#fafaf7;--shadow:0 1px 2px rgba(20,20,22,.04),0 1px 1px rgba(20,20,22,.03);--shadow2:0 18px 50px rgba(20,20,22,.22);
 }
 html[data-theme=dark] .cs-card.dark{border-color:#5a4718}
-html[data-theme=dark] .cs,html[data-theme=dark] .cs-overlay,html[data-theme=dark] .cs-saved,html[data-theme=dark] .cs-menu{
+html[data-theme=dark] .cs,html[data-theme=dark] .cs-overlay,html[data-theme=dark] .cs-saved,html[data-theme=dark] .cs-menu,html[data-theme=dark] .cs-chat,html[data-theme=dark] .cs-chat-btn{
   --bg:#0e0e10;--card:#18191c;--line:#2a2b30;--line2:#232428;--ink:#ececef;--ink2:#d6d7db;--mute:#a3a4aa;--faint:#7c7d83;
   --gold-bg:#2e2611;--gold-ink:#f3cf7a;--ok:#7fd39a;--ok-bg:#16301f;--bad:#ff9d92;--bad-bg:#3a1a17;--warn:#f3cf7a;--warn-bg:#2e2611;--mute-bg:#26272b;
   --rail:#0a0a0c;--rail2:#18191c;--hover:#1e1f23;--shadow:none;--shadow2:0 18px 50px rgba(0,0,0,.6);
@@ -319,6 +319,88 @@ html[data-theme=dark] .cs,html[data-theme=dark] .cs-overlay,html[data-theme=dark
 .cs-tabs.scroll::-webkit-scrollbar{display:none}
 .cs-tabs.scroll button{white-space:nowrap}
 
+/* 0371: the rail folds to icons; More; the bar above a file (search, switch client); the assistant */
+.cs-railtop{display:flex;align-items:center;gap:8px}
+.cs-railtop .cs-brand{flex:1;min-width:0}
+.cs-railbtn{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;border:1px solid transparent;background:none;color:#8b8c92;cursor:pointer}
+.cs-railbtn:hover{background:var(--rail2);color:#fff}
+.cs-navmore{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:8px;border:0;background:none;color:var(--rail-ink);font:inherit;font-size:13.5px;text-align:left;cursor:pointer;width:100%}
+.cs-navmore svg{opacity:.75}
+.cs-navmore:hover,.cs-navmore[aria-expanded=true]{background:var(--rail2);color:#fff}
+.cs-m-only{display:none!important}
+.cs-flyout{min-width:220px}
+.cs-menu a{display:flex;align-items:center;gap:9px;font-size:13px;border-radius:7px;padding:8px 10px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.cs-menu a:hover,.cs-menu a.on{background:var(--mute-bg)}
+.cs-menu a.on{font-weight:600}
+.cs-menu a svg{color:var(--mute)}
+.cs-menu a .cs-badge{margin-left:auto}
+.cs.mini{grid-template-columns:64px minmax(0,1fr);background:linear-gradient(90deg,var(--rail) 64px,var(--bg) 64px)}
+.cs.mini .cs-side{padding:20px 10px;align-items:stretch}
+.cs.mini .cs-railtop{flex-direction:column}
+.cs.mini .cs-brand{letter-spacing:.12em;padding:8px 0;width:100%;box-sizing:border-box}
+.cs.mini .cs-app,.cs.mini .cs-foot{display:none}
+.cs.mini .cs-sec{font-size:0;margin:12px 6px 8px;border-top:1px solid #26272b;height:0}
+.cs.mini .cs-side nav a,.cs.mini .cs-navmore{justify-content:center;padding:10px 0}
+.cs.mini .cs-side nav a span,.cs.mini .cs-navmore span{display:none}
+.cs.mini .cs-side nav a[aria-current=page]::before{left:-10px}
+.cs.mini .cs-side nav .cs-badge{position:absolute;top:3px;right:5px;min-width:16px;height:16px;padding:0 4px;font-size:10px}
+.cs-topbar{display:flex;align-items:center;gap:12px}
+.cs-topbar .cs-crumb{flex:none}
+.cs-find{position:relative;margin-left:auto;flex:0 1 340px;min-width:0}
+.cs-find .cs-search{min-width:0;flex:none;width:100%;box-sizing:border-box}
+.cs-find kbd{flex:none;font:600 11px var(--font-sans,Inter,system-ui,sans-serif);color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:1px 6px;background:var(--hover)}
+.cs-find-list,.cs-switch-list{position:absolute;top:calc(100% + 6px);right:0;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow2);padding:6px}
+.cs-find-list{left:0;max-height:min(420px,60vh);overflow-y:auto}
+.cs-find-g{margin:8px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.cs-find-list button{display:flex;align-items:baseline;gap:8px;width:100%;font:inherit;font-size:13px;text-align:left;background:none;border:0;border-radius:7px;padding:7px 10px;color:var(--ink);cursor:pointer}
+.cs-find-list button.on{background:var(--mute-bg)}
+.cs-find-list button b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cs-find-list button span{color:var(--mute);font-size:12px;white-space:nowrap;margin-left:auto;text-transform:capitalize}
+.cs-find-none{margin:0;padding:10px;color:var(--mute);font-size:13px}
+.cs-switch{position:relative;flex:none}
+.cs-switch .cs-btn{padding:8px 12px}
+.cs-switch-list{width:300px}
+.cs-switch-list .cs-search{min-width:0;margin-bottom:6px}
+.cs-switch-rows{display:grid;max-height:min(340px,50vh);overflow-y:auto}
+.cs-switch-rows a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;text-decoration:none;font-size:13px}
+.cs-switch-rows a:hover{background:var(--mute-bg)}
+.cs-switch-rows a.on{background:var(--gold-bg)}
+.cs-switch-rows small{display:block;color:var(--mute);font-size:11.5px}
+.cs-switch-all{display:flex;align-items:center;gap:8px;margin-top:6px;padding:9px 10px;border-top:1px solid var(--line2);font-size:12.5px;font-weight:600;color:var(--mute)!important;text-decoration:none}
+.cs-switch-all:hover{color:var(--ink)!important}
+.cs-saved{bottom:88px}
+.cs-chat-btn{position:fixed;right:22px;bottom:22px;z-index:60;width:54px;height:54px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--gold);color:#141416;cursor:pointer;box-shadow:0 8px 24px rgba(20,20,22,.28);transition:transform .12s,background .12s}
+.cs-chat-btn:hover{transform:translateY(-2px);background:var(--gold-d)}
+.cs-chat-btn.on{background:#141416;color:#fff}
+.cs-chat{position:fixed;right:22px;bottom:88px;z-index:60;width:380px;max-width:calc(100vw - 32px);height:min(540px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow2);overflow:hidden;animation:cs-up .16s ease-out}
+.cs-chat header{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;background:#141416;color:#fff}
+.cs-chat header>span:nth-child(2){flex:1;min-width:0}
+.cs-chat header b{display:block;font-size:14px}
+.cs-chat header small{display:block;font-size:11.5px;color:#a9aab0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-chat header .cs-icon-btn{color:#c9cad0}
+.cs-chat header .cs-icon-btn:hover{background:#26272c;color:#fff}
+.cs-chat-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--gold);color:#141416;flex:none}
+.cs-chat-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.cs-chat-hi p{margin:0 0 10px;color:var(--mute);font-size:13px;line-height:1.5}
+.cs-chat-hi .cs-chips button{background:var(--card)}
+.cs-chat-body .you{align-self:flex-end;max-width:85%;margin:0;background:#141416;color:#fff;border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
+.cs-chat-body .fd{align-self:flex-start;max-width:92%;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:9px 12px;font-size:13.5px;line-height:1.5}
+.cs-chat-body .fd p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cs-chat-body .fd.err{border-color:#f1b8b1;color:var(--bad)}
+.cs-chat-go{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.cs-chat-go a{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:3px 10px;text-decoration:none;color:var(--ink)}
+.cs-chat-go a:hover{border-color:var(--ink)}
+.cs-chat-body .wait{display:flex;gap:5px;padding:12px}
+.cs-chat-body .wait i{width:6px;height:6px;border-radius:50%;background:var(--faint);animation:cs-blink 1s infinite ease-in-out}
+.cs-chat-body .wait i:nth-child(2){animation-delay:.15s}
+.cs-chat-body .wait i:nth-child(3){animation-delay:.3s}
+.cs-chat form{display:flex;gap:8px;padding:10px 12px 6px;border-top:1px solid var(--line)}
+.cs-chat form input{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.cs-chat form input:focus{outline:0;border-color:var(--gold-d);box-shadow:0 0 0 3px rgba(243,191,75,.25)}
+.cs-chat form .cs-btn{padding:0 12px}
+.cs-chat-foot{margin:0;padding:0 12px 10px;font-size:11px;color:var(--faint);text-align:center}
+@keyframes cs-blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
 /* Phones and small tablets */
 @media (max-width:980px){
   .cs-cards{grid-template-columns:1fr 1fr}
@@ -344,6 +426,20 @@ html[data-theme=dark] .cs,html[data-theme=dark] .cs-overlay,html[data-theme=dark
   .cs-cards.three{grid-template-columns:1fr}
   .cs-hist .cs-rowact{opacity:1}
   .cs-only-m{display:block;margin-top:4px}
+  .cs.mini{grid-template-columns:1fr;background:var(--bg)}
+  .cs-railtop,.cs-navmore{display:none!important}
+  .cs-m-only{display:flex!important}
+  .cs.mini .cs-side{padding:8px 12px}
+  .cs.mini .cs-side nav a{padding:8px 10px}
+  .cs.mini .cs-side nav a span{display:inline}
+  .cs.mini .cs-side nav .cs-badge{position:static}
+  .cs-topbar{flex-wrap:wrap}
+  .cs-find{flex:1 1 180px;margin-left:0}
+  .cs-find kbd{display:none}
+  .cs-switch .lbl{display:none}
+  .cs-switch-list{width:min(300px,calc(100vw - 32px))}
+  .cs-chat{right:8px;left:8px;bottom:80px;width:auto;max-width:none;height:min(520px,calc(100vh - 100px))}
+  .cs-chat-btn{right:14px;bottom:14px}
   .cs-line{grid-auto-flow:row;grid-auto-columns:auto;gap:0}
   .cs-line li{grid-template-columns:28px 1fr auto;grid-template-areas:"dot t w" "dot d w";justify-items:start;text-align:left;column-gap:12px;row-gap:0;padding:8px 0;align-items:center}
   .cs-line li::before{top:-50%;bottom:50%;left:12.5px;right:auto;width:3px;height:auto}
