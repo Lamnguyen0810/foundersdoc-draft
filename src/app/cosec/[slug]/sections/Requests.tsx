@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { addRequest, advanceRequest, cancelRequest, updateRequest } from "@/lib/cosec/edit";
-import { REQUEST_KINDS, REQUEST_STEPS, isOpen, nextStepLabel, stepOf } from "@/lib/cosec/requests";
+import { REQUEST_KINDS, REQUEST_STEPS, isOpen, nextStepLabel, requestAge, stepOf } from "@/lib/cosec/requests";
 import type { CosecRequest } from "@/lib/cosec/types";
 import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
@@ -48,6 +48,7 @@ function Card({ r }: { r: CosecRequest }) {
   const open = isOpen(r);
   const next = nextStepLabel(r);
   const closing = r.status === "signing";
+  const age = requestAge(r, today);
 
   const advance: MenuItem = {
     label: next ? `Move to: ${next}` : "",
@@ -95,6 +96,7 @@ function Card({ r }: { r: CosecRequest }) {
         <span className="cs-req-id">{r.id}</span>
         <span className="cs-pill mute">{r.kind}</span>
         {open && <Who who={r.waitingOn} team={team} />}
+        {age.stale && <span className="cs-pill warn">No update for {age.quiet} days</span>}
         {r.status === "cancelled" && <span className="cs-pill mute">Cancelled {day(r.closed)}</span>}
         {r.status === "filed" && <span className="cs-pill ok">Completed {day(r.closed)}</span>}
         <span className="cs-req-act">{open ? <RowMenu primary={advance} items={[edit, cancel]} /> : null}</span>
@@ -104,6 +106,8 @@ function Card({ r }: { r: CosecRequest }) {
       <Steps r={r} />
       <p className="cs-req-f">
         <span>Received {day(r.opened)}</span>
+        <span>{open ? `Open ${age.open} day${age.open === 1 ? "" : "s"}` : `Took ${age.open} day${age.open === 1 ? "" : "s"}`}</span>
+        {open && r.updated && <span>Last update {day(r.updated)}</span>}
         <span>{r.fee !== undefined ? `Fee ${money(r.fee)}` : "No extra fee quoted"}</span>
         {r.ref && <span>Ref {r.ref}</span>}
       </p>

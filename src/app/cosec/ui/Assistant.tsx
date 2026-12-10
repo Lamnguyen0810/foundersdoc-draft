@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SUGGESTED, type Answer } from "@/lib/cosec/assistant";
 import Icon from "./Icon";
 import { useFile } from "./kit";
+import { ASK_EVENT } from "./ask";
 
 /**
  * The assistant (0371): a button in the corner that opens a small chat about
@@ -35,23 +36,41 @@ export default function Assistant() {
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs, busy]);
 
-  async function ask(text: string) {
-    const question = text.trim();
-    if (!question || busy) return;
-    setQ("");
-    setMsgs((m) => [...m, { from: "you", text: question }]);
-    setBusy(true);
-    try {
-      const res = await fetch("/api/cosec/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: company.slug, question }) });
-      const j = (await res.json().catch(() => null)) as { answer?: Answer; error?: string } | null;
-      if (!res.ok || !j?.answer) throw new Error(j?.error ?? "That did not work. Try again.");
-      setMsgs((m) => [...m, { from: "fd", ...(j.answer as Answer) }]);
-    } catch (e) {
-      setMsgs((m) => [...m, { from: "fd", text: e instanceof Error ? e.message : "That did not work. Try again.", error: true }]);
-    } finally {
-      setBusy(false);
-    }
-  }
+  /* Kept in refs so the ask below never asks twice or misses the latest slug. */
+  const busyRef = useRef(false);
+  const ask = useCallback(
+    async (text: string) => {
+      const question = text.trim();
+      if (!question || busyRef.current) return;
+      busyRef.current = true;
+      setQ("");
+      setMsgs((m) => [...m, { from: "you", text: question }]);
+      setBusy(true);
+      try {
+        const res = await fetch("/api/cosec/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: company.slug, question }) });
+        const j = (await res.json().catch(() => null)) as { answer?: Answer; error?: string } | null;
+        if (!res.ok || !j?.answer) throw new Error(j?.error ?? "That did not work. Try again.");
+        setMsgs((m) => [...m, { from: "fd", ...(j.answer as Answer) }]);
+      } catch (e) {
+        setMsgs((m) => [...m, { from: "fd", text: e instanceof Error ? e.message : "That did not work. Try again.", error: true }]);
+      } finally {
+        busyRef.current = false;
+        setBusy(false);
+      }
+    },
+    [company.slug],
+  );
+
+  /* The Overview's Ask bar, the search box and the side menu open it (ui/ask.ts). */
+  useEffect(() => {
+    const on = (e: Event) => {
+      setOpen(true);
+      const question = (e as CustomEvent<string | undefined>).detail;
+      if (question) void ask(question);
+    };
+    window.addEventListener(ASK_EVENT, on);
+    return () => window.removeEventListener(ASK_EVENT, on);
+  }, [ask]);
 
   return (
     <>
@@ -126,7 +145,8 @@ export default function Assistant() {
         </section>
       )}
       <button type="button" className={`cs-chat-btn${open ? " on" : ""}`} aria-expanded={open} aria-label={open ? "Close the assistant" : "Ask about this file"} title="Ask about this file" onClick={() => setOpen((o) => !o)}>
-        <Icon name={open ? "x" : "chat"} size={22} />
+        <Icon name={open ? "x" : "sparkle"} size={20} />
+        {!open && <span>Ask about this file</span>}
       </button>
     </>
   );

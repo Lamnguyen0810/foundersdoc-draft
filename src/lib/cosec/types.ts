@@ -78,6 +78,8 @@ export type CosecRequest = {
   /** The fee quoted for it, in S$ (no GST shown). Absent: covered by the retainer or not quoted yet. */
   fee?: number;
   opened: string;
+  /** The last day something moved on it (0372), so a request that has gone quiet shows. */
+  updated?: string;
   /** Filed or cancelled on. */
   closed?: string;
   ref?: string;

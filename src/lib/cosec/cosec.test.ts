@@ -1,15 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deadlinesFor, fyes, invoiceStatus, nextDeadline, yearTimeline } from "./deadlines";
-import { DEMO_COSEC } from "./demo";
+import { DEMO_COSEC, DEMO_OTHERS } from "./demo";
 import { addDocument, addInvoice, addPerson, addRequest, advanceRequest, cancelRequest, ceasePerson, markFilingDone, markInvoicePaid, markNotRequired, removeRegisterEntry, reopenFiling, removeDocument, saveController, saveNomineeDirector, saveNomineeShareholder, setArchived, setToConfirm, setWaitingOn, updateDetails, updateShareholder } from "./edit";
-import { nextStepLabel, openRequests } from "./requests";
+import { nextStepLabel, openRequests, requestAge } from "./requests";
 import { registerTables, registersHtml, registersOf } from "./registers";
 import { searchFile } from "./search";
 import { ASSISTANT_SYSTEM, assistantUser, builtInAnswer, fileFacts } from "./assistant";
 import { officerChecks } from "./checks";
 import { deadlinesIcs } from "./ics";
-import { portfolio } from "./portfolio";
+import { glance, portfolio } from "./portfolio";
 
 test("FYEs from incorporation: the first FYE after it, up to the next one ahead", () => {
   assert.deepEqual(fyes({ fye: "06-30", incorporated: "2025-11-13" }, "2026-12-10"), ["2026-06-30", "2027-06-30"]);
@@ -306,4 +306,32 @@ test("assistant (AI on): the prompt holds the file's facts and the question, and
   assert.match(ASSISTANT_SYSTEM, /only from the FILE/);
   assert.match(ASSISTANT_SYSTEM, /not give legal or tax advice/);
   assert.ok(fileFacts(DEMO_COSEC, "2026-12-10").length < 12_001);
+});
+
+/* ── 0372: a request gone quiet, the figures behind the charts ── */
+
+test("request age: days open, days since the last update, flagged after a week of quiet", () => {
+  const r = { id: "R-0001", kind: "Other", title: "x", status: "in_progress" as const, waitingOn: "fd" as const, opened: "2026-12-01" };
+  assert.deepEqual(requestAge(r, "2026-12-10"), { open: 9, quiet: 9, stale: true });
+  assert.deepEqual(requestAge({ ...r, updated: "2026-12-08" }, "2026-12-10"), { open: 9, quiet: 2, stale: false });
+  assert.deepEqual(requestAge({ ...r, status: "filed", closed: "2026-12-05" }, "2026-12-10"), { open: 4, quiet: 0, stale: false });
+  const moved = advanceRequest({ ...open, data: { ...open.data, requests: [{ ...r, status: "received" }] } }, "R-0001", "2026-12-09");
+  assert.equal(moved.data.requests![0].updated, "2026-12-09");
+});
+
+test("charts: filings by month due (late ones in front), requests by step, invoices this year", () => {
+  const all = [DEMO_COSEC, ...DEMO_OTHERS];
+  const g = glance(all, "2026-12-10");
+  assert.equal(g.months.length, 12);
+  assert.deepEqual([g.months[0].key, g.months[11].key], ["2026-12", "2027-11"]);
+  assert.deepEqual(g.late, { fd: 1, client: 0 }, "Sample Trading's YA2026 Form C-S, due 30 Nov 2026");
+  const of = (key: string) => g.months.find((m) => m.key === key)!;
+  assert.deepEqual([of("2027-09").fd, of("2027-09").client], [1, 1], "Sample Labs' AGM (FD) and the demo's ECI (client)");
+  assert.deepEqual([of("2027-06").fd, of("2027-06").client], [1, 1], "Sample Labs' ECI (FD) and Sample Trading's AGM (client)");
+  const drawn = g.months.reduce((n, m) => n + m.fd + m.client, 0) + g.late.fd + g.late.client;
+  const within = all.flatMap((c) => deadlinesFor(c, "2026-12-10")).filter((d) => d.status !== "done" && d.status !== "check" && d.due < "2027-12-01").length;
+  assert.equal(drawn, within, "every open filing due before Dec 2027 is in exactly one column");
+  assert.deepEqual(g.steps.map((s) => s.n), [1, 2, 1]);
+  assert.equal(g.quietRequests, 2, "the demo's R-0002 and Sample Trading's R-0001");
+  assert.deepEqual(g.invoices, { paidYear: 1960, due: 150, overdue: 980, year: "2026" });
 });

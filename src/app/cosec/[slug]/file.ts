@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getUser, isAdmin } from "@/lib/supabase/server";
 import { DEMO_COSEC } from "@/lib/cosec/demo";
-import { getDemo } from "@/lib/cosec/demo-store";
+import { demoClient } from "@/lib/cosec/demo-store";
 import { loadCompany } from "@/lib/cosec/load";
 import type { CosecCompany } from "@/lib/cosec/types";
 
@@ -21,7 +21,7 @@ export type ClientFile = { company: CosecCompany; team: boolean; preview: boolea
 
 export const clientFile = cache(async (slug: string, path = ""): Promise<ClientFile> => {
   const today = todaySg();
-  if (!isSupabaseConfigured()) return { company: getDemo(), team: true, preview: true, today };
+  if (!isSupabaseConfigured()) return { company: demoClient(slug), team: true, preview: true, today };
   if (slug === "demo") return { company: DEMO_COSEC, team: await isAdmin(), preview: true, today };
   if (!(await getUser())) redirect(`/login?next=${encodeURIComponent(`/cosec/${slug}${path}`)}`);
   const company = await loadCompany(slug);

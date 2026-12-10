@@ -35,3 +35,16 @@ export const nextStepLabel = (r: CosecRequest) => (isOpen(r) ? REQUEST_STEPS[ste
 export function openRequests(c: CosecCompany): CosecRequest[] {
   return (c.data.requests ?? []).filter(isOpen).sort((a, b) => a.opened.localeCompare(b.opened));
 }
+
+/**
+ * How long a request has been open, and how long since anything moved on it
+ * (0372). Quiet for more than a week: it is flagged, so the client never has
+ * to chase for an update.
+ */
+export const QUIET_DAYS = 7;
+const gap = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000));
+export function requestAge(r: CosecRequest, today: string): { open: number; quiet: number; stale: boolean } {
+  const open = gap(r.opened, r.closed ?? today);
+  const quiet = isOpen(r) ? gap(r.updated ?? r.opened, today) : 0;
+  return { open, quiet, stale: quiet > QUIET_DAYS };
+}

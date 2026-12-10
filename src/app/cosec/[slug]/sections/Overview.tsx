@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { daysUntil, deadlinesFor, invoiceStatus, nextDeadline, yearTimeline } from "@/lib/cosec/deadlines";
-import { REQUEST_STEPS, openRequests, stepOf } from "@/lib/cosec/requests";
+import { REQUEST_STEPS, openRequests, requestAge, stepOf } from "@/lib/cosec/requests";
 import { officerChecks, current } from "@/lib/cosec/checks";
 import { addNote } from "@/lib/cosec/edit";
 import Icon, { type IconName } from "../../ui/Icon";
 import { ActionButton, Field, FormModal, str, useFile } from "../../ui/kit";
 import { day, fyeLabel, money, relDays } from "../../ui/format";
 import Who from "../../ui/Who";
+import AskBar from "../../ui/AskBar";
 
 /** The client's overview (0368): the numbers, what needs attention, what is next, what happened lately. */
 
@@ -36,6 +37,7 @@ export default function Overview() {
     ...deadlines.filter((d) => d.status === "soon").map((d): Attention => ({ tone: "warn", icon: "calendar", text: `${d.title} due ${relDays(daysUntil(d.due, today))}`, sub: day(d.due), href: `${base}/deadlines` })),
     ...deadlines.filter((d) => d.status === "check").map((d): Attention => ({ tone: "info", icon: "info", text: `To confirm: ${d.title}`, sub: d.note, href: `${base}/deadlines` })),
     ...open.filter((i) => invoiceStatus(i, today) === "overdue").map((i): Attention => ({ tone: "bad", icon: "receipt", text: `${i.number} unpaid (${money(i.amount, i.currency)})`, sub: `Was due ${day(i.due)}`, href: `${base}/billing` })),
+    ...requests.filter((r) => r.waitingOn === "fd" && requestAge(r, today).stale).map((r): Attention => ({ tone: "warn", icon: "clock", text: `${r.id} has had no update for ${requestAge(r, today).quiet} days`, sub: r.title, href: `${base}/requests` })),
     ...requests.filter((r) => r.waitingOn === "client").map((r): Attention => ({ tone: "info", icon: "inbox", text: `${r.id} is with the client: ${r.title}`, sub: `Since ${day(r.opened)}`, href: `${base}/requests` })),
     ...officerChecks(c)
       .filter((k) => k.ok === false)
@@ -51,6 +53,7 @@ export default function Overview() {
 
   return (
     <>
+      <AskBar />
       <section className="cs-cards">
         {cards.map((x) => (
           <Link key={x.k} href={x.href} className={`cs-card link${x.dark ? " dark" : ""}${x.alert ? " alert" : ""}`}>

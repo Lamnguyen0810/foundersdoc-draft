@@ -274,7 +274,7 @@ export function updateRequest(c: C, id: string, r: { title: string; detail?: str
   const title = clean(r.title);
   need(title, "Add a short title.");
   const requests = [...(c.data.requests ?? [])];
-  requests[i] = { ...requests[i], title: title as string, detail: clean(r.detail), fee: feeOf(r.fee), waitingOn: r.waitingOn };
+  requests[i] = { ...requests[i], title: title as string, detail: clean(r.detail), fee: feeOf(r.fee), waitingOn: r.waitingOn, updated: todaySg() };
   return { ...c, data: { ...c.data, requests } };
 }
 
@@ -286,7 +286,7 @@ export function advanceRequest(c: C, id: string, date: string, ref?: string): C 
   need(status, "That request is already closed.");
   need(isDate(date), "Choose the date.");
   const requests = [...(c.data.requests ?? [])];
-  requests[i] = { ...was, status: status as CosecRequestStatus, waitingOn: status === "signing" ? "client" : "fd", ...(status === "filed" ? { closed: date, ref: clean(ref) } : {}) };
+  requests[i] = { ...was, status: status as CosecRequestStatus, waitingOn: status === "signing" ? "client" : "fd", updated: date, ...(status === "filed" ? { closed: date, ref: clean(ref) } : {}) };
   return log({ ...c, data: { ...c.data, requests } }, `Request ${was.id} ${STAGE_NAME[status as CosecRequestStatus]}: ${was.title}`, date);
 }
 

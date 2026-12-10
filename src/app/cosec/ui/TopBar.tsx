@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { searchFile, type Hit, type OtherClient } from "@/lib/cosec/search";
 import Icon from "./Icon";
 import { useFile } from "./kit";
+import { askAssistant } from "./ask";
 
 /**
  * The bar above a client's file (0371): back to the list, "Search anything"
@@ -60,6 +61,11 @@ function Search({ others }: { others: SwitchClient[] }) {
     } else if (e.key === "Enter" && hits[at]) {
       e.preventDefault();
       go(hits[at]);
+    } else if (e.key === "Enter" && q.trim()) {
+      e.preventDefault();
+      setOpen(false);
+      askAssistant(q.trim());
+      setQ("");
     } else if (e.key === "Escape") {
       setOpen(false);
       input.current?.blur();
@@ -110,6 +116,20 @@ function Search({ others }: { others: SwitchClient[] }) {
           ) : (
             <p className="cs-find-none">Nothing on this file matches “{q.trim()}”.</p>
           )}
+          <button
+            type="button"
+            className="cs-find-ask"
+            onClick={() => {
+              const question = q.trim();
+              setOpen(false);
+              setQ("");
+              askAssistant(question);
+            }}
+          >
+            <Icon name="sparkle" size={14} />
+            <b>Ask the assistant</b>
+            <span>“{q.trim()}”</span>
+          </button>
         </div>
       )}
     </div>

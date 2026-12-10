@@ -4,6 +4,8 @@ import { officerChecks } from "@/lib/cosec/checks";
 import { openRequests } from "@/lib/cosec/requests";
 import { clientRow } from "@/lib/cosec/portfolio";
 import { loadCompanies } from "@/lib/cosec/load";
+import { demoClients } from "@/lib/cosec/demo-store";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import Shell, { TEAM_NAV } from "../ui/Shell";
 import type { NavGroup } from "../ui/SideNav";
 import { FileProvider } from "../ui/kit";
@@ -42,6 +44,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
       { href: `${base}/documents`, label: "Documents", icon: "folder" },
       { href: `${base}/billing`, label: "Billing", icon: "receipt", badge: open.length, tone: lateInv ? "bad" : "warn" },
     ],
+    ask: true,
     /* 0371: the pages opened less often sit under "More", to keep the rail short. */
     more: [
       { href: `${base}/registers`, label: "Registers", icon: "book" },
@@ -51,7 +54,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
   };
 
   /* The team's switcher: every live client, with how many things need attention there. */
-  const all = !team ? [] : preview ? [c] : await loadCompanies();
+  const all = !team ? [] : !isSupabaseConfigured() ? demoClients() : preview ? [c] : await loadCompanies();
   const clients: SwitchClient[] = all
     .filter((x) => !/archiv/i.test(x.status ?? "") || x.slug === c.slug)
     .map((x) => {

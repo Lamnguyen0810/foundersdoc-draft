@@ -16,7 +16,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { ASSISTANT_SYSTEM, assistantUser, builtInAnswer, type Answer } from "@/lib/cosec/assistant";
 import { DEMO_COSEC } from "@/lib/cosec/demo";
-import { getDemo } from "@/lib/cosec/demo-store";
+import { demoClient } from "@/lib/cosec/demo-store";
 import { loadCompany } from "@/lib/cosec/load";
 
 export const runtime = "nodejs";
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
   const question = typeof body.question === "string" ? body.question.replace(/\s+/g, " ").trim().slice(0, 400) : "";
   if (!slug || !question) return Response.json({ error: "Type a question first." }, { status: 400 });
 
-  const company = !live ? getDemo() : slug === "demo" ? DEMO_COSEC : await loadCompany(slug);
+  const company = !live ? demoClient(slug) : slug === "demo" ? DEMO_COSEC : await loadCompany(slug);
   if (!company) return Response.json({ error: "That file could not be opened." }, { status: 404 });
 
   const today = todaySg();

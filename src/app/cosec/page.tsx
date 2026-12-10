@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { portfolio } from "@/lib/cosec/portfolio";
+import { glance, portfolio } from "@/lib/cosec/portfolio";
 import Shell, { PageHead, TEAM_NAV } from "./ui/Shell";
 import Icon from "./ui/Icon";
 import { money } from "./ui/format";
 import { teamClients } from "./ui/data";
 import ClientsTable, { type ClientListRow } from "./ClientsTable";
 import ExportAll from "./ExportAll";
+import Glance from "./ui/Glance";
 import { todaySg } from "./[slug]/file";
 import "./cosec.css";
 
@@ -112,6 +113,8 @@ export default async function CosecClientsPage() {
           </div>
         ))}
       </section>
+
+      {live.length > 0 && <Glance g={glance(live, today)} />}
 
       <PageHead title="Clients" desc="Sorted by the next deadline. Click a client to open its file." />
       <ClientsTable rows={list} today={today} />

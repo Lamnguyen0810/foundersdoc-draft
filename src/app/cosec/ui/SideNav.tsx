@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon, { type IconName } from "./Icon";
+import { askAssistant } from "./ask";
 
 /**
  * The side rail's links (0368). The page you are on is marked with the gold
@@ -16,7 +17,8 @@ import Icon, { type IconName } from "./Icon";
  */
 
 export type NavItem = { href: string; label: string; icon: IconName; badge?: number; tone?: "bad" | "warn"; exact?: boolean };
-export type NavGroup = { title: string; items: NavItem[]; more?: NavItem[] };
+/** `ask`: the group ends with "Ask the assistant" (a client's file only). */
+export type NavGroup = { title: string; items: NavItem[]; more?: NavItem[]; ask?: boolean };
 
 function More({ items, on }: { items: NavItem[]; on: (i: NavItem) => boolean }) {
   const [at, setAt] = useState<{ left: number; bottom: number } | null>(null);
@@ -88,6 +90,12 @@ export default function SideNav({ groups }: { groups: NavGroup[] }) {
             {/* Under More: in the rail only while you are on it; always in the phone's bar. */}
             {g.more?.map((i) => link(i, on(i) ? "" : "cs-m-only"))}
             {g.more?.length ? <More items={g.more} on={on} /> : null}
+            {g.ask && (
+              <button type="button" className="cs-navask" title="Ask the assistant" onClick={() => askAssistant()}>
+                <Icon name="sparkle" />
+                <span>Ask the assistant</span>
+              </button>
+            )}
           </nav>
         </div>
       ))}
