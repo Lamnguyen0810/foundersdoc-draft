@@ -16,6 +16,33 @@ export const dynamic = "force-dynamic";
 
 const todaySg = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
 
+/** Signed in, but no company file to show: say so, rather than bouncing them to the home page. */
+function NoDashboard() {
+  return (
+    <div className="cs">
+      <aside className="cs-side">
+        <div className="cs-brand">FOUNDERS DOC</div>
+      </aside>
+      <main className="cs-main">
+        <header className="cs-top">
+          <div>
+            <h1>Cosec dashboard</h1>
+            <p className="cs-meta">Your company&apos;s deadlines, officers, documents and invoices in one place</p>
+          </div>
+        </header>
+        <section className="cs-box">
+          <h2>No company dashboard on this account yet</h2>
+          <p className="cs-note">Founders Doc sets up your dashboard when we act as your company secretary. If we already do, ask us to add this email address to your company&apos;s dashboard.</p>
+          <div className="cs-actions">
+            <a className="cs-btn gold" href="/fd-consult">Book a consultation</a>
+            <a className="cs-btn" href="/contact">Contact us</a>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
 export default async function CosecClientsPage() {
   let companies: CosecCompany[] = [DEMO_COSEC];
   if (isSupabaseConfigured()) {
@@ -24,7 +51,7 @@ export default async function CosecClientsPage() {
     companies = await loadCompanies();
     if (!(await isAdmin())) {
       if (companies.length === 1) redirect(`/cosec/${companies[0].slug}`);
-      if (!companies.length) redirect("/");
+      if (!companies.length) return <NoDashboard />;
     }
   }
   const today = todaySg();
