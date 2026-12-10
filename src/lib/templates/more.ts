@@ -1,9 +1,9 @@
 /**
  * More template pages (0242, 18 Nov 2026).
  *
- * FD AI drafts fourteen documents; nine had a template page. These are the
- * other five — co-founder, share purchase, investment, IP assignment and
- * joint venture agreements — and six pages for searches the existing
+ * FD AI drafts fifteen documents; nine had a template page. These are the
+ * other six — co-founder, share purchase, investment, IP assignment and
+ * joint venture agreements, and the advisor agreement (0363) — and six pages for searches the existing
  * documents already answer under another name: a personal loan, a director's
  * loan, a freelance contract, a consulting agreement, a SaaS agreement and a
  * convertible note.
@@ -70,6 +70,7 @@ export const MORE_TEMPLATES: TemplateDoc[] = [
       { title: "Shareholders' agreement template", href: "/templates/shareholders-agreement", text: "When investors join, a shareholders' agreement covers every shareholder and takes over much of the co-founder agreement." },
       { title: "IP assignment agreement template", href: "/templates/ip-assignment-agreement", text: "Move IP a founder created before the company existed into the company, so investors can see who owns it." },
       { title: "Term sheet template for Singapore start-ups", href: "/templates/term-sheet/singapore", text: "Raising your first round? Agree the main terms in a term sheet first." },
+      { title: "Advisor agreement template", href: "/templates/advisor-agreement", text: "Bringing in an advisor for shares or options? Set the role, time and vesting in an advisor agreement." },
     ],
     countries: [],
   },
@@ -267,6 +268,58 @@ export const MORE_TEMPLATES: TemplateDoc[] = [
       { title: "Term sheet template", href: "/templates/term-sheet", text: "Agree the main terms of the partnership in a term sheet before the full agreement." },
       { title: "Shareholders' agreement template", href: "/templates/shareholders-agreement", text: "More than two shareholders, or investors coming in? A shareholders' agreement fits better." },
       { title: "Services agreement template", href: "/templates/services-agreement", text: "If a partner will also supply services to the joint venture, put those terms in their own agreement." },
+    ],
+    countries: [],
+  },
+  /* 0363 (10 Dec 2026): the advisor agreement, drafted from the FD Lite
+     advisor agreement master (010425). Every point below is a question FD AI
+     really asks (lib/advisor/data/questionnaire.ts). */
+  {
+    slug: "advisor-agreement",
+    icon: "🧭",
+    summary: "Bring in an advisor: their role and time, a fee, shares or options, and how it ends.",
+    docSlug: "advisor",
+    short: "Advisor agreement",
+    name: "Advisor Agreement",
+    h1: "Advisor agreement template — draft one in minutes",
+    beta: true,
+    law: "Written for a Singapore company, under Singapore law.",
+    title: "Advisor Agreement Template Singapore — Draft Free | FD AI",
+    description:
+      "Draft a start-up advisor agreement online: the role and time, a cash fee, shares or options with vesting, IP, confidentiality and termination. Start free.",
+    lead: "An advisor agreement sets out what an advisor does for your company, how much time they give, how they are paid and how the arrangement ends. FD AI drafts one in about 5 minutes from Founders Doc's lawyer-written master, with a summary of the key terms up front.",
+    covers: [
+      { label: "Your side", text: "Tell FD AI whether you are the company or the advisor, and the usual answers lean your way." },
+      { label: "The role", text: "A project advisor, a consultant, a key advisor on one area such as fundraising, or a board advisor — and, in the Complex version, whether the advisor also joins the board." },
+      { label: "Services and time", text: "What the advisor will do, when they start, and how much time they give: a fixed schedule, as needed, project by project, or as agreed from time to time." },
+      { label: "Pay and expenses", text: "A cash fee by the month or quarter, on milestones or on completion, and whether expenses are paid: pre-approved, on receipts, or up to a limit." },
+      { label: "Shares or options", text: "How many the advisor gets and how they vest: over time, on milestones or on completion. Options can sit under the company's ESOP, with the exercise price you choose." },
+      { label: "Share terms", text: "In the Complex version: when shares are issued, transfer limits, a call option, and what happens to the shares if the advisor leaves on good or bad terms." },
+      { label: "Competing interests", text: "Whether the advisor may also advise competitors, must disclose conflicts, or may hold another full-time job." },
+      { label: "IP and confidentiality", text: "Who owns the work the advisor creates for the company, and a duty on both sides to keep information private." },
+      { label: "Ending the agreement", text: "On notice, at the end of a fixed term that can be renewed, or only for a breach." },
+      { label: "Basic, Standard or Complex", text: "Basic is for an advisor paid in cash. Standard adds the time commitment, competing interests, IP and options under your ESOP. Complex adds shares with vesting, buy-back and the other share terms." },
+    ],
+    whenNeeded: [
+      "When an experienced person agrees to advise the company on strategy, fundraising, a product or a new market",
+      "When you offer an advisor shares or options in return for their time",
+      "Before an advisor is introduced to investors or customers as part of the team",
+      "Before the advisor starts sharing ideas, contacts and work that should belong to the company",
+    ],
+    faqs: [
+      { q: "What is an advisor agreement?", a: "A contract between a company and an advisor. It records the advisor's role, the time they give, how they are paid, confidentiality, who owns the work, and how the arrangement ends." },
+      { q: "Should an advisor be paid in shares or options?", a: "Many start-ups give advisors a small number of shares or options that vest over time, sometimes with a cash fee. FD AI drafts cash only, cash and options under your ESOP, or cash and shares, and sets out the vesting in a schedule." },
+      { q: "Is an advisor an employee?", a: "FD AI's agreement treats the advisor as an independent contractor, not an employee. What counts is the real arrangement, so a fixed schedule, regular pay and close control may point the other way. Ask a lawyer if you are unsure." },
+      { q: "What happens to the advisor's shares if they leave?", a: "In the Complex version you choose: unvested shares can be bought back, and you decide whether a good leaver keeps vested shares and the price the company pays if the agreement ends for cause." },
+      { q: "Does issuing shares to an advisor need approvals?", a: "Usually yes: a board resolution and, unless the directors already have a general mandate, shareholders' approval, then a filing with ACRA. FD AI flags this for your lawyer and suggests the advisor takes tax advice." },
+      EDIT,
+    ],
+    reading: [],
+    related: [
+      { title: "Contractor agreement template", href: "/templates/contractor-agreement", text: "Paying someone to do specific work rather than advise? A contractor agreement fits better." },
+      { title: "Co-founder agreement template", href: "/templates/co-founder-agreement", text: "Is the person really a co-founder? Agree shares, roles and vesting in a co-founder agreement." },
+      { title: "NDA template", href: "/templates/nda", text: "Share plans with a possible advisor before they sign: start with an NDA." },
+      { title: "IP assignment agreement template", href: "/templates/ip-assignment-agreement", text: "Advisor already created work for you without a contract? Move the IP to your company." },
     ],
     countries: [],
   },

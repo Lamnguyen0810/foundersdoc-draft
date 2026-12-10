@@ -556,6 +556,7 @@ const BASE_TEMPLATES: TemplateDoc[] = [
     related: [
       { title: "Freelance contract template", href: "/templates/contractor-agreement/freelance", text: "A short contract for one freelancer and one piece of work." },
       { title: "Consulting agreement template", href: "/templates/contractor-agreement/consulting", text: "A fuller agreement for a consultant or adviser." },
+      { title: "Advisor agreement template", href: "/templates/advisor-agreement", text: "A start-up advisor paid in cash, shares or options? Use an advisor agreement." },
       { title: "IP assignment agreement template", href: "/templates/ip-assignment-agreement", text: "Work already done with no contract? Move the IP to your company with an IP assignment." },
       { title: "Services agreement template", href: "/templates/services-agreement", text: "Buying from a company rather than a person? A services agreement may fit better." },
       { title: "Employment contract template", href: "/templates/employment-contract", text: "If the person works like an employee, use an employment contract." },
@@ -811,7 +812,7 @@ export const TEMPLATES: TemplateDoc[] = [
  *  Every template belongs to exactly one group (places.test.ts holds that), so a new one cannot be left off the page. */
 export const TEMPLATE_GROUPS: { id: string; title: string; text: string; slugs: string[] }[] = [
   { id: "starting", title: "Starting the company", text: "Agree who owns what, and make sure the company owns its IP.", slugs: ["co-founder-agreement", "shareholders-agreement", "ip-assignment-agreement"] },
-  { id: "hiring", title: "Hiring", text: "Employees, freelancers and consultants.", slugs: ["employment-contract", "contractor-agreement"] },
+  { id: "hiring", title: "Hiring", text: "Employees, freelancers, consultants and advisors.", slugs: ["employment-contract", "contractor-agreement", "advisor-agreement"] },
   { id: "fundraising", title: "Raising money", text: "From the first term sheet to the shares being issued or sold.", slugs: ["term-sheet", "share-subscription-agreement", "investment-agreement", "convertible-loan-agreement", "share-purchase-agreement"] },
   { id: "deals", title: "Doing business", text: "Customers, suppliers, partners and lenders.", slugs: ["nda", "services-agreement", "loan-agreement", "joint-venture-agreement"] },
 ];
@@ -834,7 +835,7 @@ export const draftLink = (t: TemplateDoc) => draftHref(t.docSlug);
 export const inSentence = (t: TemplateDoc) => (/^[A-Z]{2}/.test(t.short) ? t.short : t.short.charAt(0).toLowerCase() + t.short.slice(1));
 
 /** When the template pages last changed (the sitemap tells search engines, so they read them again). */
-export const TEMPLATES_UPDATED = "2026-11-18";
+export const TEMPLATES_UPDATED = "2026-12-10";
 
 /** Every template address, for the sitemap. */
 export function templatePaths(): string[] {
