@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { CosecCompany, CosecData } from "./types";
 
@@ -15,9 +16,10 @@ type Row = {
   status: string | null;
   tag: string | null;
   data: CosecData | null;
+  updated_at: string | null;
 };
 
-const COLUMNS = "slug, name, uen, incorporated, company_type, registered_office, fye, status, tag, data";
+const COLUMNS = "slug, name, uen, incorporated, company_type, registered_office, fye, status, tag, data, updated_at";
 
 const toCompany = (r: Row): CosecCompany => ({
   slug: r.slug,
@@ -30,14 +32,16 @@ const toCompany = (r: Row): CosecCompany => ({
   status: r.status ?? undefined,
   tag: r.tag ?? undefined,
   data: r.data ?? {},
+  version: r.updated_at ?? undefined,
 });
 
-export async function loadCompany(slug: string): Promise<CosecCompany | null> {
+/** Cached for the request, so the layout and the page share one read. */
+export const loadCompany = cache(async (slug: string): Promise<CosecCompany | null> => {
   const db = await createClient();
   const { data, error } = await db.from("cosec_companies").select(COLUMNS).eq("slug", slug).maybeSingle();
   if (error || !data) return null;
   return toCompany(data as Row);
-}
+});
 
 export async function loadCompanies(): Promise<CosecCompany[]> {
   const db = await createClient();

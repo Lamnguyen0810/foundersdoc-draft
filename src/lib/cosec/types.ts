@@ -9,7 +9,11 @@ export type CosecPerson = {
   /** "Director", "Secretary", "Auditor", "Registrable controller"… */
   role: string;
   appointed?: string; // ISO date
+  /** Left office on (ISO date). Kept on the file as a former officer. */
+  ceased?: string;
   nationality?: string;
+  /** Ordinarily resident in Singapore (s 145(1) Companies Act). Absent: not known. */
+  resident?: boolean;
 };
 
 export type CosecShareholder = { name: string; shares: number; class?: string };
@@ -25,6 +29,8 @@ export type CosecFiling = {
   /** Not known yet whether it was needed or done: shown "To confirm", not
    *  "Overdue", until the team checks. */
   check?: boolean;
+  /** Not needed for this year (e.g. ECI waived): counted as done, shown "Not required". */
+  notRequired?: boolean;
   note?: string;
 };
 
@@ -78,6 +84,9 @@ export type CosecCompany = {
   /** e.g. "ESOP holding company" */
   tag?: string;
   data: CosecData;
+  /** The row's updated_at when it was read: a save is refused if the file
+   *  changed since (two people editing at once). */
+  version?: string;
 };
 
 export type CosecDeadlineKind = "eci" | "agm" | "ar" | "tax" | "renewal";

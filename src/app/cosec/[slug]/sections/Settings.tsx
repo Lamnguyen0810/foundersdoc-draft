@@ -1,0 +1,175 @@
+"use client";
+
+import { useState } from "react";
+import { setArchived, updateDetails, type Details } from "@/lib/cosec/edit";
+import type { CosecCompany } from "@/lib/cosec/types";
+import { PageHead } from "../../ui/Shell";
+import Icon from "../../ui/Icon";
+import { Empty, Field, FormModal, Select, TextArea, str, useFile } from "../../ui/kit";
+import { MONTH_NAMES, day, fyeLabel } from "../../ui/format";
+
+/**
+ * Settings (0368, team only): the company's details and FYE, the retainer,
+ * the client's access, and archiving. Client login stays off until it is
+ * approved; this page only says so.
+ */
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const lastDay = (m: number) => new Date(Date.UTC(2001, m, 0)).getUTCDate();
+const detailsOf = (c: CosecCompany): Details => ({ name: c.name, uen: c.uen, incorporated: c.incorporated, companyType: c.companyType, registeredOffice: c.registeredOffice, fye: c.fye, status: c.status, tag: c.tag, retainer: c.data.retainer });
+
+function Row({ k, v }: { k: string; v?: string }) {
+  return (
+    <div>
+      <dt>{k}</dt>
+      <dd>{v || "—"}</dd>
+    </div>
+  );
+}
+
+type Panel = "company" | "fye" | "retainer" | "archive" | null;
+
+export default function Settings() {
+  const { company: c, team } = useFile();
+  const [panel, setPanel] = useState<Panel>(null);
+  const close = () => setPanel(null);
+  if (!team) return <Empty icon="settings" title="Settings are for the Founders Doc team" />;
+  const d = detailsOf(c);
+  const archived = /archiv/i.test(c.status ?? "");
+  const [fm, fd] = c.fye.split("-").map(Number);
+
+  return (
+    <>
+      <PageHead title="Settings" desc="The company's details, its financial year end, the retainer and who can see this dashboard." />
+
+      <section className="cs-box">
+        <div className="cs-box-h">
+          <h3>Company details</h3>
+          <button type="button" className="cs-btn sm" onClick={() => setPanel("company")}>
+            <Icon name="edit" /> Edit
+          </button>
+        </div>
+        <dl className="cs-dl">
+          <Row k="Name" v={c.name} />
+          <Row k="UEN" v={c.uen} />
+          <Row k="Company type" v={c.companyType} />
+          <Row k="Incorporated" v={day(c.incorporated)} />
+          <Row k="Registered office" v={c.registeredOffice} />
+          <Row k="Short note" v={c.tag} />
+          <Row k="Status" v={c.status} />
+        </dl>
+      </section>
+
+      <section className="cs-box">
+        <div className="cs-box-h">
+          <h3>Financial year end</h3>
+          <button type="button" className="cs-btn sm" onClick={() => setPanel("fye")}>
+            <Icon name="edit" /> Change
+          </button>
+        </div>
+        <p className="cs-big">{fyeLabel(c.fye)}</p>
+        <p className="cs-note">Every deadline is worked out from this date. Change it only after the change of FYE is lodged with ACRA.</p>
+      </section>
+
+      <section className="cs-box">
+        <div className="cs-box-h">
+          <h3>Retainer</h3>
+          <button type="button" className="cs-btn sm" onClick={() => setPanel("retainer")}>
+            <Icon name="edit" /> Edit
+          </button>
+        </div>
+        <dl className="cs-dl">
+          <Row k="Period" v={c.data.retainer?.period} />
+          <Row k="Renews" v={c.data.retainer?.renews ? day(c.data.retainer.renews) : undefined} />
+          <div className="full">
+            <dt>Covers</dt>
+            <dd>{c.data.retainer?.covers?.join(" · ") || "—"}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="cs-box">
+        <div className="cs-box-h">
+          <h3>Client access</h3>
+          <span className="cs-pill mute">Off</span>
+        </div>
+        <p className="cs-note">Only the Founders Doc team can open this dashboard for now. Client login (a one-time code by email, as for the ESOP dashboard) is switched on after it is approved.</p>
+      </section>
+
+      <section className="cs-box danger-zone">
+        <div className="cs-box-h">
+          <h3>{archived ? "Archived" : "Archive this client"}</h3>
+          <button type="button" className={`cs-btn sm${archived ? "" : " danger-line"}`} onClick={() => setPanel("archive")}>
+            <Icon name={archived ? "undo" : "archive"} /> {archived ? "Make live again" : "Archive"}
+          </button>
+        </div>
+        <p className="cs-note">{archived ? "This client is archived: it stays on file but is listed at the bottom." : "When Founders Doc stops acting as secretary. Nothing is deleted; the file stays for the record."}</p>
+      </section>
+
+      {panel === "company" && (
+        <FormModal
+          title="Edit company details"
+          wide
+          onClose={close}
+          change={(f) => (x) => updateDetails(x, { ...d, name: str(f, "name"), uen: str(f, "uen") || undefined, companyType: str(f, "companyType") || undefined, incorporated: str(f, "incorporated") || undefined, registeredOffice: str(f, "registeredOffice") || undefined, tag: str(f, "tag") || undefined, status: str(f, "status") || undefined })}
+        >
+          <Field label="Company name" name="name" value={c.name} required full />
+          <Field label="UEN" name="uen" value={c.uen} />
+          <Field label="Incorporated" name="incorporated" type="date" value={c.incorporated} />
+          <Field label="Company type" name="companyType" value={c.companyType} full />
+          <TextArea label="Registered office" name="registeredOffice" value={c.registeredOffice} />
+          <Field label="Short note" name="tag" value={c.tag} placeholder="e.g. ESOP holding company" />
+          <Select label="Status" name="status" value={c.status ?? "Live"} options={Array.from(new Set([c.status ?? "Live", "Live", "Archived"]))} />
+        </FormModal>
+      )}
+      {panel === "fye" && (
+        <FormModal
+          title="Change the financial year end"
+          intro="The deadlines are worked out again from the new date. A line is added to the history."
+          onClose={close}
+          change={(f) => {
+            const m = Number(str(f, "month"));
+            const dd = Math.min(Number(str(f, "day")), lastDay(m));
+            return (x) => updateDetails(x, { ...d, fye: `${pad(m)}-${pad(dd)}` });
+          }}
+        >
+          <Select label="Day" name="day" value={String(fd)} options={Array.from({ length: 31 }, (_, k) => String(k + 1))} />
+          <Select label="Month" name="month" value={String(fm)} options={MONTH_NAMES.map((n, k) => [String(k + 1), n] as [string, string])} />
+        </FormModal>
+      )}
+      {panel === "retainer" && (
+        <FormModal
+          title="Edit the retainer"
+          onClose={close}
+          change={(f) => (x) =>
+            updateDetails(x, {
+              ...d,
+              retainer: {
+                period: str(f, "period"),
+                renews: str(f, "renews") || undefined,
+                covers: str(f, "covers")
+                  .split(/\n|·/)
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+              },
+            })
+          }
+        >
+          <Field label="Period" name="period" value={c.data.retainer?.period} placeholder="e.g. 2026–2027" hint="Leave empty for no retainer." />
+          <Field label="Renews (month)" name="renews" type="month" value={c.data.retainer?.renews?.slice(0, 7)} />
+          <TextArea label="Covers (one per line)" name="covers" value={c.data.retainer?.covers?.join("\n")} placeholder={"AGM documents\nAnnual return filing"} />
+        </FormModal>
+      )}
+      {panel === "archive" && (
+        <FormModal
+          title={archived ? "Make this client live again?" : `Archive ${c.name}?`}
+          intro={archived ? "It goes back on the list with its deadlines." : "It stays on file for the record and moves to the bottom of the list. You can make it live again at any time."}
+          submit={archived ? "Make live" : "Archive"}
+          danger={!archived}
+          onClose={close}
+          change={() => (x) => setArchived(x, !archived)}
+        />
+      )}
+    </>
+  );
+}
