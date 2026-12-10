@@ -171,6 +171,8 @@ function AccountChip({
             have one, lists them when they have several, and offers to create one when they have none.
             Before this the only ways in were a link in an email or a bookmark. */}
         <Link href="/esop">ESOP dashboard</Link>
+        {/* 0367: the cosec dashboard (/cosec): the FD team's clients, or a client's own company file */}
+        <Link href="/cosec">Cosec dashboard</Link>
         <Link href="/settings">Settings</Link>
         <form action="/auth/signout" method="post" onSubmit={clearAllStashes}>
           <button type="submit">Log out</button>
@@ -264,6 +266,11 @@ export function AppNav({
             <Link href={signedIn ? "/esop" : "/esop-software"} aria-current={here(signedIn ? "/esop" : "/esop-software")}>
               ESOP dashboard
             </Link>
+            {signedIn && (
+              <Link href="/cosec" aria-current={here("/cosec")}>
+                Cosec dashboard
+              </Link>
+            )}
           </Dropdown>
           <a href="/#lawyers">Ask a Lawyer</a>
           <Dropdown label="Services" {...sub("svc")}>
@@ -362,6 +369,7 @@ export function AppNav({
             <Link href="/templates">Templates</Link>
             <Link href={signedIn ? "/fd-sign" : "/e-signature"}>FD Sign</Link>
             <Link href={signedIn ? "/esop" : "/esop-software"}>ESOP dashboard</Link>
+            {signedIn && <Link href="/cosec">Cosec dashboard</Link>}
           </div>
           <a href="/#lawyers">Ask a Lawyer</a>
           <div className="menu-group">
@@ -394,6 +402,7 @@ export function AppNav({
               <Link href="/billing">Plans &amp; credits</Link>
               <Link href="/usage">Usage</Link>
               <Link href="/esop">ESOP dashboard</Link>
+              <Link href="/cosec">Cosec dashboard</Link>
               <Link href="/settings">Settings</Link>
               <form action="/auth/signout" method="post" onSubmit={clearAllStashes}>
                 <button type="submit" style={{ padding: "4px 0 4px 12px", fontSize: 15 }}>
