@@ -4,6 +4,7 @@ import { portfolio } from "@/lib/cosec/portfolio";
 import Shell, { PageHead, TEAM_NAV } from "../ui/Shell";
 import { day, relDays, statusOf } from "../ui/format";
 import { teamClients } from "../ui/data";
+import Who from "../ui/Who";
 import CalendarAll from "./CalendarAll";
 import { todaySg } from "../[slug]/file";
 import "../cosec.css";
@@ -51,6 +52,7 @@ export default async function UpcomingPage() {
                   <th>Due</th>
                   <th>Client</th>
                   <th>Filing</th>
+                  <th className="cs-rule">Waiting on</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -71,6 +73,9 @@ export default async function UpcomingPage() {
                       <td>
                         {u.deadline.title}
                         {u.deadline.note && <span className="cs-sub">{u.deadline.note}</span>}
+                      </td>
+                      <td className="cs-rule">
+                        <Who who={u.deadline.waitingOn} team />
                       </td>
                       <td>
                         <span className={`cs-pill ${st.cls}`}>{st.label}</span>

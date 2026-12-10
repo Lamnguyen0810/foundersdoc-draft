@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { daysUntil, deadlinesFor, invoiceStatus, nextDeadline } from "@/lib/cosec/deadlines";
-import { officerChecks, current } from "@/lib/cosec/checks";
+import { daysUntil, deadlinesFor, invoiceStatus, yearTimeline } from "@/lib/cosec/deadlines";
+import { REQUEST_STEPS, openRequests, requestAge, stepOf } from "@/lib/cosec/requests";
+import { officerChecks } from "@/lib/cosec/checks";
 import { addNote } from "@/lib/cosec/edit";
 import Icon, { type IconName } from "../../ui/Icon";
 import { ActionButton, Field, FormModal, str, useFile } from "../../ui/kit";
-import { day, fyeLabel, money, relDays, statusOf } from "../../ui/format";
+import { day, fyeLabel, money, relDays } from "../../ui/format";
+import Who from "../../ui/Who";
+import AskBar from "../../ui/AskBar";
+import ClientCharts from "../../ui/ClientCharts";
 
 /** The client's overview (0368): the numbers, what needs attention, what is next, what happened lately. */
 
@@ -16,13 +20,10 @@ export default function Overview() {
   const { company: c, today, team } = useFile();
   const base = `/cosec/${c.slug}`;
   const deadlines = deadlinesFor(c, today);
-  const next = nextDeadline(deadlines);
   const invoices = c.data.invoices ?? [];
   const open = invoices.filter((i) => invoiceStatus(i, today) !== "paid");
-  const outstanding = open.reduce((n, i) => n + i.amount, 0);
-  const lastDone = deadlines.filter((d) => d.done && !d.notRequired).sort((a, b) => (a.done ?? "").localeCompare(b.done ?? "")).pop();
-  const people = current(c.data.people);
-  const coming = deadlines.filter((d) => d.status !== "done").slice(0, 4);
+  const line = yearTimeline(deadlines, today);
+  const requests = openRequests(c);
   const recent = (c.data.history ?? [])
     .map((e, i) => ({ ...e, i }))
     .sort((a, b) => b.date.localeCompare(a.date) || b.i - a.i)
@@ -33,30 +34,46 @@ export default function Overview() {
     ...deadlines.filter((d) => d.status === "soon").map((d): Attention => ({ tone: "warn", icon: "calendar", text: `${d.title} due ${relDays(daysUntil(d.due, today))}`, sub: day(d.due), href: `${base}/deadlines` })),
     ...deadlines.filter((d) => d.status === "check").map((d): Attention => ({ tone: "info", icon: "info", text: `To confirm: ${d.title}`, sub: d.note, href: `${base}/deadlines` })),
     ...open.filter((i) => invoiceStatus(i, today) === "overdue").map((i): Attention => ({ tone: "bad", icon: "receipt", text: `${i.number} unpaid (${money(i.amount, i.currency)})`, sub: `Was due ${day(i.due)}`, href: `${base}/billing` })),
+    ...requests.filter((r) => r.waitingOn === "fd" && requestAge(r, today).stale).map((r): Attention => ({ tone: "warn", icon: "clock", text: `${r.id} has had no update for ${requestAge(r, today).quiet} days`, sub: r.title, href: `${base}/requests` })),
+    ...requests.filter((r) => r.waitingOn === "client").map((r): Attention => ({ tone: "info", icon: "inbox", text: `${r.id} is with the client: ${r.title}`, sub: `Since ${day(r.opened)}`, href: `${base}/requests` })),
     ...officerChecks(c)
       .filter((k) => k.ok === false)
       .map((k): Attention => ({ tone: "bad", icon: "users", text: k.label, sub: `${k.detail ?? ""} · ${k.rule}`, href: `${base}/people` })),
   ];
 
-  const cards: { href: string; k: string; big: string; s: string; dark?: boolean; alert?: boolean }[] = [
-    { href: `${base}/deadlines`, k: "Next deadline", big: next ? day(next.due) : "None", s: next ? `${next.title} · ${relDays(daysUntil(next.due, today))}` : "All filings done", dark: true },
-    { href: `${base}/deadlines`, k: "Last filed", big: lastDone ? day(lastDone.done) : "—", s: lastDone?.title ?? "Nothing filed yet" },
-    { href: `${base}/billing`, k: "Outstanding", big: open.length ? money(outstanding) : "All paid", s: open.length ? `${open.length} invoice${open.length === 1 ? "" : "s"} open` : `${invoices.length} invoice${invoices.length === 1 ? "" : "s"} in total`, alert: open.some((i) => invoiceStatus(i, today) === "overdue") },
-    { href: `${base}/people`, k: "Officers", big: String(people.length), s: `${people.filter((p) => /director/i.test(p.role)).length} director(s) · ${people.filter((p) => /secretary/i.test(p.role)).length} secretary` },
-  ];
-
   return (
     <>
-      <section className="cs-cards">
-        {cards.map((x) => (
-          <Link key={x.k} href={x.href} className={`cs-card link${x.dark ? " dark" : ""}${x.alert ? " alert" : ""}`}>
-            <p className="k">{x.k}</p>
-            <p className="big">{x.big}</p>
-            <p className="s">{x.s}</p>
-            <Icon name="arrow" className="cs-card-go" />
-          </Link>
-        ))}
-      </section>
+      <AskBar />
+      {line && (
+        <section className="cs-box">
+          <div className="cs-box-h">
+            <h3>FY{line.fye.slice(0, 4)} at a glance</h3>
+            <Link className="cs-more" href={`${base}/deadlines`}>
+              All deadlines <Icon name="arrow" size={14} />
+            </Link>
+          </div>
+          <ol className="cs-line">
+            {line.steps.map((s) => (
+              <li key={s.key} className={s.state}>
+                <span className="dot">{s.state === "done" ? <Icon name="check" size={13} /> : s.state === "overdue" ? <Icon name="alert" size={13} /> : null}</span>
+                <span className="t">{s.label}</span>
+                <span className="d">{day(s.date)}</span>
+                <span className="w">
+                  {!s.deadline ? (
+                    s.state === "past" ? "Closed" : relDays(daysUntil(s.date, today))
+                  ) : s.deadline.status === "done" ? (
+                    s.deadline.notRequired ? "Not required" : `Done ${day(s.deadline.done)}`
+                  ) : (
+                    <Who who={s.deadline.waitingOn} team={team} />
+                  )}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <ClientCharts />
 
       <div className="cs-grid">
         <section className="cs-box">
@@ -90,26 +107,28 @@ export default function Overview() {
 
         <section className="cs-box">
           <div className="cs-box-h">
-            <h3>Coming up</h3>
-            <Link className="cs-more" href={`${base}/deadlines`}>
-              All deadlines <Icon name="arrow" size={14} />
+            <h3>Open requests</h3>
+            <Link className="cs-more" href={`${base}/requests`}>
+              All requests <Icon name="arrow" size={14} />
             </Link>
           </div>
           <ul className="cs-mini">
-            {coming.map((d) => {
-              const st = statusOf(d);
-              return (
-                <li key={`${d.fye}-${d.kind}`}>
-                  <span className="cs-mini-d">
-                    <b>{day(d.due).split(" ").slice(0, 2).join(" ")}</b>
-                    <span>{d.due.slice(0, 4)}</span>
+            {requests.slice(0, 4).map((r) => (
+              <li key={r.id}>
+                <span className="cs-mini-d id">
+                  <b>{r.id}</b>
+                  <span>
+                    {stepOf(r) + 1} of {REQUEST_STEPS.length}
                   </span>
-                  <span className="cs-mini-t">{d.title}</span>
-                  <span className={`cs-pill ${st.cls}`}>{st.label}</span>
-                </li>
-              );
-            })}
-            {!coming.length && <li className="cs-empty">Nothing open.</li>}
+                </span>
+                <span className="cs-mini-t">
+                  {r.title}
+                  <span className="cs-sub">{REQUEST_STEPS[stepOf(r)].label}</span>
+                </span>
+                <Who who={r.waitingOn} team={team} />
+              </li>
+            ))}
+            {!requests.length && <li className="cs-empty">No open requests.</li>}
           </ul>
         </section>
       </div>

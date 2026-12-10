@@ -31,6 +31,12 @@ export type CosecFiling = {
   check?: boolean;
   /** Not needed for this year (e.g. ECI waived): counted as done, shown "Not required". */
   notRequired?: boolean;
+  /** Whose move it is while it is open (0370). Absent: Founders Doc. */
+  waitingOn?: CosecParty;
+  /** An extension of time granted (0373): the new due date. */
+  extendedTo?: string;
+  /** The filing's reference (e.g. ACRA transaction number), once done. */
+  ref?: string;
   note?: string;
 };
 
@@ -55,7 +61,56 @@ export type CosecInvoice = {
   paid?: string;
 };
 
-export type CosecEvent = { date: string; text: string };
+/** `by`: the initials of the team member who made the change (0373), shown to the team only. */
+export type CosecEvent = { date: string; text: string; by?: string };
+
+/** Filings this company does not make, year after year (0373), so they never show as due. */
+export type CosecRules = {
+  /** No AGM is held: s 175A Companies Act (private company; resolution to dispense, or financial statements sent in time). */
+  noAgm?: boolean;
+  /** No ECI is filed (IRAS waiver). The team confirms it still applies each year. */
+  noEci?: boolean;
+};
+
+/** Whose move it is: the client's ("on you") or Founders Doc's. */
+export type CosecParty = "client" | "fd";
+
+/** A change the client wants done (appoint a director, transfer shares…), tracked from request to filing (0370). */
+export type CosecRequestStatus = "received" | "in_progress" | "signing" | "filed" | "cancelled";
+export type CosecRequest = {
+  /** "R-0001", unique on the file. */
+  id: string;
+  /** "Appoint a director", "Share transfer"… (lib/cosec/requests.ts) */
+  kind: string;
+  title: string;
+  detail?: string;
+  status: CosecRequestStatus;
+  waitingOn: CosecParty;
+  /** The fee quoted for it, in S$ (no GST shown). Absent: covered by the retainer or not quoted yet. */
+  fee?: number;
+  opened: string;
+  /** The last day something moved on it (0372), so a request that has gone quiet shows. */
+  updated?: string;
+  /** Filed or cancelled on. */
+  closed?: string;
+  ref?: string;
+};
+
+/** Register of registrable controllers (s 386AF Companies Act). No ID numbers or addresses are kept here. */
+export type CosecController = {
+  name: string;
+  kind: "Individual" | "Corporate";
+  /** How they control the company, e.g. "Holds more than 25% of the shares". */
+  nature?: string;
+  since?: string;
+  ceased?: string;
+  /** Particulars confirmed by the controller (s 386AF(9)). Absent: not yet confirmed. */
+  confirmed?: boolean;
+};
+/** Register of nominee directors (s 386AKA): the director and who they act for. */
+export type CosecNomineeDirector = { director: string; nominator: string; since?: string; ceased?: string };
+/** Register of nominee shareholders (s 386ALA): the shareholder and who they hold for. */
+export type CosecNomineeShareholder = { shareholder: string; nominator: string; shares?: number; since?: string; ceased?: string };
 
 export type CosecData = {
   shares?: { issued: number; paidUp?: number; currency?: string; class?: string; amount?: number };
@@ -69,6 +124,11 @@ export type CosecData = {
   /** What happened, for the client and the team alike. (Nothing in `data`
    *  is private to the team: a client member can read the whole row.) */
   history?: CosecEvent[];
+  requests?: CosecRequest[];
+  rules?: CosecRules;
+  controllers?: CosecController[];
+  nomineeDirectors?: CosecNomineeDirector[];
+  nomineeShareholders?: CosecNomineeShareholder[];
 };
 
 export type CosecCompany = {

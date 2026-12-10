@@ -1,5 +1,5 @@
 import "server-only";
-import { DEMO_COSEC } from "./demo";
+import { DEMO_COSEC, DEMO_OTHERS } from "./demo";
 import type { CosecCompany } from "./types";
 
 /**
@@ -14,3 +14,7 @@ export const getDemo = (): CosecCompany => g.__cosecDemo ?? DEMO_COSEC;
 export const setDemo = (c: CosecCompany) => {
   g.__cosecDemo = { ...c, version: new Date().toISOString() };
 };
+
+/** The preview's sample clients: the one that can be edited, and two that are read-only. */
+export const demoClients = (): CosecCompany[] => [getDemo(), ...DEMO_OTHERS];
+export const demoClient = (slug: string): CosecCompany => demoClients().find((c) => c.slug === slug) ?? getDemo();

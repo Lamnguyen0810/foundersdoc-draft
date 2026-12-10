@@ -10,7 +10,7 @@ import { day, MONTH_NAMES } from "../../ui/format";
 /** History (0368): what happened on the file, newest first, by month. */
 
 export default function History() {
-  const { company: c, today } = useFile();
+  const { company: c, today, team } = useFile();
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const all = (c.data.history ?? []).map((e, i) => ({ e, i })).sort((a, b) => b.e.date.localeCompare(a.e.date) || b.i - a.i);
@@ -54,6 +54,11 @@ export default function History() {
                 <li key={`${e.date}-${i}`}>
                   <span className="cs-hist-d">{day(e.date)}</span>
                   <span className="cs-hist-t">{e.text}</span>
+                  {team && e.by && (
+                    <span className="cs-by" title="Changed by (team only)">
+                      {e.by}
+                    </span>
+                  )}
                   <RowMenu items={[{ label: "Delete entry", icon: "trash", danger: true, render: (close) => <FormModal title="Delete this entry?" intro={e.text} submit="Delete" danger onClose={close} change={() => (x) => removeNote(x, i)} /> }]} />
                 </li>
               ))}
