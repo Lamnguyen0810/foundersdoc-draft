@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deadlinesFor, fyes, invoiceStatus, nextDeadline, yearTimeline } from "./deadlines";
 import { DEMO_COSEC, DEMO_OTHERS } from "./demo";
-import { addDocument, addInvoice, addPerson, addRequest, advanceRequest, cancelRequest, ceasePerson, markFilingDone, markInvoicePaid, markNotRequired, removeRegisterEntry, reopenFiling, removeDocument, saveController, saveNomineeDirector, saveNomineeShareholder, setArchived, setToConfirm, setWaitingOn, updateDetails, updateShareholder } from "./edit";
+import { addDocument, addInvoice, addNote, addPerson, addRequest, advanceRequest, cancelRequest, ceasePerson, markFilingDone, markInvoicePaid, markNotRequired, removeRegisterEntry, reopenFiling, removeDocument, saveController, saveNomineeDirector, saveNomineeShareholder, setArchived, setExtension, setRules, setToConfirm, setWaitingOn, actorOf, signNew, updateDetails, updateShareholder } from "./edit";
 import { nextStepLabel, openRequests, requestAge } from "./requests";
 import { registerTables, registersHtml, registersOf } from "./registers";
 import { searchFile } from "./search";
@@ -10,6 +10,7 @@ import { ASSISTANT_SYSTEM, assistantUser, builtInAnswer, fileFacts } from "./ass
 import { officerChecks } from "./checks";
 import { deadlinesIcs } from "./ics";
 import { glance, portfolio } from "./portfolio";
+import { billing, currentYear, filingProgress, ownership } from "./charts";
 
 test("FYEs from incorporation: the first FYE after it, up to the next one ahead", () => {
   assert.deepEqual(fyes({ fye: "06-30", incorporated: "2025-11-13" }, "2026-12-10"), ["2026-06-30", "2027-06-30"]);
@@ -237,7 +238,7 @@ test("registers: officers and members from the file; controllers and nominees ke
   const r = Object.fromEntries(registersOf(c).map((x) => [x.key, x]));
   assert.equal(r.directors.rows.length, 2);
   assert.equal(r.secretaries.rows.length, 1);
-  assert.deepEqual(r.members.rows[0], ["Sample Director One", "Ordinary", 2_000_000, 100]);
+  assert.deepEqual(r.members.rows[0], ["Sample Director One", "Ordinary", 1_200_000, 60]);
   assert.equal(r.controllers.rows.at(-1)![5], "Not yet confirmed");
   assert.equal(r.nomineeDirectors.rows[0][4], "Current");
   assert.equal(r.nomineeShareholders.rows.length, 0);
@@ -273,7 +274,7 @@ test("all clients: open requests and what is waiting on clients are counted", ()
 test("search: every word must match; pages, people, documents, requests, other clients", () => {
   const others = [{ slug: "demo", name: DEMO_COSEC.name }, { slug: "acme", name: "Acme Holdings Pte. Ltd.", uen: "201912345A" }];
   const hit = (q: string, team = true) => searchFile(DEMO_COSEC, q, "2026-12-10", { team, others });
-  assert.deepEqual(hit("director two").map((h) => `${h.group}:${h.label}`), ["People:Sample Director Two", "Requests:R-0001 · Update Sample Director Two's residential address"]);
+  assert.deepEqual(hit("director two").map((h) => `${h.group}:${h.label}`), ["People:Sample Director Two", "People:Sample Director Two", "Requests:R-0001 · Update Sample Director Two's residential address"]);
   assert.ok(hit("tax").some((h) => h.group === "Documents" && /Tax computation/.test(h.label)));
   assert.ok(hit("agm").some((h) => h.group === "Filings"));
   assert.deepEqual(hit("acme").map((h) => h.href), ["/cosec/acme"]);
@@ -334,4 +335,55 @@ test("charts: filings by month due (late ones in front), requests by step, invoi
   assert.deepEqual(g.steps.map((s) => s.n), [1, 2, 1]);
   assert.equal(g.quietRequests, 2, "the demo's R-0002 and Sample Trading's R-0001");
   assert.deepEqual(g.invoices, { paidYear: 1960, due: 150, overdue: 980, year: "2026" });
+});
+
+/* ── 0373: filing rules, extensions of time, who made a change, a client's charts ── */
+
+test("filing rules: no AGM (s 175A) and no ECI show Not required every year, never overdue", () => {
+  const c = setRules(open, { noAgm: true, noEci: true });
+  const d = deadlinesFor(c, "2027-02-05");
+  assert.ok(d.filter((x) => x.kind === "agm" || x.kind === "eci").every((x) => x.status === "done" && x.notRequired && x.byRule));
+  assert.equal(d.find((x) => x.kind === "ar" && x.fye === "2026-06-30")?.status, "overdue", "the annual return always stays");
+  assert.match(c.data.history!.at(-1)!.text, /AGM not held \(s 175A\); ECI not filed/);
+  const held = markFilingDone(c, "2026-06-30", "agm", "2026-12-01");
+  assert.equal(deadlinesFor(held, "2027-02-05").find((x) => x.kind === "agm" && x.fye === "2026-06-30")?.byRule, undefined, "an AGM actually held still shows as done");
+  assert.equal(setRules(c, {}).data.rules, undefined);
+  assert.equal(setRules(open, {}).data.history?.length, open.data.history?.length, "no change, no history line");
+});
+
+test("extension of time: moves the due date later, never earlier, and can be removed", () => {
+  let c = setExtension(open, "2026-06-30", "ar", "2027-03-31", "EOT approved");
+  let ar = deadlinesFor(c, "2027-02-05").find((x) => x.kind === "ar" && x.fye === "2026-06-30")!;
+  assert.deepEqual([ar.due, ar.wasDue, ar.status], ["2027-03-31", "2027-01-31", "later"]);
+  assert.match(ar.rule, /extended$/);
+  c = setExtension(c, "2026-06-30", "ar", "2026-12-01");
+  ar = deadlinesFor(c, "2027-02-05").find((x) => x.kind === "ar" && x.fye === "2026-06-30")!;
+  assert.deepEqual([ar.due, ar.wasDue], ["2027-01-31", undefined], "an earlier date is ignored");
+  c = setExtension(c, "2026-06-30", "ar", "");
+  assert.equal(c.data.filings!.find((f) => f.kind === "ar")?.extendedTo, undefined);
+  assert.throws(() => setExtension(markFilingDone(open, "2026-06-30", "ar", "2027-01-10"), "2026-06-30", "ar", "2027-03-31"), /already done/);
+});
+
+test("who made a change: initials only, on the new history lines only", () => {
+  assert.equal(actorOf("hong.lam@foundersdoc.com"), "HL");
+  assert.equal(actorOf("administrator@foundersdoc.com"), "AD");
+  assert.equal(actorOf(null), "FD");
+  const after = signNew(open, addNote(open, "Reminder sent", "2026-12-10"), "HL");
+  assert.equal(after.data.history!.at(-1)!.by, "HL");
+  assert.ok(after.data.history!.slice(0, -1).every((e) => e.by === undefined), "older lines are left alone");
+  assert.doesNotMatch(JSON.stringify(after.data.history), /@|hong|lam/i, "never a name or an email");
+});
+
+test("a client's charts: filings per year, ownership (top holders, then Others), billing", () => {
+  const years = filingProgress(deadlinesFor(DEMO_COSEC, "2026-12-10"));
+  assert.deepEqual(years.map((y) => [y.label, y.done, y.total]), [["FY2026", 4, 4], ["FY2027", 0, 4]]);
+  assert.equal(currentYear(years)?.label, "FY2027");
+  assert.equal(currentYear(years)?.next?.kind, "eci");
+  assert.deepEqual(ownership(DEMO_COSEC).map((s) => [s.name, s.pct]), [["Sample Director One", 60], ["Sample Director Two", 25], ["Sample Investor Ltd", 15]]);
+  const many = { ...DEMO_COSEC, data: { ...DEMO_COSEC.data, shares: { issued: 700 }, shareholders: [100, 100, 100, 100, 100, 100, 100].map((shares, i) => ({ name: `H${i}`, shares })) } };
+  const o = ownership(many);
+  assert.equal(o.length, 6);
+  assert.deepEqual([o[5].name, o[5].shares, o[5].other], ["Others (2)", 200, true]);
+  assert.deepEqual(ownership({ ...DEMO_COSEC, data: {} }), []);
+  assert.deepEqual(billing(DEMO_COSEC, "2026-12-10"), { year: "2026", paidYear: 0, due: 0, overdue: 980, open: 1 });
 });

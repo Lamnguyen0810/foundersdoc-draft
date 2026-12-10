@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { setArchived, updateDetails, type Details } from "@/lib/cosec/edit";
+import { setArchived, setRules, updateDetails, type Details } from "@/lib/cosec/edit";
 import type { CosecCompany } from "@/lib/cosec/types";
 import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
@@ -27,7 +27,7 @@ function Row({ k, v }: { k: string; v?: string }) {
   );
 }
 
-type Panel = "company" | "fye" | "retainer" | "archive" | null;
+type Panel = "company" | "fye" | "rules" | "retainer" | "archive" | null;
 
 export default function Settings() {
   const { company: c, team } = useFile();
@@ -69,6 +69,22 @@ export default function Settings() {
         </div>
         <p className="cs-big">{fyeLabel(c.fye)}</p>
         <p className="cs-note">Every deadline is worked out from this date. Change it only after the change of FYE is lodged with ACRA.</p>
+      </section>
+
+      <section className="cs-box">
+        <div className="cs-box-h">
+          <h3>Filing rules</h3>
+          <button type="button" className="cs-btn sm" onClick={() => setPanel("rules")}>
+            <Icon name="edit" /> Edit
+          </button>
+        </div>
+        <dl className="cs-dl">
+          <Row k="AGM" v={c.data.rules?.noAgm ? "Not held (s 175A Companies Act)" : "Held every year"} />
+          <Row k="ECI" v={c.data.rules?.noEci ? "Not filed (IRAS waiver)" : "Filed every year"} />
+        </dl>
+        <p className="cs-note" style={{ marginTop: 10 }}>
+          A filing the company does not make shows as “Not required” every year, so it is never flagged overdue. The annual return and Form C-S / C always stay.
+        </p>
       </section>
 
       <section className="cs-box">
@@ -135,6 +151,32 @@ export default function Settings() {
         >
           <Select label="Day" name="day" value={String(fd)} options={Array.from({ length: 31 }, (_, k) => String(k + 1))} />
           <Select label="Month" name="month" value={String(fm)} options={MONTH_NAMES.map((n, k) => [String(k + 1), n] as [string, string])} />
+        </FormModal>
+      )}
+      {panel === "rules" && (
+        <FormModal title="Filing rules" intro="Change these only once you have checked the company qualifies. A line is added to the history." onClose={close} change={(f) => (x) => setRules(x, { noAgm: str(f, "agm") === "no", noEci: str(f, "eci") === "no" })}>
+          <Select
+            label="AGM"
+            name="agm"
+            value={c.data.rules?.noAgm ? "no" : "yes"}
+            options={[
+              ["yes", "Held every year"],
+              ["no", "Not held (s 175A)"],
+            ]}
+            hint="s 175A: a private company that has dispensed with AGMs, or sends its financial statements to members in time."
+            full
+          />
+          <Select
+            label="ECI"
+            name="eci"
+            value={c.data.rules?.noEci ? "no" : "yes"}
+            options={[
+              ["yes", "Filed every year"],
+              ["no", "Not filed (IRAS waiver)"],
+            ]}
+            hint="Check each year that the waiver still applies."
+            full
+          />
         </FormModal>
       )}
       {panel === "retainer" && (

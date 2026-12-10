@@ -114,7 +114,8 @@ export default async function CosecClientsPage() {
         ))}
       </section>
 
-      {live.length > 0 && <Glance g={glance(live, today)} />}
+      {/* With only a few clients the table below says it better than a chart. */}
+      {(live.length >= 5 || (preview && live.length > 1)) && <Glance g={glance(live, today)} />}
 
       <PageHead title="Clients" desc="Sorted by the next deadline. Click a client to open its file." />
       <ClientsTable rows={list} today={today} />

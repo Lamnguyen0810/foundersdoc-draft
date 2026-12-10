@@ -416,13 +416,6 @@ html[data-theme=dark] .cs,html[data-theme=dark] .cs-chat-btn{--viz-fd:#338ced;--
 .cs-chat-btn.on{width:50px;padding:0;justify-content:center;animation:none}
 @keyframes cs-nudge{0%{box-shadow:0 8px 24px rgba(20,20,22,.28),0 0 0 0 rgba(243,191,75,.7)}70%{box-shadow:0 8px 24px rgba(20,20,22,.28),0 0 0 14px rgba(243,191,75,0)}100%{box-shadow:0 8px 24px rgba(20,20,22,.28),0 0 0 0 rgba(243,191,75,0)}}
 @media (prefers-reduced-motion:reduce){.cs-chat-btn{animation:none}}
-.cs-navask{display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 10px 9px 12px;border-radius:8px;border:1px solid #5a4718;background:#221c0c;color:var(--gold);font:inherit;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer;width:100%}
-.cs-navask:hover{background:#2e2611;border-color:var(--gold)}
-.cs.mini .cs-navask{justify-content:center;padding:10px 0}
-.cs.mini .cs-navask span{display:none}
-.cs-find-list .cs-find-ask{margin-top:6px;border-top:1px solid var(--line2);border-radius:0 0 7px 7px;padding-top:10px;color:var(--gold-ink)}
-.cs-find-list .cs-find-ask:hover{background:var(--gold-bg)}
-.cs-find-list .cs-find-ask span{text-transform:none;overflow:hidden;text-overflow:ellipsis;max-width:55%}
 .cs-glance{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
 .cs-chart{margin:0;display:flex;flex-direction:column;gap:12px}
 .cs-chart figcaption{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
@@ -474,8 +467,83 @@ i.over{background:var(--viz-crit)}
 .cs-keys li{display:flex;align-items:center;gap:7px}
 .cs-keys b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
 
+/* 0373: a light side menu with the client at its top; softer cards; charts on a client's Overview */
+.cs{--rail:#ffffff;--rail2:#f4f3ee;--rail-ink:#45464c;--rail-strong:#141416;--rail-line:#e6e6e1;--rail-mute:#8b8c92;
+  --cat-1:#257de0;--cat-2:#f47230;--cat-3:#00b894;--cat-4:#f2a600;--cat-5:#ee7fac}
+html[data-theme=dark] .cs{--rail:#0a0a0c;--rail2:#18191c;--rail-ink:#c9cad0;--rail-strong:#ffffff;--rail-line:#26272b;--rail-mute:#7c7d83;
+  --cat-1:#338ced;--cat-2:#e76624;--cat-3:#00a888;--cat-4:#d28e05;--cat-5:#e24d8b}
+.cs-side{border-right:1px solid var(--rail-line);padding:18px 14px}
+.cs-brand{border-color:var(--rail-strong);color:var(--rail-strong)}
+.cs-app,.cs-sec{color:var(--rail-mute)}
+.cs-sec{margin-top:18px}
+.cs-side nav a{font-weight:500}
+.cs-side nav a:hover,.cs-navmore:hover,.cs-navmore[aria-expanded=true],.cs-railbtn:hover{color:var(--rail-strong)}
+.cs-side nav a[aria-current=page]{background:var(--gold-bg);color:var(--rail-strong);font-weight:700}
+.cs-side nav a[aria-current=page] svg{color:var(--gold-ink)}
+.cs-railbtn{color:var(--rail-mute)}
+.cs-foot{color:var(--rail-mute);border-top-color:var(--rail-line)}
+.cs.mini .cs-sec{border-top-color:var(--rail-line)}
+.cs-side .cs-badge:not(.bad):not(.warn){background:var(--mute-bg);color:var(--ink2)}
+.cs-railclient{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:4px 0 2px;padding:9px 10px;border:1px solid var(--rail-line);border-radius:12px;background:var(--rail2);color:var(--rail-strong);font:inherit;text-align:left}
+button.cs-railclient{cursor:pointer}
+button.cs-railclient:hover,button.cs-railclient[aria-expanded=true]{border-color:var(--rail-strong)}
+.cs-railclient .t{flex:1;min-width:0}
+.cs-railclient b,.cs-switch-rows .t b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-railclient small{display:block;font-size:11.5px;color:var(--rail-mute)}
+.cs-railclient>svg{color:var(--rail-mute)}
+.cs.mini .cs-railclient{padding:6px;justify-content:center;border-color:transparent;background:none}
+.cs.mini .cs-railclient .t,.cs.mini .cs-railclient>svg,.cs.mini .cs-railclient>.cs-badge{display:none}
+.cs-menu.cs-switch-list{position:fixed;right:auto;width:300px}
+.cs-switch-rows a{justify-content:flex-start}
+.cs-switch-rows .t{flex:1;min-width:0}
+.cs-box,.cs-card,.cs-req{border-radius:14px}
+.cs-top h1{font-size:26px}
+.cs-ask{background:linear-gradient(120deg,#fff8e6 0%,var(--card) 55%);border:1px solid #ecd9a8;border-radius:16px;padding:16px 18px}
+.cs-ask form{border:1px solid var(--line);box-shadow:0 2px 10px rgba(20,20,22,.06)}
+.cs-ask .cs-chips button{background:var(--card);border-color:var(--line);color:var(--ink2)}
+.cs-ask .cs-chips button:hover{border-color:var(--ink);color:var(--ink)}
+html[data-theme=dark] .cs-ask{background:var(--card);border-color:#5a4718}
+html[data-theme=dark] .cs-ask form{background:#141416;border-color:#3a3b41}
+html[data-theme=dark] .cs-ask input{color:#ececef}
+.cs-viz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cs-chart figcaption .cs-more{margin:2px 0 0}
+.cs-vizrow{display:flex;align-items:center;gap:18px}
+.cs-vizrow .cs-keys{flex:1;min-width:0}
+.cs-ring{position:relative;width:116px;height:116px;flex:none}
+.cs-ring svg{width:100%;height:100%;display:block}
+.cs-ring circle{fill:none;stroke-width:13}
+.cs-ring .track{stroke:var(--mute-bg)}
+.cs-ring .none{stroke:transparent}
+.cs-ring .good{stroke:var(--viz-good)}
+.cs-ring .rest{stroke:var(--viz-idle)}
+.cs-ring .s1{stroke:var(--cat-1)}.cs-ring .s2{stroke:var(--cat-2)}.cs-ring .s3{stroke:var(--cat-3)}.cs-ring .s4{stroke:var(--cat-4)}.cs-ring .s5{stroke:var(--cat-5)}
+i.s1{background:var(--cat-1)}i.s2{background:var(--cat-2)}i.s3{background:var(--cat-3)}i.s4{background:var(--cat-4)}i.s5{background:var(--cat-5)}
+.cs-ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.15}
+.cs-ring .mid b{font-size:21px;letter-spacing:-.02em}
+.cs-ring .mid small{font-size:11px;color:var(--mute)}
+.cs-keys .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-keys li.cs-keynote{border-top:1px solid var(--line2);padding-top:8px;margin-top:1px}
+.cs-viz .cs-chart figcaption{flex-wrap:nowrap}
+.cs-viz .cs-chart figcaption>span{min-width:0}
+.cs-viz .cs-chart figcaption .cs-more{flex:none}
+
+/* 0373: the dashboard is its own app: the website's bar and footer are hidden on these pages */
+body:has(.cs)>.nav,body:has(.cs)>.foot{display:none}
+body:has(.cs) .cs{min-height:100vh}
+body:has(.cs) .cs-side{height:100vh}
+.cs-railfoot{display:flex;align-items:center;gap:4px;padding-top:10px}
+.cs-railfoot a,.cs-railfoot button{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 9px;border-radius:8px;border:0;background:none;color:var(--rail-mute);font:inherit;font-size:12.5px;font-weight:600;text-decoration:none;cursor:pointer}
+.cs-railfoot a{margin-right:auto}
+.cs-railfoot a:hover,.cs-railfoot button:hover{background:var(--rail2);color:var(--rail-strong)}
+.cs-railfoot form{display:contents}
+.cs.mini .cs-railfoot{flex-direction:column}
+.cs.mini .cs-railfoot a{margin:0}
+.cs.mini .cs-railfoot a span{display:none}
+.cs-by{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--mute);background:var(--mute-bg);border-radius:999px;padding:2px 7px}
+
 /* Phones and small tablets */
 @media (max-width:1180px){
+  .cs-viz{grid-template-columns:1fr 1fr}
   .cs-glance{grid-template-columns:1fr 1fr}
   .cs-chart.wide{grid-column:1/-1}
 }
@@ -492,6 +560,10 @@ i.over{background:var(--viz-crit)}
   .cs-side nav a{padding:8px 10px;white-space:nowrap;font-size:13px}
   .cs-side nav a[aria-current=page]::before{left:10px;right:10px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
   .cs-brand,.cs-app,.cs-foot,.cs-sec{display:none}
+  .cs-railfoot{padding:0 0 0 8px;flex:none}
+  .cs-railfoot a span{display:none}
+  .cs-railfoot a{margin:0}
+  body:has(.cs) .cs-side{height:auto}
   .cs-main{padding:16px 16px 48px}
   .cs-dl,.cs-checks,.cs-form{grid-template-columns:1fr}
   .cs-view{display:none}
@@ -518,9 +590,10 @@ i.over{background:var(--viz-crit)}
   .cs-chat{right:8px;left:8px;bottom:80px;width:auto;max-width:none;height:min(520px,calc(100vh - 100px))}
   .cs-chat-btn{right:14px;bottom:14px;width:52px;height:52px;padding:0;justify-content:center}
   .cs-chat-btn span{display:none}
-  .cs-navask{width:auto;margin:0 0 0 6px;white-space:nowrap;padding:7px 10px}
-  .cs.mini .cs-navask span{display:inline}
-  .cs-glance{grid-template-columns:1fr}
+  .cs-glance,.cs-viz{grid-template-columns:1fr}
+  .cs-side{border-right:0;border-bottom:1px solid var(--rail-line)}
+  .cs-railclient{width:auto;flex:none;margin:0 6px 0 0;padding:5px;border-color:transparent;background:none}
+  .cs-railclient .t,.cs-railclient>svg,.cs-railclient>.cs-badge{display:none}
   .cs-cols .x{font-size:10px}
   .cs-ask form{flex-wrap:nowrap}
   .cs-ask input{font-size:14px}

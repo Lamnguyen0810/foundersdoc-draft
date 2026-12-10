@@ -1,3 +1,4 @@
+import type { CosecRules } from "./types";
 import type { CosecCompany, CosecController, CosecDeadlineKind, CosecDocument, CosecInvoice, CosecNomineeDirector, CosecNomineeShareholder, CosecParty, CosecPerson, CosecRequest, CosecRequestStatus, CosecShareholder } from "./types";
 
 /**
@@ -54,6 +55,40 @@ export function setWaitingOn(c: C, fye: string, kind: Kind, who: CosecParty, not
   need(!was?.done, "That filing is already done.");
   const filings = [...otherFilings(c, fye, kind), { ...was, fye, kind, waitingOn: who, note: clean(note) ?? was?.note }];
   return log({ ...c, data: { ...c.data, filings } }, `${KIND_NAME[kind]} – ${fyOf(fye)}: waiting on ${who === "client" ? "the client" : "Founders Doc"}`);
+}
+
+/** An extension of time for a filing: the new due date (empty: back to the usual date). */
+export function setExtension(c: C, fye: string, kind: Kind, to: string, note?: string): C {
+  const was = (c.data.filings ?? []).find((f) => f.fye === fye && f.kind === kind);
+  need(!was?.done, "That filing is already done.");
+  need(!to || isDate(to), "Choose the new due date.");
+  const filings = [...otherFilings(c, fye, kind), { ...was, fye, kind, extendedTo: to || undefined, note: clean(note) ?? was?.note }];
+  return log({ ...c, data: { ...c.data, filings } }, to ? `${KIND_NAME[kind]} – ${fyOf(fye)}: extension of time to ${to}` : `${KIND_NAME[kind]} – ${fyOf(fye)}: extension removed`);
+}
+
+/** The filings this company does not make (no AGM under s 175A, no ECI under the IRAS waiver). */
+export function setRules(c: C, rules: CosecRules): C {
+  const next: CosecRules = { noAgm: rules.noAgm || undefined, noEci: rules.noEci || undefined };
+  const was = c.data.rules ?? {};
+  const changed = [next.noAgm !== (was.noAgm || undefined) ? `AGM ${next.noAgm ? "not held (s 175A)" : "held again"}` : "", next.noEci !== (was.noEci || undefined) ? `ECI ${next.noEci ? "not filed (waiver)" : "filed again"}` : ""].filter(Boolean);
+  const out = { ...c, data: { ...c.data, rules: next.noAgm || next.noEci ? next : undefined } };
+  return changed.length ? log(out, `Filing rules changed: ${changed.join("; ")}`) : out;
+}
+
+/**
+ * Who made a change, as initials from their login ("hong.lam@…" → "HL"), for
+ * the team's eyes: the client's history never carries a staff name or email.
+ */
+export function actorOf(email?: string | null): string {
+  const parts = (email ?? "").split("@")[0].split(/[^a-zA-Z]+/).filter(Boolean);
+  if (!parts.length) return "FD";
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase();
+}
+/** Mark the history lines a change added with who made it. */
+export function signNew(before: C, after: C, by: string): C {
+  const old = new Set(before.data.history ?? []);
+  const history = (after.data.history ?? []).map((e) => (old.has(e) || e.by ? e : { ...e, by }));
+  return { ...after, data: { ...after.data, history } };
 }
 
 /** Undo "done" or "not required": the deadline counts again. */

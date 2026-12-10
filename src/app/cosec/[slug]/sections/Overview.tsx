@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { daysUntil, deadlinesFor, invoiceStatus, nextDeadline, yearTimeline } from "@/lib/cosec/deadlines";
+import { daysUntil, deadlinesFor, invoiceStatus, yearTimeline } from "@/lib/cosec/deadlines";
 import { REQUEST_STEPS, openRequests, requestAge, stepOf } from "@/lib/cosec/requests";
-import { officerChecks, current } from "@/lib/cosec/checks";
+import { officerChecks } from "@/lib/cosec/checks";
 import { addNote } from "@/lib/cosec/edit";
 import Icon, { type IconName } from "../../ui/Icon";
 import { ActionButton, Field, FormModal, str, useFile } from "../../ui/kit";
 import { day, fyeLabel, money, relDays } from "../../ui/format";
 import Who from "../../ui/Who";
 import AskBar from "../../ui/AskBar";
+import ClientCharts from "../../ui/ClientCharts";
 
 /** The client's overview (0368): the numbers, what needs attention, what is next, what happened lately. */
 
@@ -19,12 +20,8 @@ export default function Overview() {
   const { company: c, today, team } = useFile();
   const base = `/cosec/${c.slug}`;
   const deadlines = deadlinesFor(c, today);
-  const next = nextDeadline(deadlines);
   const invoices = c.data.invoices ?? [];
   const open = invoices.filter((i) => invoiceStatus(i, today) !== "paid");
-  const outstanding = open.reduce((n, i) => n + i.amount, 0);
-  const lastDone = deadlines.filter((d) => d.done && !d.notRequired).sort((a, b) => (a.done ?? "").localeCompare(b.done ?? "")).pop();
-  const people = current(c.data.people);
   const line = yearTimeline(deadlines, today);
   const requests = openRequests(c);
   const recent = (c.data.history ?? [])
@@ -44,27 +41,9 @@ export default function Overview() {
       .map((k): Attention => ({ tone: "bad", icon: "users", text: k.label, sub: `${k.detail ?? ""} · ${k.rule}`, href: `${base}/people` })),
   ];
 
-  const cards: { href: string; k: string; big: string; s: string; dark?: boolean; alert?: boolean }[] = [
-    { href: `${base}/deadlines`, k: "Next deadline", big: next ? day(next.due) : "None", s: next ? `${next.title} · ${relDays(daysUntil(next.due, today))}` : "All filings done", dark: true },
-    { href: `${base}/deadlines`, k: "Last filed", big: lastDone ? day(lastDone.done) : "—", s: lastDone?.title ?? "Nothing filed yet" },
-    { href: `${base}/billing`, k: "Outstanding", big: open.length ? money(outstanding) : "All paid", s: open.length ? `${open.length} invoice${open.length === 1 ? "" : "s"} open` : `${invoices.length} invoice${invoices.length === 1 ? "" : "s"} in total`, alert: open.some((i) => invoiceStatus(i, today) === "overdue") },
-    { href: `${base}/people`, k: "Officers", big: String(people.length), s: `${people.filter((p) => /director/i.test(p.role)).length} director(s) · ${people.filter((p) => /secretary/i.test(p.role)).length} secretary` },
-  ];
-
   return (
     <>
       <AskBar />
-      <section className="cs-cards">
-        {cards.map((x) => (
-          <Link key={x.k} href={x.href} className={`cs-card link${x.dark ? " dark" : ""}${x.alert ? " alert" : ""}`}>
-            <p className="k">{x.k}</p>
-            <p className="big">{x.big}</p>
-            <p className="s">{x.s}</p>
-            <Icon name="arrow" className="cs-card-go" />
-          </Link>
-        ))}
-      </section>
-
       {line && (
         <section className="cs-box">
           <div className="cs-box-h">
@@ -93,6 +72,8 @@ export default function Overview() {
           </ol>
         </section>
       )}
+
+      <ClientCharts />
 
       <div className="cs-grid">
         <section className="cs-box">

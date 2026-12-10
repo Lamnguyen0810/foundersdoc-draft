@@ -33,6 +33,10 @@ export type Deadline = {
   waitingOn: CosecParty;
   ref?: string;
   note?: string;
+  /** Not required under the company's filing rules (Settings), not marked by hand. */
+  byRule?: boolean;
+  /** The date before an extension of time moved it. */
+  wasDue?: string;
 };
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -71,13 +75,23 @@ export function deadlinesFor(c: CosecCompany, today: string, soonDays = 30): Dea
       { kind: "ar", title: `Annual return – ${fy}`, due: iso(monthEnd(end, 7)), rule: "Within 7 months of the FYE (s 197 Companies Act)" },
       { kind: "tax", title: `Form C-S / C – YA${ya}`, due: `${ya}-11-30`, rule: `30 Nov of YA${ya} (IRAS)` },
     ];
-    for (const r of rows) {
+    for (const base of rows) {
+      const entry0 = filings.find((f) => f.fye === fye && f.kind === base.kind);
+      /* An extension of time moves the due date (never earlier). */
+      const ext = entry0?.extendedTo && /^\d{4}-\d{2}-\d{2}$/.test(entry0.extendedTo) && entry0.extendedTo > base.due ? entry0.extendedTo : undefined;
+      const r = ext ? { ...base, due: ext, rule: `${base.rule} · extended` } : base;
       const d = doneOf(fye, r.kind);
+      /* The company's standing rules: no AGM (s 175A), no ECI (IRAS waiver). */
+      const ruled = !d && ((r.kind === "agm" && c.data.rules?.noAgm) || (r.kind === "eci" && c.data.rules?.noEci));
+      if (ruled) {
+        out.push({ ...r, fye, status: "done", notRequired: true, byRule: true, waitingOn: "fd", note: r.kind === "agm" ? "No AGM held (s 175A Companies Act)" : "No ECI filed (IRAS waiver)" });
+        continue;
+      }
       const check = filings.some((f) => f.fye === fye && f.kind === r.kind && f.check && !f.done);
       const left = days(r.due, today);
       const status: DeadlineStatus = d ? "done" : check ? "check" : left < 0 ? "overdue" : left <= soonDays ? "soon" : "later";
       const entry = filings.find((f) => f.fye === fye && f.kind === r.kind);
-      out.push({ ...r, fye, status, done: d?.done, notRequired: d?.notRequired || undefined, waitingOn: entry?.waitingOn ?? "fd", ref: d?.ref, note: entry?.note });
+      out.push({ ...r, fye, status, done: d?.done, notRequired: d?.notRequired || undefined, waitingOn: entry?.waitingOn ?? "fd", ref: d?.ref, note: entry?.note, wasDue: ext ? base.due : undefined });
     }
   }
   return out.sort((a, b) => a.due.localeCompare(b.due));

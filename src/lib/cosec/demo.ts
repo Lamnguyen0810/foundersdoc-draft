@@ -18,7 +18,11 @@ export const DEMO_COSEC: CosecCompany = {
       { name: "Sample Director Two", role: "Director", appointed: "2025-11-13" },
       { name: "Sample Secretary", role: "Secretary", appointed: "2025-11-13" },
     ],
-    shareholders: [{ name: "Sample Director One", shares: 2_000_000, class: "Ordinary" }],
+    shareholders: [
+      { name: "Sample Director One", shares: 1_200_000, class: "Ordinary" },
+      { name: "Sample Director Two", shares: 500_000, class: "Ordinary" },
+      { name: "Sample Investor Ltd", shares: 300_000, class: "Ordinary" },
+    ],
     filings: [
       { fye: "2026-06-30", kind: "agm", done: "2026-09-23", note: "AGM papers signed 22 Sep" },
       { fye: "2026-06-30", kind: "ar", done: "2026-09-23" },

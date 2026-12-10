@@ -11,6 +11,7 @@ import type { NavGroup } from "../ui/SideNav";
 import { FileProvider } from "../ui/kit";
 import TopBar, { type SwitchClient } from "../ui/TopBar";
 import Assistant from "../ui/Assistant";
+import RailClient from "../ui/RailClient";
 import { fyeLabel, initials } from "../ui/format";
 import { clientFile } from "./file";
 import "../cosec.css";
@@ -25,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ClientLayout({ params, children }: { params: Promise<{ slug: string }>; children: ReactNode }) {
   const { slug } = await params;
-  const { company: c, team, preview, today } = await clientFile(slug);
+  const { company: c, team, preview, today, actor } = await clientFile(slug);
   const base = `/cosec/${c.slug}`;
   const d = deadlinesFor(c, today);
   const late = d.filter((x) => x.status === "overdue").length;
@@ -41,13 +42,12 @@ export default async function ClientLayout({ params, children }: { params: Promi
       { href: `${base}/deadlines`, label: "Deadlines and filings", icon: "calendar", badge: late || soon, tone: late ? "bad" : "warn" },
       { href: `${base}/requests`, label: "Requests", icon: "inbox", badge: openRequests(c).length, tone: "warn" },
       { href: `${base}/people`, label: "People and shares", icon: "users", badge: officerIssues, tone: "bad" },
+      { href: `${base}/registers`, label: "Registers", icon: "book" },
       { href: `${base}/documents`, label: "Documents", icon: "folder" },
       { href: `${base}/billing`, label: "Billing", icon: "receipt", badge: open.length, tone: lateInv ? "bad" : "warn" },
     ],
-    ask: true,
     /* 0371: the pages opened less often sit under "More", to keep the rail short. */
     more: [
-      { href: `${base}/registers`, label: "Registers", icon: "book" },
       { href: `${base}/history`, label: "History", icon: "clock" },
       ...(team ? [{ href: `${base}/settings`, label: "Settings", icon: "settings" as const }] : []),
     ],
@@ -63,8 +63,8 @@ export default async function ClientLayout({ params, children }: { params: Promi
     });
 
   return (
-    <Shell groups={team ? [client, TEAM_NAV] : [client]} foot={preview ? "Preview · sample data only." : undefined}>
-      <FileProvider company={c} team={team} preview={preview} today={today}>
+    <Shell groups={team ? [client, TEAM_NAV] : [client]} foot={preview ? "Preview · sample data only." : undefined} top={<RailClient current={{ slug: c.slug, name: c.name }} clients={clients} sub={`FYE ${fyeLabel(c.fye)}`} />}>
+      <FileProvider company={c} team={team} preview={preview} today={today} actor={actor}>
         <TopBar clients={clients} />
         <header className="cs-top">
           <div className="cs-av">{initials(c.name)}</div>

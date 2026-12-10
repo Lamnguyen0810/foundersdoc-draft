@@ -33,6 +33,8 @@ export type CosecFiling = {
   notRequired?: boolean;
   /** Whose move it is while it is open (0370). Absent: Founders Doc. */
   waitingOn?: CosecParty;
+  /** An extension of time granted (0373): the new due date. */
+  extendedTo?: string;
   /** The filing's reference (e.g. ACRA transaction number), once done. */
   ref?: string;
   note?: string;
@@ -59,7 +61,16 @@ export type CosecInvoice = {
   paid?: string;
 };
 
-export type CosecEvent = { date: string; text: string };
+/** `by`: the initials of the team member who made the change (0373), shown to the team only. */
+export type CosecEvent = { date: string; text: string; by?: string };
+
+/** Filings this company does not make, year after year (0373), so they never show as due. */
+export type CosecRules = {
+  /** No AGM is held: s 175A Companies Act (private company; resolution to dispense, or financial statements sent in time). */
+  noAgm?: boolean;
+  /** No ECI is filed (IRAS waiver). The team confirms it still applies each year. */
+  noEci?: boolean;
+};
 
 /** Whose move it is: the client's ("on you") or Founders Doc's. */
 export type CosecParty = "client" | "fd";
@@ -114,6 +125,7 @@ export type CosecData = {
    *  is private to the team: a client member can read the whole row.) */
   history?: CosecEvent[];
   requests?: CosecRequest[];
+  rules?: CosecRules;
   controllers?: CosecController[];
   nomineeDirectors?: CosecNomineeDirector[];
   nomineeShareholders?: CosecNomineeShareholder[];

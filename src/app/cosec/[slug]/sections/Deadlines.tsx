@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { daysUntil, deadlinesFor, type Deadline } from "@/lib/cosec/deadlines";
-import { markFilingDone, markNotRequired, reopenFiling, setToConfirm, setWaitingOn } from "@/lib/cosec/edit";
+import { markFilingDone, markNotRequired, reopenFiling, setExtension, setToConfirm, setWaitingOn } from "@/lib/cosec/edit";
 import { deadlinesIcs } from "@/lib/cosec/ics";
 import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
@@ -151,6 +151,21 @@ function Row({ d }: { d: Deadline }) {
       </FormModal>
     ),
   };
+  const extend: MenuItem = {
+    label: d.wasDue ? "Change the extension" : "Extension of time",
+    icon: "calendar",
+    render: (close) => (
+      <FormModal
+        title={`Extension of time: ${d.title}`}
+        intro={`Usual due date: ${day(d.wasDue ?? d.due)}. Enter the new date ACRA or IRAS has approved. Leave it empty to go back to the usual date.`}
+        onClose={close}
+        change={(f) => (c) => setExtension(c, d.fye, d.kind, str(f, "to"), str(f, "note"))}
+      >
+        <Field label="New due date" name="to" type="date" value={d.wasDue ? d.due : ""} />
+        <Field label="Note (optional)" name="note" value={d.note} placeholder="e.g. EOT approved by ACRA on 2 Dec" full />
+      </FormModal>
+    ),
+  };
   const reopen: MenuItem = {
     label: "Reopen",
     icon: "undo",
@@ -176,6 +191,7 @@ function Row({ d }: { d: Deadline }) {
             {d.ref ? ` · Ref ${d.ref}` : ""}
           </span>
         )}
+        {d.wasDue && d.status !== "done" && <span className="cs-sub">Extended from {day(d.wasDue)}</span>}
         {d.note && <span className="cs-sub">{d.note}</span>}
       </td>
       <td className="cs-rule">{d.rule}</td>
@@ -183,7 +199,7 @@ function Row({ d }: { d: Deadline }) {
       <td>
         <span className={`cs-pill ${st.cls}`}>{st.label}</span>
       </td>
-      <td className="act">{d.status === "done" ? <RowMenu items={[reopen]} /> : <RowMenu primary={done} items={[who, notReq, confirm]} />}</td>
+      <td className="act">{d.byRule ? <span className="cs-sub">Set in Settings</span> : d.status === "done" ? <RowMenu items={[reopen]} /> : <RowMenu primary={done} items={[who, extend, notReq, confirm]} />}</td>
     </tr>
   );
 }

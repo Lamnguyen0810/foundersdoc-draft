@@ -38,6 +38,8 @@ const PATHS: Record<string, string> = {
   chevD: "M6.5 9.5 12 15l5.5-5.5",
   panel: "M4 5h16v14H4zM9.5 5v14",
   switch: "M7 8.5h11M14.5 5 18 8.5 14.5 12M17 15.5H6M9.5 12 6 15.5 9.5 19",
+  moon: "M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7z",
+  logout: "M10 4.5H5.5v15H10M14.5 8l4 4-4 4M18.5 12H9.5",
   archive: "M3.5 4.5h17v4h-17zM5 8.5v11h14v-11M10 12.5h4",
 };
 

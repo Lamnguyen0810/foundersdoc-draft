@@ -13,9 +13,9 @@ export const TEAM_NAV: NavGroup = {
   ],
 };
 
-export default function Shell({ groups, foot, children }: { groups: NavGroup[]; foot?: ReactNode; children: ReactNode }) {
+export default function Shell({ groups, foot, top, children }: { groups: NavGroup[]; foot?: ReactNode; top?: ReactNode; children: ReactNode }) {
   return (
-    <Frame groups={groups} foot={foot ?? "Deadlines are worked out from each company's financial year end and confirmed by the team."}>
+    <Frame groups={groups} top={top} foot={foot ?? "Deadlines are worked out from each company's financial year end and confirmed by the team."}>
       {children}
     </Frame>
   );

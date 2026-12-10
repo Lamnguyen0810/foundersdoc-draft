@@ -12,6 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import { signNew } from "@/lib/cosec/edit";
 import type { CosecCompany } from "@/lib/cosec/types";
 import Icon, { type IconName } from "./Icon";
 
@@ -38,19 +39,7 @@ export const useFile = () => {
   return c;
 };
 
-export function FileProvider({
-  company,
-  team,
-  preview,
-  today,
-  children,
-}: {
-  company: CosecCompany;
-  team: boolean;
-  preview: boolean;
-  today: string;
-  children: ReactNode;
-}) {
+export function FileProvider({ company, team, preview, today, actor = "FD", children }: { company: CosecCompany; team: boolean; preview: boolean; today: string; actor?: string; children: ReactNode }) {
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
 
@@ -58,7 +47,7 @@ export function FileProvider({
     async (change: Change, saved = "Saved") => {
       let next: CosecCompany;
       try {
-        next = change(company);
+        next = signNew(company, change(company), actor);
       } catch (e) {
         return e instanceof Error ? e.message : "That did not work.";
       }
@@ -79,7 +68,7 @@ export function FileProvider({
       router.refresh();
       return null;
     },
-    [company, router],
+    [company, router, actor],
   );
 
   useEffect(() => {
