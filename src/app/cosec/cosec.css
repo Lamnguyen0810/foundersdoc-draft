@@ -1,0 +1,113 @@
+/* ── Cosec dashboard (0364): the mock-up's design (0326) ───────────────────
+   A dark side rail, white cards, the gold accent and the status pills of
+   the ESOP dashboard. Scoped under .cs so nothing leaks into the site. */
+.cs{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:calc(100vh - 64px);background:#f6f6f4;color:#141416;
+  font-family:var(--font-sans,Inter,system-ui,sans-serif)}
+.cs a{color:inherit}
+.cs-side{background:#141416;color:#d9dade;padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:calc(100vh - 64px)}
+.cs-brand{border:1px solid #3a3b41;color:#fff;letter-spacing:.28em;font-size:11px;font-weight:700;padding:8px 10px;text-align:center;margin-bottom:14px}
+.cs-sec{color:#f3bf4b;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin:14px 6px 4px}
+.cs-side nav{display:grid;gap:2px}
+.cs-side nav a{display:block;padding:8px 10px;border-radius:8px;color:#d9dade;text-decoration:none;font-size:13.5px}
+.cs-side nav a:hover{background:#26272c;color:#fff}
+.cs-foot{margin-top:auto;font-size:11px;color:#8b8c92;line-height:1.45;border-top:1px solid #2a2b30;padding-top:12px}
+.cs-main{padding:26px 30px 60px;display:grid;gap:16px;align-content:start;min-width:0}
+.cs-top{display:flex;align-items:center;gap:14px}
+.cs-top h1{font-size:26px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em}
+.cs-meta{margin:4px 0 0;color:#5d5e64;font-size:13.5px}
+.cs-view{margin-left:auto;background:#141416;color:#fff;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.cs-av{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fdf1d2;color:#7a5b00;font-weight:700;font-size:15px}
+.cs-av.sm{width:32px;height:32px;font-size:12px;background:#efeff0;color:#3a3b40}
+.cs-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.cs-card{background:#fff;border:1px solid #e6e6e3;border-radius:12px;padding:14px 16px;min-width:0}
+.cs-card .k{margin:0;color:#5d5e64;font-size:12.5px}
+.cs-card .big{margin:6px 0 2px;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.cs-card .s{margin:0;color:#5d5e64;font-size:12.5px;line-height:1.4}
+.cs-card.dark{background:#141416;border-color:#141416;color:#fff}
+.cs-card.dark .k{color:#f3bf4b;letter-spacing:.12em;text-transform:uppercase;font-size:10.5px;font-weight:700}
+.cs-card.dark .big{color:#f3bf4b}
+.cs-card.dark .s{color:#d9dade}
+.cs-box{background:#fff;border:1px solid #e6e6e3;border-radius:12px;padding:18px 20px;min-width:0;scroll-margin-top:16px}
+.cs-box h2{font-size:17px;margin:0 0 10px;font-weight:700}
+.cs-box h3{font-size:13px;margin:4px 0 8px;color:#5d5e64;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.cs-note{color:#5d5e64;font-size:12.5px;margin:0 0 12px;line-height:1.5}
+.cs-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin:0}
+.cs-dl div{min-width:0}
+.cs-dl dt{color:#5d5e64;font-size:12px}
+.cs-dl dd{margin:2px 0 0;font-size:14px}
+.cs-table{overflow-x:auto}
+.cs-table table{width:100%;border-collapse:collapse;font-size:13.5px}
+.cs-table th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#5d5e64;font-weight:600;padding:8px 10px;border-bottom:1px solid #e6e6e3;background:#fafaf8}
+.cs-table td{padding:11px 10px;border-bottom:1px solid #efefec;vertical-align:top}
+.cs-table tr.soon td{background:#fffaf0}
+.cs-table tr.overdue td{background:#fff4f3}
+.cs-table .num{text-align:right}
+.cs-table .nowrap{white-space:nowrap}
+.cs-rule{color:#5d5e64;font-size:12.5px}
+.cs-sub{display:block;color:#5d5e64;font-size:12px;margin-top:2px;font-weight:400}
+.cs-pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.cs-pill.ok{background:#e4f3e8;color:#1f6b35}
+.cs-pill.warn{background:#fdf1d2;color:#7a5b00}
+.cs-pill.bad{background:#fde2df;color:#a3261b}
+.cs-pill.mute{background:#efeff0;color:#5d5e64}
+.cs-two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.cs-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cs-list li{display:flex;align-items:center;gap:10px;font-size:14px}
+.cs-empty{color:#8b8c92;font-size:13px}
+.cs-folder+.cs-folder{margin-top:10px}
+.cs-docs{list-style:none;margin:0;padding:0;border:1px solid #efefec;border-radius:10px}
+.cs-docs li{display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:13.5px}
+.cs-docs li+li{border-top:1px solid #efefec}
+.cs-doc-t{flex:1;min-width:0}
+.cs-doc-d{color:#5d5e64;font-size:12.5px;white-space:nowrap}
+.cs-hist{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid #f3bf4b;display:grid;gap:10px}
+.cs-hist li{font-size:13.5px;position:relative}
+.cs-hist li::before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:#f3bf4b}
+.cs-hist-d{display:inline-block;min-width:100px;color:#5d5e64;font-size:12.5px}
+.cs-team{margin-top:16px;padding:12px 14px;border:1px dashed #d8b24a;border-radius:10px;background:#fffbef}
+.cs-team ul{margin:0;padding-left:18px;font-size:13px}
+.cs-btn{display:inline-block;border:1px solid #d9d9d6;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;text-decoration:none;background:#fff}
+.cs-btn:hover{border-color:#141416}
+@media (max-width:900px){
+  .cs{grid-template-columns:1fr}
+  .cs-side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px}
+  .cs-side nav{display:flex;flex-wrap:wrap}
+  .cs-brand,.cs-foot,.cs-sec{display:none}
+  .cs-main{padding:18px 16px 48px}
+  .cs-cards{grid-template-columns:1fr 1fr}
+  .cs-dl,.cs-two{grid-template-columns:1fr}
+  .cs-view{display:none}
+  .cs-table .cs-rule{display:none}
+  .cs-table td,.cs-table th{padding:9px 8px}
+}
+html[data-theme=dark] .cs{background:#0f0f11;color:#ececef}
+html[data-theme=dark] .cs-card:not(.dark),html[data-theme=dark] .cs-box{background:#1a1b1f;border-color:#2a2b30}
+html[data-theme=dark] .cs-table th{background:#202126;border-color:#2a2b30}
+html[data-theme=dark] .cs-table td,html[data-theme=dark] .cs-docs li+li,html[data-theme=dark] .cs-docs{border-color:#2a2b30}
+html[data-theme=dark] .cs-table tr.soon td{background:#2a2414}
+html[data-theme=dark] .cs-table tr.overdue td{background:#2c1816}
+html[data-theme=dark] .cs-meta,html[data-theme=dark] .cs-sub,html[data-theme=dark] .cs-note,html[data-theme=dark] .cs-rule,html[data-theme=dark] .cs-card .k,html[data-theme=dark] .cs-card .s{color:#a9aab0}
+html[data-theme=dark] .cs-btn{background:#1a1b1f;border-color:#3a3b41}
+
+/* 0366: adding a client, the team's actions */
+.cs-btn.gold{background:#f3bf4b;border-color:#f3bf4b;color:#141416}
+.cs-btn.gold:hover{border-color:#141416}
+.cs-btn.on{border-color:#141416;background:#141416;color:#fff}
+.cs-btn:disabled{opacity:.6;cursor:default}
+.cs-add{margin-left:auto}
+.cs-upload{cursor:pointer}
+.cs-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+.cs-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:14px 0}
+.cs-form label{display:grid;gap:5px;font-size:12.5px;color:#5d5e64;min-width:0}
+.cs-form input,.cs-form select{font:inherit;font-size:14px;color:#141416;padding:8px 10px;border:1px solid #d9d9d6;border-radius:8px;background:#fff;min-width:0;width:100%;box-sizing:border-box}
+.cs-form .cs-actions{grid-column:1/-1}
+.cs-addr{display:flex;align-items:center;gap:2px;color:#141416;font-size:13.5px}
+.cs-addr input{flex:1}
+.cs-fye{display:flex;gap:8px}
+.cs-warn{color:#a3261b}
+.cs-err{color:#a3261b;font-size:13px;margin:8px 0 0}
+.cs-new{margin-top:18px;border-top:1px solid #efefec;padding-top:16px}
+.cs-new .cs-dl{margin:6px 0 14px}
+.cs-team-actions{border-color:#f3bf4b}
+@media (max-width:900px){.cs-form{grid-template-columns:1fr}}
+html[data-theme=dark] .cs-form input,html[data-theme=dark] .cs-form select{background:#141416;color:#ececef;border-color:#3a3b41}

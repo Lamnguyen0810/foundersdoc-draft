@@ -1,0 +1,87 @@
+import type { CosecCompany, CosecDeadlineKind, CosecFiling } from "./types";
+
+/**
+ * A company's deadlines, worked out from its financial year end (0364).
+ *
+ *   AGM            within 6 months after the FYE (private company):
+ *                  s 175(1)(b) Companies Act 1967
+ *   Annual return  within 7 months after the FYE (not listed):
+ *                  s 197(1)(b) Companies Act 1967
+ *   ECI            within 3 months after the FYE (IRAS; some companies are
+ *                  exempt — the team confirms)
+ *   Form C-S / C   30 November of the Year of Assessment (the FYE's
+ *                  calendar year + 1) (IRAS)
+ *
+ * Read on Singapore Statutes Online (via the firm's statute tool) on
+ * 10 Dec 2026; the tax dates are IRAS practice, to be confirmed by the team.
+ * Pure: dates in, deadlines out, so it is tested without a database.
+ */
+
+export type DeadlineStatus = "done" | "check" | "overdue" | "soon" | "later";
+
+export type Deadline = {
+  kind: CosecDeadlineKind;
+  title: string;
+  /** The financial year it belongs to, by its end date. */
+  fye: string;
+  due: string;
+  rule: string;
+  status: DeadlineStatus;
+  done?: string;
+  note?: string;
+};
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+/** The last day of the month `months` after `d`'s month (FYE + n months). */
+function monthEnd(d: Date, months: number): Date {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months + 1, 0));
+}
+const days = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000);
+
+/** The FYEs from the first one after incorporation up to `upTo` (inclusive of the next one). */
+export function fyes(c: Pick<CosecCompany, "fye" | "incorporated">, today: string): string[] {
+  const [mm, dd] = c.fye.split("-").map(Number);
+  const start = c.incorporated ?? today;
+  const out: string[] = [];
+  let y = Number(start.slice(0, 4));
+  for (let k = 0; k < 40; k++, y++) {
+    const f = iso(new Date(Date.UTC(y, mm - 1, dd)));
+    if (f <= start) continue;
+    out.push(f);
+    if (f > today) break;
+  }
+  return out;
+}
+
+export function deadlinesFor(c: CosecCompany, today: string, soonDays = 30): Deadline[] {
+  const filings = c.data.filings ?? [];
+  const doneOf = (fye: string, kind: CosecDeadlineKind): CosecFiling | undefined => filings.find((f) => f.fye === fye && f.kind === kind && f.done);
+  const out: Deadline[] = [];
+  for (const fye of fyes(c, today)) {
+    const end = new Date(`${fye}T00:00:00Z`);
+    const ya = end.getUTCFullYear() + 1;
+    const fy = `FY${end.getUTCFullYear()}`;
+    const rows: { kind: CosecDeadlineKind; title: string; due: string; rule: string }[] = [
+      { kind: "eci", title: `Estimated chargeable income (ECI) – ${fy}`, due: iso(monthEnd(end, 3)), rule: "Within 3 months of the FYE (IRAS)" },
+      { kind: "agm", title: `AGM – ${fy}`, due: iso(monthEnd(end, 6)), rule: "Within 6 months of the FYE (s 175 Companies Act)" },
+      { kind: "ar", title: `Annual return – ${fy}`, due: iso(monthEnd(end, 7)), rule: "Within 7 months of the FYE (s 197 Companies Act)" },
+      { kind: "tax", title: `Form C-S / C – YA${ya}`, due: `${ya}-11-30`, rule: `30 Nov of YA${ya} (IRAS)` },
+    ];
+    for (const r of rows) {
+      const d = doneOf(fye, r.kind);
+      const check = filings.some((f) => f.fye === fye && f.kind === r.kind && f.check && !f.done);
+      const left = days(r.due, today);
+      const status: DeadlineStatus = d ? "done" : check ? "check" : left < 0 ? "overdue" : left <= soonDays ? "soon" : "later";
+      out.push({ ...r, fye, status, done: d?.done, note: filings.find((f) => f.fye === fye && f.kind === r.kind)?.note });
+    }
+  }
+  return out.sort((a, b) => a.due.localeCompare(b.due));
+}
+
+/** The next deadline not yet done. */
+export const nextDeadline = (list: Deadline[]) => list.find((d) => d.status !== "done" && d.status !== "check");
+
+export function invoiceStatus(inv: { due: string; paid?: string }, today: string): "paid" | "due" | "overdue" {
+  if (inv.paid) return "paid";
+  return inv.due < today ? "overdue" : "due";
+}

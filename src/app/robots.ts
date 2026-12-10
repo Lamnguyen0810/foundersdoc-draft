@@ -28,6 +28,8 @@ export default function robots(): MetadataRoute.Robots {
           /* 0238: FD Sign's app and signers' private links (both noindex already) */
           "/fd-sign",
           "/sign/",
+          /* 0364: the cosec dashboards (signed-in, noindex) */
+          "/cosec",
         ],
       },
     ],
