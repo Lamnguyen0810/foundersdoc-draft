@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getUser, isAdmin } from "@/lib/supabase/server";
+import Shell, { TEAM_NAV } from "../ui/Shell";
 import NewClient from "./NewClient";
 import "../cosec.css";
 
@@ -16,24 +16,16 @@ export default async function NewCosecClientPage() {
     if (!(await isAdmin())) redirect("/cosec");
   }
   return (
-    <div className="cs">
-      <aside className="cs-side">
-        <div className="cs-brand">FOUNDERS DOC</div>
-        <p className="cs-sec">FD team</p>
-        <nav>
-          <Link href="/cosec">All cosec clients</Link>
-          <Link href="/cosec/new">+ Add client</Link>
-        </nav>
-      </aside>
-      <main className="cs-main">
-        <header className="cs-top">
-          <div>
-            <h1>Add a cosec client</h1>
-            <p className="cs-meta">From the ACRA Business Profile the client sends</p>
-          </div>
-        </header>
-        <NewClient preview={!live} />
-      </main>
-    </div>
+    <Shell groups={[TEAM_NAV]}>
+      <header className="cs-top">
+        <div className="cs-top-t">
+          <h1>Add a cosec client</h1>
+          <p className="cs-meta">
+            <span>From the ACRA Business Profile the client sends</span>
+          </p>
+        </div>
+      </header>
+      <NewClient preview={!live} />
+    </Shell>
   );
 }

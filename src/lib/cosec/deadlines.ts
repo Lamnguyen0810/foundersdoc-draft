@@ -28,6 +28,7 @@ export type Deadline = {
   rule: string;
   status: DeadlineStatus;
   done?: string;
+  notRequired?: boolean;
   note?: string;
 };
 
@@ -72,7 +73,7 @@ export function deadlinesFor(c: CosecCompany, today: string, soonDays = 30): Dea
       const check = filings.some((f) => f.fye === fye && f.kind === r.kind && f.check && !f.done);
       const left = days(r.due, today);
       const status: DeadlineStatus = d ? "done" : check ? "check" : left < 0 ? "overdue" : left <= soonDays ? "soon" : "later";
-      out.push({ ...r, fye, status, done: d?.done, note: filings.find((f) => f.fye === fye && f.kind === r.kind)?.note });
+      out.push({ ...r, fye, status, done: d?.done, notRequired: d?.notRequired || undefined, note: filings.find((f) => f.fye === fye && f.kind === r.kind)?.note });
     }
   }
   return out.sort((a, b) => a.due.localeCompare(b.due));
@@ -80,6 +81,9 @@ export function deadlinesFor(c: CosecCompany, today: string, soonDays = 30): Dea
 
 /** The next deadline not yet done. */
 export const nextDeadline = (list: Deadline[]) => list.find((d) => d.status !== "done" && d.status !== "check");
+
+/** Days from `today` to `iso` (negative: in the past). */
+export const daysUntil = (iso: string, today: string) => days(iso, today);
 
 export function invoiceStatus(inv: { due: string; paid?: string }, today: string): "paid" | "due" | "overdue" {
   if (inv.paid) return "paid";
