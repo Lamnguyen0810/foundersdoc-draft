@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SUGGESTED } from "@/lib/cosec/assistant";
 import Icon from "./Icon";
 import { askAssistant } from "./ask";
+import { useFile } from "./kit";
 
 /**
  * "Ask about this file" at the top of a client's Overview (0372): type a
@@ -11,7 +12,10 @@ import { askAssistant } from "./ask";
  * makes the assistant the first thing on the page, not a button in a corner.
  */
 export default function AskBar() {
+  const { self, team } = useFile();
   const [q, setQ] = useState("");
+  /* 0375: on a dashboard its owner keeps, only the questions that fit. */
+  const chips = self && !team ? [SUGGESTED[0], SUGGESTED[1], "When is the AGM due?", "Any open requests?"] : SUGGESTED;
   return (
     <section className="cs-ask" aria-label="Ask about this file">
       <form
@@ -31,7 +35,7 @@ export default function AskBar() {
         </button>
       </form>
       <div className="cs-chips">
-        {SUGGESTED.map((s) => (
+        {chips.map((s) => (
           <button key={s} type="button" onClick={() => askAssistant(s)}>
             {s}
           </button>

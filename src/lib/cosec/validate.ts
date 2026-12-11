@@ -1,7 +1,7 @@
 import type { CosecCompany } from "./types";
 
 /** Page names the dashboard uses itself (/cosec/new, /cosec/upcoming). */
-const RESERVED = new Set(["new", "upcoming"]);
+const RESERVED = new Set(["new", "upcoming", "start"]);
 
 /** A file the team sends to save: the right shape, sensible sizes (0366). Pure. */
 export function checkCompany(x: unknown): { ok: true; company: CosecCompany } | { ok: false; error: string } {
@@ -13,7 +13,7 @@ export function checkCompany(x: unknown): { ok: true; company: CosecCompany } | 
   if (typeof c.fye !== "string" || !/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/.test(c.fye)) return { ok: false, error: "Choose the financial year end." };
   for (const k of ["incorporated"] as const) if (c[k] && !/^\d{4}-\d{2}-\d{2}$/.test(String(c[k]))) return { ok: false, error: "A date is not in the right form." };
   const data = c.data ?? {};
-  if (typeof data !== "object" || JSON.stringify(data).length > 200_000) return { ok: false, error: "The file is too large." };
+  if (typeof data !== "object" || JSON.stringify(data).length > 500_000) return { ok: false, error: "The file is too large." };
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 300) : undefined);
   return {
     ok: true,

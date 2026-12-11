@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { setArchived, setRules, updateDetails, type Details } from "@/lib/cosec/edit";
+import { setArchived, setClientEmails, setEsopCard, setRules, updateDetails, type Details } from "@/lib/cosec/edit";
 import type { CosecCompany } from "@/lib/cosec/types";
 import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
@@ -10,7 +10,8 @@ import { MONTH_NAMES, day, fyeLabel } from "../../ui/format";
 
 /**
  * Settings (0368, team only): the company's details and FYE, the retainer,
- * the client's access, and archiving. Client login stays off until it is
+ * the client's email addresses and the ESOP card (0374), the client's access,
+ * and archiving. Client login stays off until it is
  * approved; this page only says so.
  */
 
@@ -27,20 +28,28 @@ function Row({ k, v }: { k: string; v?: string }) {
   );
 }
 
-type Panel = "company" | "fye" | "rules" | "retainer" | "archive" | null;
+type Panel = "company" | "fye" | "rules" | "retainer" | "emails" | "esop" | "archive" | null;
 
 export default function Settings() {
-  const { company: c, team } = useFile();
+  const { company: c, team, edit, self } = useFile();
   const [panel, setPanel] = useState<Panel>(null);
   const close = () => setPanel(null);
-  if (!team) return <Empty icon="settings" title="Settings are for the Founders Doc team" />;
+  if (!edit) return <Empty icon="settings" title="Settings are for the Founders Doc team" />;
   const d = detailsOf(c);
   const archived = /archiv/i.test(c.status ?? "");
   const [fm, fd] = c.fye.split("-").map(Number);
 
   return (
     <>
-      <PageHead title="Settings" desc="The company's details, its financial year end, the retainer and who can see this dashboard." />
+      <PageHead title="Settings" desc={team ? "The company's details, its financial year end, the retainer and who can see this dashboard." : "Your company's details, its financial year end and which filings it makes."} />
+      {team && self && (
+        <p className="cs-banner">
+          <Icon name="info" />
+          <span>
+            <b>Self sign-up.</b> The owner made this dashboard and keeps it themselves. Founders Doc is not the company secretary unless engaged.
+          </span>
+        </p>
+      )}
 
       <section className="cs-box">
         <div className="cs-box-h">
@@ -71,6 +80,7 @@ export default function Settings() {
         <p className="cs-note">Every deadline is worked out from this date. Change it only after the change of FYE is lodged with ACRA.</p>
       </section>
 
+
       <section className="cs-box">
         <div className="cs-box-h">
           <h3>Filing rules</h3>
@@ -87,47 +97,87 @@ export default function Settings() {
         </p>
       </section>
 
-      <section className="cs-box">
-        <div className="cs-box-h">
-          <h3>Retainer</h3>
-          <button type="button" className="cs-btn sm" onClick={() => setPanel("retainer")}>
-            <Icon name="edit" /> Edit
-          </button>
-        </div>
-        <dl className="cs-dl">
-          <Row k="Period" v={c.data.retainer?.period} />
-          <Row k="Renews" v={c.data.retainer?.renews ? day(c.data.retainer.renews) : undefined} />
-          <div className="full">
-            <dt>Covers</dt>
-            <dd>{c.data.retainer?.covers?.join(" · ") || "—"}</dd>
+      {team && (
+        <>
+        <section className="cs-box">
+          <div className="cs-box-h">
+            <h3>Retainer</h3>
+            <button type="button" className="cs-btn sm" onClick={() => setPanel("retainer")}>
+              <Icon name="edit" /> Edit
+            </button>
           </div>
-        </dl>
-      </section>
+          <dl className="cs-dl">
+            <Row k="Period" v={c.data.retainer?.period} />
+            <Row k="Renews" v={c.data.retainer?.renews ? day(c.data.retainer.renews) : undefined} />
+            <div className="full">
+              <dt>Covers</dt>
+              <dd>{c.data.retainer?.covers?.join(" · ") || "—"}</dd>
+            </div>
+          </dl>
+        </section>
 
-      <section className="cs-box">
-        <div className="cs-box-h">
-          <h3>Client access</h3>
-          <span className="cs-pill mute">Off</span>
-        </div>
-        <p className="cs-note">Only the Founders Doc team can open this dashboard for now. Client login (a one-time code by email, as for the ESOP dashboard) is switched on after it is approved.</p>
-      </section>
+        <section className="cs-box">
+          <div className="cs-box-h">
+            <h3>Client emails</h3>
+            <button type="button" className="cs-btn sm" onClick={() => setPanel("emails")}>
+              <Icon name="edit" /> Edit
+            </button>
+          </div>
+          {(c.data.clientEmails ?? []).length ? (
+            <ul className="cs-list">
+              {(c.data.clientEmails ?? []).map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="cs-big" style={{ fontSize: 15 }}>
+              Not set
+            </p>
+          )}
+          <p className="cs-note" style={{ marginTop: 10 }}>
+            The client&apos;s own addresses or domains. An email is shown to the client only when everyone on it is Founders Doc or one of these; anything else stays with the team. Set this before adding emails: it applies to emails added from then on.
+          </p>
+        </section>
 
-      <section className="cs-box danger-zone">
-        <div className="cs-box-h">
-          <h3>{archived ? "Archived" : "Archive this client"}</h3>
-          <button type="button" className={`cs-btn sm${archived ? "" : " danger-line"}`} onClick={() => setPanel("archive")}>
-            <Icon name={archived ? "undo" : "archive"} /> {archived ? "Make live again" : "Archive"}
-          </button>
-        </div>
-        <p className="cs-note">{archived ? "This client is archived: it stays on file but is listed at the bottom." : "When Founders Doc stops acting as secretary. Nothing is deleted; the file stays for the record."}</p>
-      </section>
+        <section className="cs-box">
+          <div className="cs-box-h">
+            <h3>ESOP card on the Overview</h3>
+            <span className="cs-head-act">
+              <span className={`cs-pill ${c.data.esopCard ? "ok" : "mute"}`}>{c.data.esopCard ? "On" : "Off"}</span>
+              <button type="button" className="cs-btn sm" onClick={() => setPanel("esop")}>
+                <Icon name="edit" /> Change
+              </button>
+            </span>
+          </div>
+          <p className="cs-note">For a client with an option plan: a short card on the Overview that introduces the Founders Doc ESOP dashboard. No prices or offers are shown.</p>
+        </section>
+
+        <section className="cs-box">
+          <div className="cs-box-h">
+            <h3>Client access</h3>
+            <span className="cs-pill mute">Off</span>
+          </div>
+          <p className="cs-note">Only the Founders Doc team can open this dashboard for now. Client login (a one-time code by email, as for the ESOP dashboard) is switched on after it is approved.</p>
+        </section>
+
+        <section className="cs-box danger-zone">
+          <div className="cs-box-h">
+            <h3>{archived ? "Archived" : "Archive this client"}</h3>
+            <button type="button" className={`cs-btn sm${archived ? "" : " danger-line"}`} onClick={() => setPanel("archive")}>
+              <Icon name={archived ? "undo" : "archive"} /> {archived ? "Make live again" : "Archive"}
+            </button>
+          </div>
+          <p className="cs-note">{archived ? "This client is archived: it stays on file but is listed at the bottom." : "When Founders Doc stops acting as secretary. Nothing is deleted; the file stays for the record."}</p>
+        </section>
+        </>
+      )}
 
       {panel === "company" && (
         <FormModal
           title="Edit company details"
           wide
           onClose={close}
-          change={(f) => (x) => updateDetails(x, { ...d, name: str(f, "name"), uen: str(f, "uen") || undefined, companyType: str(f, "companyType") || undefined, incorporated: str(f, "incorporated") || undefined, registeredOffice: str(f, "registeredOffice") || undefined, tag: str(f, "tag") || undefined, status: str(f, "status") || undefined })}
+          change={(f) => (x) => updateDetails(x, { ...d, name: str(f, "name"), uen: str(f, "uen") || undefined, companyType: str(f, "companyType") || undefined, incorporated: str(f, "incorporated") || undefined, registeredOffice: str(f, "registeredOffice") || undefined, tag: str(f, "tag") || undefined, status: team ? str(f, "status") || undefined : c.status })}
         >
           <Field label="Company name" name="name" value={c.name} required full />
           <Field label="UEN" name="uen" value={c.uen} />
@@ -135,7 +185,7 @@ export default function Settings() {
           <Field label="Company type" name="companyType" value={c.companyType} full />
           <TextArea label="Registered office" name="registeredOffice" value={c.registeredOffice} />
           <Field label="Short note" name="tag" value={c.tag} placeholder="e.g. ESOP holding company" />
-          <Select label="Status" name="status" value={c.status ?? "Live"} options={Array.from(new Set([c.status ?? "Live", "Live", "Archived"]))} />
+          {team && <Select label="Status" name="status" value={c.status ?? "Live"} options={Array.from(new Set([c.status ?? "Live", "Live", "Archived"]))} />}
         </FormModal>
       )}
       {panel === "fye" && (
@@ -200,6 +250,30 @@ export default function Settings() {
           <Field label="Period" name="period" value={c.data.retainer?.period} placeholder="e.g. 2026–2027" hint="Leave empty for no retainer." />
           <Field label="Renews (month)" name="renews" type="month" value={c.data.retainer?.renews?.slice(0, 7)} />
           <TextArea label="Covers (one per line)" name="covers" value={c.data.retainer?.covers?.join("\n")} placeholder={"AGM documents\nAnnual return filing"} />
+        </FormModal>
+      )}
+      {panel === "emails" && (
+        <FormModal
+          title="Client email addresses"
+          intro="One per line: a full address (name@client.com) or a whole domain (@client.com). For a personal address such as Gmail, add the full address."
+          onClose={close}
+          change={(f) => (x) => setClientEmails(x, str(f, "emails").split(/[\n,;]+/))}
+        >
+          <TextArea label="Addresses or domains" name="emails" value={(c.data.clientEmails ?? []).join("\n")} placeholder={"@client.com\nfounder@gmail.com"} />
+        </FormModal>
+      )}
+      {panel === "esop" && (
+        <FormModal title="ESOP card on the Overview" intro="Shown to the client on their Overview once client login is on. The team sees it now, as the client will." onClose={close} change={(f) => (x) => setEsopCard(x, str(f, "on") === "yes")}>
+          <Select
+            label="Show the card"
+            name="on"
+            value={c.data.esopCard ? "yes" : "no"}
+            options={[
+              ["yes", "Yes"],
+              ["no", "No"],
+            ]}
+            full
+          />
         </FormModal>
       )}
       {panel === "archive" && (

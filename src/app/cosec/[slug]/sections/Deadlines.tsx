@@ -15,7 +15,7 @@ import Who from "../../ui/Who";
 type Filter = "open" | "done" | "all";
 
 export default function Deadlines() {
-  const { company: c, today } = useFile();
+  const { company: c, today, self } = useFile();
   const all = useMemo(() => deadlinesFor(c, today), [c, today]);
   const [filter, setFilter] = useState<Filter>("open");
   const shown = all.filter((d) => (filter === "open" ? d.status !== "done" : filter === "done" ? d.status === "done" : true));
@@ -65,7 +65,7 @@ export default function Deadlines() {
                   <th>Due</th>
                   <th>Filing</th>
                   <th className="cs-rule">Rule</th>
-                  <th className="cs-rule">Waiting on</th>
+                  {!self && <th className="cs-rule">Waiting on</th>}
                   <th>Status</th>
                   <th className="act" aria-label="Actions" />
                 </tr>
@@ -89,14 +89,14 @@ export default function Deadlines() {
         </section>
       )}
       <p className="cs-note small">
-        AGM within 6 months of the FYE (s 175 Companies Act) · annual return within 7 months (s 197) · ECI within 3 months (IRAS) · Form C-S / C by 30 November of the Year of Assessment (IRAS). The team confirms each date.
+        AGM within 6 months of the FYE (s 175 Companies Act) · annual return within 7 months (s 197) · ECI within 3 months (IRAS) · Form C-S / C by 30 November of the Year of Assessment (IRAS). {self ? "These are the usual dates, worked out from the financial year end. Check each one against ACRA and IRAS: Founders Doc has not reviewed this dashboard." : "The team confirms each date."}
       </p>
     </>
   );
 }
 
 function Row({ d }: { d: Deadline }) {
-  const { today, team } = useFile();
+  const { today, team, self } = useFile();
   const st = statusOf(d);
   const left = daysUntil(d.due, today);
   const id = `${d.fye}-${d.kind}`;
@@ -182,7 +182,7 @@ function Row({ d }: { d: Deadline }) {
         {d.title}
         {d.status !== "done" && d.waitingOn === "client" && (
           <span className="cs-only-m">
-            <Who who="client" team={team} />
+            <Who who="client" team={team} self={self} />
           </span>
         )}
         {d.done && (
@@ -195,11 +195,11 @@ function Row({ d }: { d: Deadline }) {
         {d.note && <span className="cs-sub">{d.note}</span>}
       </td>
       <td className="cs-rule">{d.rule}</td>
-      <td className="cs-rule">{d.status === "done" ? "—" : <Who who={d.waitingOn} team={team} />}</td>
+      {!self && <td className="cs-rule">{d.status === "done" ? "—" : <Who who={d.waitingOn} team={team} />}</td>}
       <td>
         <span className={`cs-pill ${st.cls}`}>{st.label}</span>
       </td>
-      <td className="act">{d.byRule ? <span className="cs-sub">Set in Settings</span> : d.status === "done" ? <RowMenu items={[reopen]} /> : <RowMenu primary={done} items={[who, extend, notReq, confirm]} />}</td>
+      <td className="act">{d.byRule ? <span className="cs-sub">Set in Settings</span> : d.status === "done" ? <RowMenu items={[reopen]} /> : <RowMenu primary={done} items={self ? [extend, notReq, confirm] : [who, extend, notReq, confirm]} />}</td>
     </tr>
   );
 }

@@ -18,7 +18,8 @@ export default async function UpcomingPage() {
   const { companies, team, preview } = await teamClients("/cosec/upcoming");
   if (!team) redirect("/cosec");
   const today = todaySg();
-  const live = companies.filter((c) => !/archiv/i.test(c.status ?? ""));
+  /* 0375: not the dashboards people keep themselves. Their deadlines are theirs. */
+  const live = companies.filter((c) => !/archiv/i.test(c.status ?? "") && c.managed !== "self");
   const { upcoming } = portfolio(live, today, 60);
   const groups = [
     { key: "overdue", title: "Overdue", items: upcoming.filter((u) => u.deadline.status === "overdue") },

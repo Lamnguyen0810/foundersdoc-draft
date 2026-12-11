@@ -41,6 +41,7 @@ const PATHS: Record<string, string> = {
   moon: "M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7z",
   logout: "M10 4.5H5.5v15H10M14.5 8l4 4-4 4M18.5 12H9.5",
   archive: "M3.5 4.5h17v4h-17zM5 8.5v11h14v-11M10 12.5h4",
+  mail: "M3.5 6h17v12.5h-17zM3.5 7.2l8.5 6.3 8.5-6.3",
 };
 
 /** Dots drawn as filled circles, so they stay visible at 14–16px. */

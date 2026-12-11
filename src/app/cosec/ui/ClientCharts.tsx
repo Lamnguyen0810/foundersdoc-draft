@@ -34,8 +34,10 @@ function Ring({ parts, children }: { parts: { len: number; cls: string }[]; chil
 }
 
 export default function ClientCharts() {
-  const { company: c, today } = useFile();
+  const { company: c, today, self } = useFile();
   const base = `/cosec/${c.slug}`;
+  /* 0375: a dashboard its owner keeps has no billing to chart until Founders Doc invoices them. */
+  const noBilling = self && !(c.data.invoices ?? []).length;
   const years = filingProgress(deadlinesFor(c, today));
   const now = currentYear(years);
   const before = years.filter((y) => y.fye < (now?.fye ?? "")).slice(-2);
@@ -45,12 +47,12 @@ export default function ClientCharts() {
   const pct = (n: number) => (bTotal ? (n / bTotal) * 100 : 0);
 
   return (
-    <section className="cs-viz" aria-label="Charts">
+    <section className={`cs-viz${noBilling ? " two" : ""}`} aria-label="Charts">
       <figure className="cs-box cs-chart">
         <figcaption>
           <span>
             <b>{now ? `${now.label} filings` : "Filings"}</b>
-            <small>{now?.next ? `Next: ${now.next.title.split(" – ")[0]}, ${relDays(daysUntil(now.next.due, today))}` : "Everything filed"}</small>
+            <small>{now?.next ? `Next: ${now.next.title.split(" – ")[0]}, ${now.next.status === "check" ? "to confirm" : relDays(daysUntil(now.next.due, today))}` : "Everything filed"}</small>
           </span>
           <Link className="cs-more" href={`${base}/deadlines`}>
             Open <Icon name="arrow" size={14} />
@@ -113,43 +115,45 @@ export default function ClientCharts() {
         )}
       </figure>
 
-      <figure className="cs-box cs-chart">
-        <figcaption>
-          <span>
-            <b>Billing in {b.year}</b>
-            <small>{b.open ? `${money(b.due + b.overdue)} outstanding` : "Nothing outstanding"}</small>
-          </span>
-          <Link className="cs-more" href={`${base}/billing`}>
-            Open <Icon name="arrow" size={14} />
-          </Link>
-        </figcaption>
-        <div className="cs-split" role="img" aria-label={`Paid ${money(b.paidYear)}, not yet due ${money(b.due)}, overdue ${money(b.overdue)}`}>
-          {b.paidYear > 0 && <span className="paid" style={{ width: `${pct(b.paidYear)}%` }} />}
-          {b.due > 0 && <span className="due" style={{ width: `${pct(b.due)}%` }} />}
-          {b.overdue > 0 && <span className="over" style={{ width: `${pct(b.overdue)}%` }} />}
-          {!bTotal && <span className="none" style={{ width: "100%" }} />}
-        </div>
-        <ul className="cs-keys">
-          <li>
-            <i className="paid" />
-            <Icon name="check" size={13} /> Paid this year <b>{money(b.paidYear)}</b>
-          </li>
-          <li>
-            <i className="due" />
-            <Icon name="clock" size={13} /> Not yet due <b>{money(b.due)}</b>
-          </li>
-          <li>
-            <i className="over" />
-            <Icon name="alert" size={13} /> Overdue <b>{money(b.overdue)}</b>
-          </li>
-          {c.data.retainer && (
-            <li className="cs-keynote">
-              <Icon name="receipt" size={13} /> Retainer {c.data.retainer.period}
-              {c.data.retainer.renews ? `, renews ${day(c.data.retainer.renews)}` : ""}
+      {!noBilling && (
+        <figure className="cs-box cs-chart">
+          <figcaption>
+            <span>
+              <b>Billing in {b.year}</b>
+              <small>{b.open ? `${money(b.due + b.overdue)} outstanding` : "Nothing outstanding"}</small>
+            </span>
+            <Link className="cs-more" href={`${base}/billing`}>
+              Open <Icon name="arrow" size={14} />
+            </Link>
+          </figcaption>
+          <div className="cs-split" role="img" aria-label={`Paid ${money(b.paidYear)}, not yet due ${money(b.due)}, overdue ${money(b.overdue)}`}>
+            {b.paidYear > 0 && <span className="paid" style={{ width: `${pct(b.paidYear)}%` }} />}
+            {b.due > 0 && <span className="due" style={{ width: `${pct(b.due)}%` }} />}
+            {b.overdue > 0 && <span className="over" style={{ width: `${pct(b.overdue)}%` }} />}
+            {!bTotal && <span className="none" style={{ width: "100%" }} />}
+          </div>
+          <ul className="cs-keys">
+            <li>
+              <i className="paid" />
+              <Icon name="check" size={13} /> Paid this year <b>{money(b.paidYear)}</b>
             </li>
-          )}
-        </ul>
-      </figure>
+            <li>
+              <i className="due" />
+              <Icon name="clock" size={13} /> Not yet due <b>{money(b.due)}</b>
+            </li>
+            <li>
+              <i className="over" />
+              <Icon name="alert" size={13} /> Overdue <b>{money(b.overdue)}</b>
+            </li>
+            {c.data.retainer && (
+              <li className="cs-keynote">
+                <Icon name="receipt" size={13} /> Retainer {c.data.retainer.period}
+                {c.data.retainer.renews ? `, renews ${day(c.data.retainer.renews)}` : ""}
+              </li>
+            )}
+          </ul>
+        </figure>
+      )}
     </section>
   );
 }

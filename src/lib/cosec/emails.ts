@@ -1,0 +1,229 @@
+import type { CosecDocument } from "./types";
+
+/**
+ * A client's emails on the dashboard (0374; Rachel, 11 Dec 2026).
+ *
+ *   - Only emails between Founders Doc and the client are shown to the
+ *     client. Anything with someone else on it stays with the team.
+ *   - A BLOCKED party's emails never go on the dashboard at all: an email
+ *     they sent is refused; one that copies, addresses or quotes them is
+ *     kept for the team only and LOCKED, so it can never be shown to the
+ *     client by mistake.
+ *   - Every attachment becomes a document, with its versions kept: drafts,
+ *     signed copies and earlier Bizfiles sit under the latest one.
+ *
+ * Pure: the rules are tested without a mailbox or a database.
+ */
+
+export type Party = { name?: string; email: string };
+export type EmailAttachment = { name: string; size: number; type: string; path?: string };
+export type CosecEmail = {
+  id: string;
+  messageId: string;
+  sentAt: string; // ISO
+  subject: string;
+  from: Party;
+  to: Party[];
+  cc: Party[];
+  body: string;
+  attachments: EmailAttachment[];
+  /** "client": shown to the client. "team": Founders Doc only. */
+  visibility: "client" | "team";
+  /** Can never be shown to the client (it mentions a blocked party). */
+  locked?: boolean;
+  /** Why it is team only, in plain words. */
+  reason?: string;
+};
+
+export const FD_DOMAINS = ["foundersdoc.com"];
+
+const low = (s?: string) => (s ?? "").trim().toLowerCase();
+const domainOf = (email: string) => low(email).split("@")[1] ?? "";
+
+/** Blocked patterns: an email address, a domain ("@x.com") or a name. Matched without regard to case. */
+export function matchesBlocked(text: string, blocked: string[]): string | null {
+  const t = low(text);
+  for (const b of blocked.map(low).filter((x) => x.length >= 3)) if (t.includes(b)) return b;
+  return null;
+}
+
+/** The client's addresses: full addresses ("a@b.com") or whole domains ("@b.com" or "b.com"). */
+export function isClient(email: string, clientEmails: string[]): boolean {
+  const e = low(email);
+  return clientEmails.map(low).some((c) => (c.includes("@") && !c.startsWith("@") ? e === c : domainOf(e) === c.replace(/^@/, "")));
+}
+export const isFd = (email: string) => FD_DOMAINS.includes(domainOf(email));
+
+export type Verdict = { action: "refuse"; reason: string } | { action: "keep"; visibility: "client" | "team"; locked?: boolean; reason?: string };
+
+/**
+ * Where an email may go.
+ *
+ *   refuse        a blocked party sent it
+ *   team, locked  a blocked party is addressed, copied or quoted in it
+ *   team          someone outside Founders Doc and the client is on it, or
+ *                 the client's addresses are not set yet
+ *   client        only Founders Doc and the client are on it
+ */
+export function classifyEmail(e: Pick<CosecEmail, "from" | "to" | "cc" | "subject" | "body">, clientEmails: string[], blocked: string[]): Verdict {
+  if (matchesBlocked(`${e.from.name ?? ""} ${e.from.email}`, blocked)) return { action: "refuse", reason: "Sent by a blocked party: never on the dashboard." };
+  const others = [...e.to, ...e.cc];
+  if (others.some((p) => matchesBlocked(`${p.name ?? ""} ${p.email}`, blocked)) || matchesBlocked(`${e.subject}\n${e.body}`, blocked)) {
+    return { action: "keep", visibility: "team", locked: true, reason: "A blocked party is on this email or quoted in it: team only, always." };
+  }
+  if (!clientEmails.length) return { action: "keep", visibility: "team", reason: "The client's email addresses are not set yet (Settings)." };
+  const all = [e.from, ...others];
+  const outside = all.filter((p) => !isFd(p.email) && !isClient(p.email, clientEmails));
+  if (outside.length) return { action: "keep", visibility: "team", reason: `Someone outside Founders Doc and the client is on it: ${Array.from(new Set(outside.map((p) => low(p.email)))).slice(0, 3).join(", ")}` };
+  if (!all.some((p) => isFd(p.email)) || !all.some((p) => isClient(p.email, clientEmails))) return { action: "keep", visibility: "team", reason: "Not between Founders Doc and the client." };
+  return { action: "keep", visibility: "client" };
+}
+
+/** "RE: FW: Fwd: Subject" → "Subject", for grouping a thread under one title. */
+export const threadSubject = (s: string) => {
+  let out = s.trim();
+  for (let i = 0; i < 8; i++) {
+    const next = out.replace(/^\s*(re|fw|fwd|回复|转发)\s*(\[\d+\])?\s*:\s*/i, "");
+    if (next === out) break;
+    out = next;
+  }
+  return out.replace(/\s+/g, " ").trim() || "(no subject)";
+};
+
+/** Emails by thread subject, the thread with the newest email first; newest first inside a thread. */
+export function byThread<T extends { subject: string; sentAt: string }>(emails: T[]): { subject: string; emails: T[] }[] {
+  const map = new Map<string, T[]>();
+  for (const e of emails) {
+    const k = threadSubject(e.subject).toLowerCase();
+    map.set(k, [...(map.get(k) ?? []), e]);
+  }
+  return [...map.values()]
+    .map((list) => ({ subject: threadSubject(list[0].subject), emails: [...list].sort((a, b) => b.sentAt.localeCompare(a.sentAt)) }))
+    .sort((a, b) => b.emails[0].sentAt.localeCompare(a.emails[0].sentAt));
+}
+
+/* ── Attachments become documents ─────────────────────────────────────── */
+
+/** Signature logos, calendar invites and the like are not documents. */
+export function isDocumentFile(a: { name: string; size: number; type: string; inline?: boolean }): boolean {
+  const n = low(a.name);
+  if (!n || /\.(ics|vcf|p7s|asc|html?)$/.test(n)) return false;
+  if (/^image\//.test(a.type) && (a.inline || a.size < 40_000)) return false;
+  return /\.(pdf|docx?|xlsx?|pptx?|csv|txt|png|jpe?g|zip|xml|xbrl)$/.test(n);
+}
+
+const FOLDERS: [RegExp, string][] = [
+  [/bizfile|business profile|biz ?profile/, "Bizfile"],
+  [/register|rorc|controller|nominee/, "Registers"],
+  [/\bagm\b|annual general/, "AGM"],
+  [/financial statement|\bfs\b|accounts|xbrl|compilation|audit/, "Financial statements"],
+  [/\btax\b|\beci\b|form c|iras|computation/, "Tax"],
+  [/resolution|minutes|drcr|dr in writing|consent to act/, "Resolutions"],
+  [/esop|option|grant|vesting/, "ESOP"],
+  [/invoice|receipt|\binv[- ]?\d/, "Billing"],
+  [/engagement|\bloe\b|proposal|quotation|kyc/, "Engagement"],
+];
+export const folderOf = (name: string, subject = "") => {
+  const n = low(name).replace(/[_\-.]+/g, " ");
+  const byName = FOLDERS.find(([re]) => re.test(n));
+  if (byName) return byName[1];
+  return FOLDERS.find(([re]) => re.test(low(subject)))?.[1] ?? "Other";
+};
+
+export const statusOf = (name: string): CosecDocument["status"] => {
+  const n = low(name).replace(/[_\-.]+/g, " ");
+  if (/\b(signed|executed|completed|fully signed)\b/.test(n)) return "signed";
+  if (/\b(draft|redline|clean|for review|for signing|for signature|v\d+)\b/.test(n)) return "draft";
+  return undefined;
+};
+
+const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december";
+const DATES = new RegExp(`\\b\\d{1,2}(st|nd|rd|th)? (${MONTHS}) \\d{2,4}\\b|\\b(${MONTHS}) \\d{2,4}\\b|\\b\\d{4} \\d{2} \\d{2}\\b|\\b\\d{2} \\d{2} \\d{2,4}\\b|\\b\\d{6,8}\\b`, "g");
+
+/** The same document across versions: the file name without dates, version marks and "signed" / "draft". */
+export function familyOf(name: string): string {
+  return low(name)
+    .replace(/\.[a-z0-9]{2,5}$/, "")
+    .replace(/[_\-.()[\]]+/g, " ")
+    .replace(DATES, " ")
+    .replace(/\b(as at|as of|dated)\b/g, " ")
+    .replace(/\b(signed|executed|completed|fully|draft|final|redline|clean|copy|for review|for signing|for signature|v\d+|\d{1,2})\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const MON: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+/** "Bizfile as at 23 Sep 2026.pdf" → "2026-09-23": the date the document itself speaks to, if its name says. */
+export function dateInName(name: string): string | undefined {
+  const n = low(name).replace(/[_\-.()]+/g, " ");
+  const a = n.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)? (${MONTHS}) (\\d{4})\\b`));
+  if (a) return `${a[3]}-${String(MON[a[2].slice(0, 3)]).padStart(2, "0")}-${a[1].padStart(2, "0")}`;
+  const b = n.match(/\b(20\d{2}) (\d{2}) (\d{2})\b/);
+  if (b && Number(b[2]) <= 12 && Number(b[3]) <= 31) return `${b[1]}-${b[2]}-${b[3]}`;
+  return undefined;
+}
+
+const tidy = (name: string) => name.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+
+/** The documents an email's attachments become (already filtered to real documents). */
+export function documentsFrom(e: Pick<CosecEmail, "id" | "subject" | "sentAt" | "visibility">, attachments: EmailAttachment[]): CosecDocument[] {
+  const sent = e.sentAt.slice(0, 10);
+  return attachments.map((a) => ({
+    title: tidy(a.name),
+    folder: folderOf(a.name, e.subject),
+    date: dateInName(a.name) ?? sent,
+    received: sent,
+    status: statusOf(a.name),
+    signed: statusOf(a.name) === "signed" || undefined,
+    family: familyOf(a.name) || low(tidy(a.name)),
+    path: a.path,
+    emailId: e.id,
+    teamOnly: e.visibility === "team" || undefined,
+  }));
+}
+
+/** The documents of the emails only the team may see. They are worked out from the emails each time, and never saved on the client's file. */
+export function teamDocuments(emails: CosecEmail[]): CosecDocument[] {
+  return emails.filter((e) => e.visibility === "team").flatMap((e) => documentsFrom(e, e.attachments.filter((a) => a.path)));
+}
+
+/** A file the team uploads on its own (not with an email). */
+export function documentFromFile(name: string, path: string, today: string): CosecDocument {
+  return { title: tidy(name), folder: folderOf(name), date: dateInName(name) ?? today, received: today, status: statusOf(name), signed: statusOf(name) === "signed" || undefined, family: familyOf(name) || low(tidy(name)), path };
+}
+
+/** A file name that is safe as a place in storage: letters, numbers, dot, dash, underscore, space. */
+export const safeFileName = (n: string) => n.replace(/[^\w.\- ]+/g, "_").replace(/\s+/g, " ").trim().slice(-120) || "file";
+
+/* ── Versions ─────────────────────────────────────────────────────────── */
+
+export type DocEntry = { d: CosecDocument; i: number };
+export type Family = { key: string; folder: string; latest: DocEntry; earlier: DocEntry[] };
+
+/** The folders in the order they are shown: the Bizfile and the registers first. */
+export const FOLDER_ORDER = ["Bizfile", "Registers", "AGM", "Financial statements", "Tax", "Resolutions", "ESOP", "Engagement", "Billing", "Other"];
+const rank = (f: string) => (FOLDER_ORDER.indexOf(f) < 0 ? FOLDER_ORDER.length : FOLDER_ORDER.indexOf(f));
+
+/**
+ * Documents as families of versions. The latest is the newest by date; on the
+ * same day a signed copy beats a draft, and a later entry beats an earlier one.
+ */
+export function families(docs: CosecDocument[]): Family[] {
+  const map = new Map<string, DocEntry[]>();
+  docs.forEach((d, i) => {
+    const key = `${d.folder}|${d.family ?? familyOf(d.title) ?? d.title}`.toLowerCase();
+    map.set(key, [...(map.get(key) ?? []), { d, i }]);
+  });
+  const weight = (x: DocEntry) => `${x.d.date ?? ""}|${x.d.status === "signed" || x.d.signed ? 2 : x.d.status === "draft" ? 0 : 1}|${String(x.i).padStart(6, "0")}`;
+  return [...map.entries()]
+    .map(([key, list]) => {
+      const sorted = [...list].sort((a, b) => weight(b).localeCompare(weight(a)));
+      return { key, folder: sorted[0].d.folder, latest: sorted[0], earlier: sorted.slice(1) };
+    })
+    .sort((a, b) => rank(a.folder) - rank(b.folder) || (b.latest.d.date ?? "").localeCompare(a.latest.d.date ?? "") || a.latest.d.title.localeCompare(b.latest.d.title));
+}
+
+/** The newest Bizfile on the file and the date it speaks to ("latest as at"). */
+export function latestBizfile(docs: CosecDocument[]): CosecDocument | undefined {
+  return docs.filter((d) => d.folder === "Bizfile").sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))[0];
+}

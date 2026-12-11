@@ -81,9 +81,12 @@ export default function RegisterForm({
   supabaseUrl,
   supabaseKey,
   google,
+  next = "/draft",
 }: {
   supabaseUrl: string;
   supabaseKey: string;
+  /** Where a new account lands. "/draft" unless they came to make a company dashboard (0375: "/cosec/start"). */
+  next?: "/draft" | "/cosec/start";
   /** Google sign-in is only offered where FD has configured the provider. */
   google: boolean;
 }) {
@@ -134,7 +137,7 @@ export default function RegisterForm({
           captchaToken: captcha ?? undefined,
           /* With "Confirm email" on, the link in the email comes back here and
              the person lands in the workspace, signed in. */
-          emailRedirectTo: `${window.location.origin}/auth/confirm?next=%2Fdraft`,
+          emailRedirectTo: `${window.location.origin}/auth/confirm?next=${encodeURIComponent(next)}`,
         },
       });
       setCaptchaRound((n) => n + 1);
@@ -169,8 +172,7 @@ export default function RegisterForm({
          the sign-in card: the router can serve a payload rendered while nobody
          was signed in, and the result is a blank page on the happiest moment
          in the product. */
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/draft");
+      window.location.assign(next);
       return; // leave the button disabled while the browser navigates away
     } catch {
       setError("Could not reach the sign-up service. Check your connection and try again.");
@@ -273,7 +275,7 @@ export default function RegisterForm({
         <>
           <OrLine />
           <GoogleButton
-            next="/draft"
+            next={next}
             intent="sign-up"
             disabled={busy}
           />

@@ -45,7 +45,7 @@ export default function Billing() {
   return (
     <>
       <PageHead title="Billing" desc="Invoices and the retainer. Mark an invoice paid when the money is in.">
-        <ActionButton label="Add invoice" render={(close) => <InvoiceForm title="Add an invoice" submit="Add" onClose={close} change={(inv) => (x) => addInvoice(x, inv)} />} />
+        <ActionButton label="Add invoice" teamOnly render={(close) => <InvoiceForm title="Add an invoice" submit="Add" onClose={close} change={(inv) => (x) => addInvoice(x, inv)} />} />
       </PageHead>
 
       <section className="cs-cards three">
@@ -113,7 +113,7 @@ export default function Billing() {
                       <td>
                         <span className={`cs-pill ${st === "paid" ? "ok" : st === "overdue" ? "bad" : "warn"}`}>{st === "paid" ? `Paid ${day(inv.paid)}` : st === "overdue" ? "Overdue" : "Due"}</span>
                       </td>
-                      <td className="act">{st === "paid" ? <RowMenu items={[editItem, unpaid, cancel]} /> : <RowMenu primary={paid} items={[editItem, cancel]} />}</td>
+                      <td className="act">{st === "paid" ? <RowMenu teamOnly items={[editItem, unpaid, cancel]} /> : <RowMenu teamOnly primary={paid} items={[editItem, cancel]} />}</td>
                     </tr>
                   );
                 })}

@@ -103,7 +103,7 @@ function EntryForm({ reg, i, onClose }: { reg: Own; i: number | null; onClose: (
 const ADD: Record<Own, string> = { controllers: "Add controller", nomineeDirectors: "Add nominee director", nomineeShareholders: "Add nominee shareholder" };
 
 export default function Registers() {
-  const { company: c, today, team } = useFile();
+  const { company: c, today, edit: team } = useFile();
   const registers = registersOf(c);
   const [tab, setTab] = useState<RegisterKey>("directors");
   const [edit, setEdit] = useState<number | null>(null);

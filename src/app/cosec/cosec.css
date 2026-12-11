@@ -615,3 +615,86 @@ body:has(.cs) .cs-side{height:100vh}
   .cs-rowact .cs-btn.sm .lbl{display:none}
   .cs-modal-f{flex-wrap:wrap}
 }
+
+/* 0374: emails, document versions, the Bizfile banner and the ESOP card. Every name starts with cs-. */
+.cs-banner{display:flex;align-items:flex-start;gap:9px;margin:0;padding:10px 12px;border-radius:9px;background:var(--mute-bg);color:var(--ink2,var(--ink));font-size:13px;line-height:1.5}
+.cs-banner>svg{flex:none;margin-top:2px}
+.cs-banner>span{flex:1;min-width:0}
+.cs-banner.ok{background:var(--ok-bg);color:var(--ok)}
+.cs-banner.warn{background:var(--warn-bg);color:var(--warn)}
+.cs-banner.bad{background:var(--bad-bg);color:var(--bad)}
+.cs-banner.biz{align-items:center;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);color:var(--ink)}
+.cs-banner.biz>svg{color:var(--gold-d);margin-top:0}
+.cs-banner .cs-btn{flex:none}
+.cs-upload.off{opacity:.6;pointer-events:none}
+
+.cs-docs li.fam{display:block;padding:0;min-height:0}
+.cs-docs li.fam:hover{background:none}
+.cs-docs li.fam>ul{list-style:none;margin:0;padding:0}
+.cs-docs li.old{padding-left:46px;background:var(--hover)}
+.cs-docs li.old .cs-doc-ic{width:24px;height:24px;background:none}
+.cs-docs li.old .cs-doc-t a{font-weight:400}
+.cs-doc-x{width:28px;flex:none}
+.cs-vers{display:flex;align-items:center;gap:5px;width:100%;font:inherit;font-size:12px;font-weight:600;color:var(--mute);background:none;border:0;border-top:1px dashed var(--line2);padding:6px 18px 7px 60px;cursor:pointer;text-align:left}
+.cs-vers:hover{color:var(--ink)}
+.cs-vers[aria-expanded=true] svg{transform:rotate(180deg)}
+
+.cs-mails{list-style:none;margin:0;padding:0}
+.cs-mails>li+li{border-top:1px solid var(--line2)}
+.cs-mails>li.on{background:var(--hover)}
+.cs-mail-h{display:flex;align-items:center;gap:12px;width:100%;font:inherit;font-size:13.5px;color:inherit;background:none;border:0;padding:10px 18px;cursor:pointer;text-align:left}
+.cs-mail-h:hover{background:var(--hover)}
+.cs-mail-h .d{flex:none;width:92px;color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}
+.cs-mail-h .f{flex:1;min-width:0;display:flex;flex-direction:column}
+.cs-mail-h .f b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-mail-h .f small{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-mail-h>svg:last-child{flex:none;color:var(--faint);transition:transform .15s}
+.cs-mail-h[aria-expanded=true]>svg:last-child{transform:rotate(180deg)}
+.cs-mail-b{padding:2px 18px 16px 122px;display:grid;gap:10px}
+.cs-mail-meta{margin:0;color:var(--mute);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.cs-mail-text{margin:0;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:520px;overflow:auto}
+.cs-mail-files{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.cs-mail-files a{text-decoration:none}
+.cs-mail-b .cs-actions{margin-top:0}
+
+.cs-esop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 28px;align-items:center;border-left:4px solid var(--gold)}
+.cs-esop h3{margin:0 0 4px;font-size:16px}
+.cs-esop p{margin:0;color:var(--mute);font-size:13.5px;line-height:1.55;max-width:62ch}
+.cs-esop ul{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}
+.cs-esop li{display:inline-flex;align-items:center;gap:6px}
+.cs-esop li svg{color:var(--ok)}
+.cs-esop-cta{display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:center}
+.cs-esop-cta a{text-decoration:none;justify-content:center}
+.cs-eyebrow{display:block;color:var(--gold-d);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin-bottom:6px}
+.cs-list{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.cs-list li{background:var(--mute-bg);border-radius:999px;padding:3px 10px;font-size:12.5px;font-variant-numeric:tabular-nums}
+@media (max-width:760px){
+  .cs-banner.biz{flex-wrap:wrap}
+  .cs-mail-b{padding:2px 14px 14px}
+  .cs-mail-h{flex-wrap:wrap;gap:6px 10px;padding:10px 14px}
+  .cs-mail-h .d{width:auto}
+  .cs-mail-h .f{flex:1 1 100%;order:5}
+  .cs-docs li{flex-wrap:wrap;padding:10px 14px}
+  .cs-docs li.old{padding-left:28px}
+  .cs-vers{padding-left:28px}
+  .cs-esop{grid-template-columns:minmax(0,1fr)}
+  .cs-esop-cta{flex-direction:row;flex-wrap:wrap}
+}
+
+/* 0375: the sign-up page for your own dashboard. */
+.cs-start{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,280px);gap:20px 36px;align-items:center;border-left:4px solid var(--gold)}
+.cs-start h2{margin:0 0 12px;font-size:19px}
+.cs-start ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cs-start li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.cs-start li>svg{color:var(--ok);flex:none;margin-top:3px}
+.cs-start-cta{display:flex;flex-direction:column;gap:8px;text-align:center}
+.cs-start-cta a{text-decoration:none;justify-content:center}
+.cs-start-cta .cs-note{text-align:left;margin-bottom:4px}
+.cs-agree{display:flex;gap:10px;align-items:flex-start;margin:16px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--hover);font-size:13px;line-height:1.5;color:var(--ink2);cursor:pointer}
+.cs-agree input{margin-top:3px;flex:none;width:16px;height:16px;accent-color:var(--gold-d)}
+@media (max-width:760px){
+  .cs-start{grid-template-columns:minmax(0,1fr)}
+}
+@media (min-width:1101px){
+  .cs-viz.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
