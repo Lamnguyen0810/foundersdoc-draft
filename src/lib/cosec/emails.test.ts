@@ -137,3 +137,18 @@ test("a file with many documents still saves", () => {
   const docs = Array.from({ length: 600 }, (_, i) => documentsFrom(e, [{ name: `Resolution ${i} signed.pdf`, size: 1, type: "x", path: `sample/11111111-1111-4111-8111-111111111111/${(i % 40) + 1}-Resolution ${i} signed.pdf` }])[0]);
   assert.equal(checkCompany({ ...DEMO_COSEC, data: { ...DEMO_COSEC.data, documents: docs } }).ok, true);
 });
+
+test("more from Founders Doc: shown unless switched off; FD ESOP is not repeated beside the ESOP card", async () => {
+  const { PROMOS, promosFor } = await import("./promo");
+  const { setPromos } = await import("./edit");
+  assert.deepEqual(promosFor(DEMO_COSEC).map((p) => p.key), ["sign", "esop", "ai", "consult"]);
+  assert.deepEqual(promosFor(setEsopCard(DEMO_COSEC, true)).map((p) => p.key), ["sign", "ai", "consult"]);
+  const off = setPromos(DEMO_COSEC, false);
+  assert.deepEqual([off.data.promos, promosFor(off).length], [false, 0]);
+  assert.equal("promos" in setPromos(off, true).data, false);
+  /* Every link is to one of our own pages, and nothing quotes a price or says "free". */
+  for (const p of PROMOS) {
+    assert.match(p.href, /^\/[a-z-]+$/);
+    assert.doesNotMatch(`${p.line} ${p.cta}`, /\$|free|price|discount|%/i);
+  }
+});

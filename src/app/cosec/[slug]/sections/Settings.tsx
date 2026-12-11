@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { setArchived, setClientEmails, setEsopCard, setRules, updateDetails, type Details } from "@/lib/cosec/edit";
+import { setArchived, setClientEmails, setEsopCard, setPromos, setRules, updateDetails, type Details } from "@/lib/cosec/edit";
 import type { CosecCompany } from "@/lib/cosec/types";
 import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
@@ -28,7 +28,7 @@ function Row({ k, v }: { k: string; v?: string }) {
   );
 }
 
-type Panel = "company" | "fye" | "rules" | "retainer" | "emails" | "esop" | "archive" | null;
+type Panel = "company" | "fye" | "rules" | "retainer" | "emails" | "esop" | "promos" | "archive" | null;
 
 export default function Settings() {
   const { company: c, team, edit, self } = useFile();
@@ -154,6 +154,19 @@ export default function Settings() {
 
         <section className="cs-box">
           <div className="cs-box-h">
+            <h3>More from Founders Doc on the Overview</h3>
+            <span className="cs-head-act">
+              <span className={`cs-pill ${c.data.promos === false ? "mute" : "ok"}`}>{c.data.promos === false ? "Off" : "On"}</span>
+              <button type="button" className="cs-btn sm" onClick={() => setPanel("promos")}>
+                <Icon name="edit" /> Change
+              </button>
+            </span>
+          </div>
+          <p className="cs-note">FD Sign, FD ESOP, FD AI and FD Consult: a line each and a link to its page, and a “sign it with FD Sign” link on Documents. No prices are shown.</p>
+        </section>
+
+        <section className="cs-box">
+          <div className="cs-box-h">
             <h3>Client access</h3>
             <span className="cs-pill mute">Off</span>
           </div>
@@ -268,6 +281,20 @@ export default function Settings() {
             label="Show the card"
             name="on"
             value={c.data.esopCard ? "yes" : "no"}
+            options={[
+              ["yes", "Yes"],
+              ["no", "No"],
+            ]}
+            full
+          />
+        </FormModal>
+      )}
+      {panel === "promos" && (
+        <FormModal title="More from Founders Doc" intro="A short section on the Overview that introduces our other products, and a link to FD Sign on Documents." onClose={close} change={(f) => (x) => setPromos(x, str(f, "on") === "yes")}>
+          <Select
+            label="Show it on this dashboard"
+            name="on"
+            value={c.data.promos === false ? "no" : "yes"}
             options={[
               ["yes", "Yes"],
               ["no", "No"],
