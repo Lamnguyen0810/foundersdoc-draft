@@ -54,11 +54,13 @@ export default async function SignupPage({
   const fromDraft = from === "draft";
   /* `from=pricing`: a buy button on /pricing, so a returning customer signs in to /billing. */
   const fromPricing = from === "pricing";
+  /* `from=cosec` (0375): they came to make their own company dashboard, so a new account lands back on that page. */
+  const fromCosec = from === "cosec";
   const url = supabaseUrl();
   const key = supabasePublishableKey();
   if (!url || !key) redirect("/login");
   // Someone already signed in has no business on a sign-up screen.
-  if (await getUser()) redirect("/draft");
+  if (await getUser()) redirect(fromCosec ? "/cosec/start" : "/draft");
 
   const open = await registrationOpen();
   const google = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
@@ -71,7 +73,7 @@ export default async function SignupPage({
       <div className="login-modal" role="dialog" aria-modal="true" aria-labelledby="signup-title">
         <p className="kicker">FD AI</p>
         <h1 id="signup-title">
-          {open ? (fromDraft ? "One step before your draft" : "Start drafting free") : "New accounts are paused"}
+          {open ? (fromDraft ? "One step before your draft" : fromCosec ? "One step before your dashboard" : "Start drafting free") : "New accounts are paused"}
         </h1>
         <p className="sub">
           {open && fromDraft ? (
@@ -80,6 +82,8 @@ export default async function SignupPage({
               away — {TRIAL.credits} documents over the next {TRIAL.days} days, no card, no
               obligation.
             </>
+          ) : open && fromCosec ? (
+            <>Create your Founders Doc account, then set up your company dashboard on the next screen.</>
           ) : open ? (
             <>
               Your account opens with {TRIAL.credits} documents to use over the next {TRIAL.days}{" "}
@@ -93,7 +97,7 @@ export default async function SignupPage({
           )}
         </p>
 
-        {open && <RegisterForm supabaseUrl={url} supabaseKey={key} google={google} />}
+        {open && <RegisterForm supabaseUrl={url} supabaseKey={key} google={google} next={fromCosec ? "/cosec/start" : "/draft"} />}
 
         <p className="login-note">
           <b>Need something drafted now?</b> You do not have to wait for the software —{" "}
@@ -102,7 +106,7 @@ export default async function SignupPage({
 
         <p className="login-note" style={{ borderTop: "none", paddingTop: 0, marginTop: 10 }}>
           Already have an account?{" "}
-          <Link href={fromDraft ? "/login?next=%2Fdraft&from=draft" : fromPricing ? "/login?next=%2Fbilling" : "/login"}>Sign in</Link>.
+          <Link href={fromDraft ? "/login?next=%2Fdraft&from=draft" : fromPricing ? "/login?next=%2Fbilling" : fromCosec ? "/login?next=%2Fcosec%2Fstart" : "/login"}>Sign in</Link>.
         </p>
       </div>
     </div>

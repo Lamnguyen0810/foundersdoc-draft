@@ -99,7 +99,7 @@ function Card({ r }: { r: CosecRequest }) {
         {age.stale && <span className="cs-pill warn">No update for {age.quiet} days</span>}
         {r.status === "cancelled" && <span className="cs-pill mute">Cancelled {day(r.closed)}</span>}
         {r.status === "filed" && <span className="cs-pill ok">Completed {day(r.closed)}</span>}
-        <span className="cs-req-act">{open ? <RowMenu primary={advance} items={[edit, cancel]} /> : null}</span>
+        <span className="cs-req-act">{open ? team ? <RowMenu primary={advance} items={[edit, cancel]} /> : <RowMenu items={[cancel]} /> : null}</span>
       </div>
       <p className="cs-req-t">{r.title}</p>
       {r.detail && <p className="cs-note">{r.detail}</p>}
@@ -116,7 +116,7 @@ function Card({ r }: { r: CosecRequest }) {
 }
 
 export default function Requests() {
-  const { company: c, today, team } = useFile();
+  const { company: c, today, team, self } = useFile();
   const [tab, setTab] = useState<"open" | "closed">("open");
   const all = [...(c.data.requests ?? [])].sort((a, b) => b.opened.localeCompare(a.opened) || b.id.localeCompare(a.id));
   const open = all.filter(isOpen);
@@ -125,9 +125,22 @@ export default function Requests() {
 
   return (
     <>
-      <PageHead title="Requests" desc={team ? "Changes the client has asked for, from request to filing." : "Changes you have asked us to make, and where each one stands."}>
+      <PageHead title="Requests" desc={team ? (self ? "What this owner has asked Founders Doc to do. They keep the dashboard themselves." : "Changes the client has asked for, from request to filing.") : self ? "Ask Founders Doc to make a change for your company, and see where each request stands." : "Changes you have asked us to make, and where each one stands."}>
+        {!team && (
+          <ActionButton
+            label="New request"
+            render={(close) => (
+              <FormModal title="Send a request to Founders Doc" intro="Tell us what you need. We will contact you with a quote before any work starts; nothing is charged for sending a request." submit="Send" saved="Request sent" onClose={close} change={(f) => (x) => addRequest(x, { kind: str(f, "kind"), title: str(f, "title"), detail: str(f, "detail"), opened: today })}>
+                <Select label="What for" name="kind" value={REQUEST_KINDS[0]} options={[...REQUEST_KINDS]} full />
+                <Field label="Title (optional)" name="title" placeholder="e.g. Appoint Jane Tan as director" full />
+                <TextArea label="Details (optional)" name="detail" placeholder="What you need, in a line or two" />
+              </FormModal>
+            )}
+          />
+        )}
         <ActionButton
           label="New request"
+          teamOnly
           render={(close) => (
             <FormModal title="New request" submit="Add" saved="Request added" onClose={close} change={(f) => (x) => addRequest(x, { kind: str(f, "kind"), title: str(f, "title"), detail: str(f, "detail"), fee: feeOf(f), opened: str(f, "opened") })}>
               <Select label="What for" name="kind" value={REQUEST_KINDS[0]} options={[...REQUEST_KINDS]} />
@@ -162,7 +175,7 @@ export default function Requests() {
       ) : (
         <section className="cs-box">
           <Empty icon="inbox" title={tab === "open" ? "No open requests" : "No closed requests yet"}>
-            {tab === "open" ? "When the client asks for a change (a new director, a share transfer, a new address), add it here and track it to filing." : undefined}
+            {tab === "open" ? (team ? "When the client asks for a change (a new director, a share transfer, a new address), add it here and track it to filing." : self ? "Need a new director, a share transfer or a new Bizfile? Send a request and we will come back to you with a quote." : undefined) : undefined}
           </Empty>
         </section>
       )}

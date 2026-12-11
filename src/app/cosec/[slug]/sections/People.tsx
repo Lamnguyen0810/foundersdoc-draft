@@ -49,7 +49,7 @@ function HolderForm({ h, title, submit, onClose, change }: { h?: CosecShareholde
 }
 
 export default function People() {
-  const { company: c, today, team } = useFile();
+  const { company: c, today, edit: team, self } = useFile();
   const [edit, setEdit] = useState<number | null>(null);
   const [editH, setEditH] = useState<number | null>(null);
   const people = (c.data.people ?? []).map((p, i) => ({ p, i }));
@@ -78,7 +78,7 @@ export default function People() {
       <section className="cs-box">
         <div className="cs-box-h">
           <h3>Quick checks</h3>
-          <span className="cs-note">From the file · the team confirms</span>
+          <span className="cs-note">{self ? "From what you have entered" : "From the file · the team confirms"}</span>
         </div>
         <ul className="cs-checks">
           {checks.map((k) => (

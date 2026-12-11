@@ -1,8 +1,9 @@
 /**
  * /api/cosec/files (0374): open a file that came with a client's email, or
  * that the team uploaded.
- * Founders Doc admins only for now (client login is off; clients get file
- * access in a later step, on purpose).
+ * Founders Doc admins, and (0375) the owner of a dashboard they made
+ * themselves. A Founders Doc client's own login cannot open files yet (client
+ * login is off; that is opened in a later step, on purpose).
  *
  *   GET  ?path=<slug>/<email id>/<n>-<name>   a link to the private file
  *        that works for one minute.
@@ -12,7 +13,7 @@
 
 import { NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createClient, isAdmin } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { demoFiles } from "@/lib/cosec/demo-store";
 import { FILE_PATH } from "@/lib/cosec/edit";
 
@@ -31,7 +32,8 @@ export async function GET(req: NextRequest) {
     if (!f) return Response.json({ error: "That file could not be found." }, { status: 404 });
     return new Response(f.bytes as BodyInit, { headers: { "content-type": f.type, "content-disposition": `inline; filename="${path.split("/").pop()!.replace(/^\d+-/, "")}"`, "cache-control": "no-store" } });
   }
-  if (!(await isAdmin())) return Response.json({ error: "Only the Founders Doc team can open files for now." }, { status: 403 });
+  /* Who may open it is decided by the storage rules (supabase/158, 159): a Founders Doc admin, any file; the owner of a dashboard they made themselves, that dashboard's files; nobody else. */
+  if (!(await getUser())) return Response.json({ error: "Sign in to open this file." }, { status: 401 });
   const db = await createClient();
   const { data, error } = await db.storage.from("cosec-files").createSignedUrl(path, 60);
   if (error || !data?.signedUrl) return Response.json({ error: "That file could not be found." }, { status: 404 });

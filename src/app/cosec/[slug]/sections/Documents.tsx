@@ -62,12 +62,12 @@ function DocForm({ d, title, submit, onClose, change }: { d?: CosecDocument; tit
 }
 
 function Row({ x, latest, earlier, onEdit }: { x: DocEntry; latest: boolean; earlier?: number; onEdit?: (i: number) => void }) {
-  const { team } = useFile();
+  const { team, edit } = useFile();
   const { d, i } = x;
   const href = d.path ? fileHref(d.path) : d.href;
   const signed = d.status === "signed" || d.signed;
   /* A team-only document follows its email: it is not on the client's file, so there is nothing to edit here. */
-  const mine = team && !d.teamOnly && !!onEdit;
+  const mine = edit && !d.teamOnly && !!onEdit;
   return (
     <li className={`${mine ? "click" : ""}${latest ? "" : " old"}`} onClick={mine ? () => onEdit(i) : undefined}>
       <span className="cs-doc-ic">
@@ -108,7 +108,7 @@ function Row({ x, latest, earlier, onEdit }: { x: DocEntry; latest: boolean; ear
 }
 
 export default function Documents({ teamDocs = [], storage = null }: { teamDocs?: CosecDocument[]; storage?: Storage }) {
-  const { company: c, team, today, save } = useFile();
+  const { company: c, team, edit: canEdit, self, today, save } = useFile();
   const [q, setQ] = useState("");
   const [folder, setFolder] = useState<string | null>(null);
   const [edit, setEdit] = useState<number | null>(null);
@@ -159,7 +159,7 @@ export default function Documents({ teamDocs = [], storage = null }: { teamDocs?
   return (
     <>
       <PageHead title="Documents" desc={`${visible.length} document${visible.length === 1 ? "" : "s"} in ${folders.length} folder${folders.length === 1 ? "" : "s"}. Earlier versions are kept under the latest one.`}>
-        {team && (
+        {canEdit && (
           <label className={`cs-btn gold cs-upload${busy ? " off" : ""}`}>
             <Icon name="plus" /> {busy ? "Saving…" : "Upload files"}
             <input ref={input} type="file" multiple hidden disabled={!!busy} accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.png,.jpg,.jpeg,.zip,.xml,.xbrl" onChange={(e) => e.target.files?.length && void upload(e.target.files)} />
@@ -261,7 +261,7 @@ export default function Documents({ teamDocs = [], storage = null }: { teamDocs?
       {!visible.length && (
         <section className="cs-box">
           <Empty icon="folder" title="No documents yet">
-            {team ? "Add the client's emails on the Emails page: every attachment lands here, with its versions. Or upload files here." : "Your company's documents will show here."}
+            {team && !self ? "Add the client's emails on the Emails page: every attachment lands here, with its versions. Or upload files here." : canEdit ? "Upload your Bizfile, registers, resolutions and other company documents, or add a link. Earlier versions are kept under the latest one." : "Your company's documents will show here."}
           </Empty>
         </section>
       )}

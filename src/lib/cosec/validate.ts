@@ -1,7 +1,7 @@
 import type { CosecCompany } from "./types";
 
 /** Page names the dashboard uses itself (/cosec/new, /cosec/upcoming). */
-const RESERVED = new Set(["new", "upcoming"]);
+const RESERVED = new Set(["new", "upcoming", "start"]);
 
 /** A file the team sends to save: the right shape, sensible sizes (0366). Pure. */
 export function checkCompany(x: unknown): { ok: true; company: CosecCompany } | { ok: false; error: string } {

@@ -25,7 +25,12 @@ import Icon, { type IconName } from "./Icon";
 type Change = (c: CosecCompany) => CosecCompany;
 type FileCtx = {
   company: CosecCompany;
+  /** A Founders Doc admin. */
   team: boolean;
+  /** May change this file: the team, or the owner of a dashboard they made themselves (0375). */
+  edit: boolean;
+  /** A dashboard its owner made by signing up and keeps themselves. */
+  self: boolean;
   preview: boolean;
   today: string;
   /** Apply a change and save it. Resolves to an error message, or null when saved. */
@@ -39,7 +44,7 @@ export const useFile = () => {
   return c;
 };
 
-export function FileProvider({ company, team, preview, today, actor = "FD", children }: { company: CosecCompany; team: boolean; preview: boolean; today: string; actor?: string; children: ReactNode }) {
+export function FileProvider({ company, team, edit = team, self = false, preview, today, actor = "FD", children }: { company: CosecCompany; team: boolean; edit?: boolean; self?: boolean; preview: boolean; today: string; actor?: string; children: ReactNode }) {
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
 
@@ -78,7 +83,7 @@ export function FileProvider({ company, team, preview, today, actor = "FD", chil
   }, [note]);
 
   return (
-    <Ctx.Provider value={{ company, team, preview, today, save }}>
+    <Ctx.Provider value={{ company, team, edit, self, preview, today, save }}>
       {children}
       {note &&
         createPortal(
@@ -218,24 +223,26 @@ export function FormModal({
   );
 }
 
-/** A button that opens a pop-up form. Team only. */
+/** A button that opens a pop-up form. For whoever may change the file; `teamOnly` keeps it to Founders Doc. */
 export function ActionButton({
   label,
   icon = "plus",
   variant = "gold",
   small,
+  teamOnly,
   render,
 }: {
   label: string;
   icon?: IconName;
   variant?: "gold" | "plain";
   small?: boolean;
+  teamOnly?: boolean;
   render: (close: () => void) => ReactNode;
 }) {
-  const { team } = useFile();
+  const { team, edit } = useFile();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  if (!team) return null;
+  if (!(teamOnly ? team : edit)) return null;
   return (
     <>
       <button
@@ -266,11 +273,13 @@ export type MenuItem = {
 export function RowMenu({
   items,
   primary,
+  teamOnly,
 }: {
   items: MenuItem[];
   primary?: MenuItem;
+  teamOnly?: boolean;
 }) {
-  const { team } = useFile();
+  const { team, edit } = useFile();
   /* The menu is drawn in <body> at the button's position, so a table or a
      card that clips its overflow cannot cut it off; it opens upwards near
      the bottom of the window. */
@@ -318,7 +327,7 @@ export function RowMenu({
     };
   }, [menu, place]);
 
-  if (!team) return null;
+  if (!(teamOnly ? team : edit) || (!items.length && !primary)) return null;
   return (
     <div className="cs-rowact" ref={wrap} onClick={(e) => e.stopPropagation()}>
       {primary && (

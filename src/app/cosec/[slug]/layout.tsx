@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ClientLayout({ params, children }: { params: Promise<{ slug: string }>; children: ReactNode }) {
   const { slug } = await params;
-  const { company: c, team, preview, today, actor } = await clientFile(slug);
+  const { company: c, team, edit, self, preview, today, actor } = await clientFile(slug);
   const base = `/cosec/${c.slug}`;
   const d = deadlinesFor(c, today);
   const late = d.filter((x) => x.status === "overdue").length;
@@ -44,13 +44,14 @@ export default async function ClientLayout({ params, children }: { params: Promi
       { href: `${base}/people`, label: "People and shares", icon: "users", badge: officerIssues, tone: "bad" },
       { href: `${base}/registers`, label: "Registers", icon: "book" },
       { href: `${base}/documents`, label: "Documents", icon: "folder" },
-      { href: `${base}/emails`, label: "Emails", icon: "mail" },
-      { href: `${base}/billing`, label: "Billing", icon: "receipt", badge: open.length, tone: lateInv ? "bad" : "warn" },
+      /* 0375: a dashboard its owner keeps has no Founders Doc mailbox, and no billing until we invoice them. */
+      ...(self && !team ? [] : [{ href: `${base}/emails`, label: "Emails", icon: "mail" as const }]),
+      ...(self && !team && !(c.data.invoices ?? []).length ? [] : [{ href: `${base}/billing`, label: "Billing", icon: "receipt" as const, badge: open.length, tone: (lateInv ? "bad" : "warn") as "bad" | "warn" }]),
     ],
     /* 0371: the pages opened less often sit under "More", to keep the rail short. */
     more: [
       { href: `${base}/history`, label: "History", icon: "clock" },
-      ...(team ? [{ href: `${base}/settings`, label: "Settings", icon: "settings" as const }] : []),
+      ...(edit ? [{ href: `${base}/settings`, label: "Settings", icon: "settings" as const }] : []),
     ],
   };
 
@@ -64,8 +65,8 @@ export default async function ClientLayout({ params, children }: { params: Promi
     });
 
   return (
-    <Shell groups={team ? [client, TEAM_NAV] : [client]} foot={preview ? "Preview · sample data only." : undefined} top={<RailClient current={{ slug: c.slug, name: c.name }} clients={clients} sub={`FYE ${fyeLabel(c.fye)}`} />}>
-      <FileProvider company={c} team={team} preview={preview} today={today} actor={actor}>
+    <Shell groups={team ? [client, TEAM_NAV] : [client]} foot={preview ? "Preview · sample data only." : self ? "The dates are worked out from your financial year end. Founders Doc has not reviewed this dashboard and does not file for you unless engaged." : undefined} top={<RailClient current={{ slug: c.slug, name: c.name }} clients={clients} sub={`FYE ${fyeLabel(c.fye)}`} />}>
+      <FileProvider company={c} team={team} edit={edit} self={self} preview={preview} today={today} actor={actor}>
         <TopBar clients={clients} />
         <header className="cs-top">
           <div className="cs-av">{initials(c.name)}</div>
@@ -78,8 +79,9 @@ export default async function ClientLayout({ params, children }: { params: Promi
             </p>
           </div>
           <div className="cs-top-r">
+            {self && <span className="cs-pill mute">Self sign-up</span>}
             {c.status && <span className={`cs-pill ${/archiv|struck|ceased/i.test(c.status) ? "mute" : "ok"}`}>{c.status}</span>}
-            <span className="cs-view">{preview ? "Preview" : team ? "FD team view" : "Client view"}</span>
+            <span className="cs-view">{preview && !self ? "Preview" : team ? "FD team view" : self ? "Your dashboard" : "Client view"}</span>
           </div>
         </header>
         {children}

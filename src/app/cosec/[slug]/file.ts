@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getUser, isAdmin } from "@/lib/supabase/server";
 import { DEMO_COSEC } from "@/lib/cosec/demo";
-import { demoClient } from "@/lib/cosec/demo-store";
+import { demoClient, previewAsOwner } from "@/lib/cosec/demo-store";
 import { loadCompany } from "@/lib/cosec/load";
 import { actorOf } from "@/lib/cosec/edit";
 import type { CosecCompany } from "@/lib/cosec/types";
@@ -18,15 +18,30 @@ import type { CosecCompany } from "@/lib/cosec/types";
 
 export const todaySg = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
 
-export type ClientFile = { company: CosecCompany; team: boolean; preview: boolean; today: string; actor: string };
+/**
+ * `team`: a Founders Doc admin. `edit`: may change this file, which is the
+ * team, or (0375) the owner of a dashboard they made themselves. `self`: this
+ * is such a dashboard.
+ */
+export type ClientFile = { company: CosecCompany; team: boolean; edit: boolean; self: boolean; preview: boolean; today: string; actor: string };
 
 export const clientFile = cache(async (slug: string, path = ""): Promise<ClientFile> => {
   const today = todaySg();
-  if (!isSupabaseConfigured()) return { company: demoClient(slug), team: true, preview: true, today, actor: "FD" };
-  if (slug === "demo") return { company: DEMO_COSEC, team: await isAdmin(), preview: true, today, actor: "FD" };
+  if (!isSupabaseConfigured()) {
+    const company = demoClient(slug);
+    const self = company.managed === "self";
+    const owner = previewAsOwner();
+    return { company, team: !owner, edit: !owner || self, self, preview: true, today, actor: owner ? "Owner" : "FD" };
+  }
+  if (slug === "demo") {
+    const team = await isAdmin();
+    return { company: DEMO_COSEC, team, edit: team, self: false, preview: true, today, actor: "FD" };
+  }
   const user = await getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/cosec/${slug}${path}`)}`);
   const company = await loadCompany(slug);
   if (!company) notFound();
-  return { company, team: await isAdmin(), preview: false, today, actor: actorOf(user.email) };
+  const team = await isAdmin();
+  const self = company.managed === "self";
+  return { company, team, edit: team || (self && company.ownerId === user.id), self, preview: false, today, actor: actorOf(user.email) };
 });

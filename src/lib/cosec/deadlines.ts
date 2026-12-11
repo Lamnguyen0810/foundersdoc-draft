@@ -46,10 +46,15 @@ function monthEnd(d: Date, months: number): Date {
 }
 const days = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000);
 
-/** The FYEs from the first one after incorporation up to `upTo` (inclusive of the next one). */
-export function fyes(c: Pick<CosecCompany, "fye" | "incorporated">, today: string): string[] {
+/**
+ * The FYEs from the first one after incorporation up to `upTo` (inclusive of the next one).
+ * 0375: a file may say where its record starts (`data.trackFrom`), so a company that
+ * signs up years after it was incorporated is not shown every past year as overdue.
+ */
+export function fyes(c: Pick<CosecCompany, "fye" | "incorporated"> & { data?: { trackFrom?: string } }, today: string): string[] {
   const [mm, dd] = c.fye.split("-").map(Number);
-  const start = c.incorporated ?? today;
+  const from = c.data?.trackFrom;
+  const start = from && (!c.incorporated || from > c.incorporated) ? from : (c.incorporated ?? today);
   const out: string[] = [];
   let y = Number(start.slice(0, 4));
   for (let k = 0; k < 40; k++, y++) {

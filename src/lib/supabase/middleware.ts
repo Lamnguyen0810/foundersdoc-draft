@@ -100,6 +100,9 @@ const PUBLIC_PATHS = [
   // The published blog posts, for the cards on the public blog page (055).
   // Read-only, and row-level security returns published rows only.
   "/api/blog",
+  // 0375: the sign-up page for your own company dashboard. While sign-up is locked (supabase/159) it only
+  // says "not open yet"; the form is shown to nobody who is signed out, and making a dashboard needs an account.
+  "/cosec/start",
 ];
 
 /** The static marketing pages, served from `public/` (see next.config.ts). */

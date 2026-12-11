@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { isAdmin } from "@/lib/supabase/server";
+import { getUser, isAdmin } from "@/lib/supabase/server";
+import { signupOpen } from "@/lib/cosec/load";
 import { pdfLines } from "@/lib/sign/pdfjs-node";
 import { parseBizfile } from "@/lib/cosec/bizfile";
 
@@ -9,7 +10,8 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
-  if (isSupabaseConfigured() && !(await isAdmin())) return Response.json({ error: "Only the Founders Doc team can add clients." }, { status: 403 });
+  /* 0375: also someone signed in who is making their own dashboard, while sign-up is open. */
+  if (isSupabaseConfigured() && !(await isAdmin()) && !((await getUser()) && (await signupOpen()))) return Response.json({ error: "Only the Founders Doc team can add clients." }, { status: 403 });
   let file: File | null = null;
   try {
     const f = (await req.formData()).get("file");

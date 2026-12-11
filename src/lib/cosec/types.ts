@@ -138,6 +138,8 @@ export type CosecData = {
   history?: CosecEvent[];
   requests?: CosecRequest[];
   rules?: CosecRules;
+  /** 0375: the day this file's record starts. Financial years that ended on or before it are not listed (a company that signs up years after incorporation). */
+  trackFrom?: string;
   /** The client's own email addresses or domains ("@client.com"): only emails between these and Founders Doc are shown to the client (0374). */
   clientEmails?: string[];
   /** Show the "run your ESOP with us" card on the Overview (0374). */
@@ -163,6 +165,10 @@ export type CosecCompany = {
   /** The row's updated_at when it was read: a save is refused if the file
    *  changed since (two people editing at once). */
   version?: string;
+  /** 0375: "self" when the owner made this dashboard by signing up and keeps it themselves; absent when Founders Doc keeps the file. Set by the database only. */
+  managed?: "self";
+  /** The account that made a "self" dashboard. Set by the database only. */
+  ownerId?: string;
 };
 
 export type CosecDeadlineKind = "eci" | "agm" | "ar" | "tax" | "renewal";

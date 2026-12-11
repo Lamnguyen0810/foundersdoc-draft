@@ -9,6 +9,7 @@ import ClientsTable, { type ClientListRow } from "./ClientsTable";
 import ExportAll from "./ExportAll";
 import Glance from "./ui/Glance";
 import { todaySg } from "./[slug]/file";
+import { signupOpen } from "@/lib/cosec/load";
 import "./cosec.css";
 
 /** All cosec clients (0364; 0368: totals, search and filters). Founders Doc admins only. A client's own login goes straight to its file. */
@@ -50,13 +51,20 @@ export default async function CosecClientsPage() {
   const { companies, team, preview } = await teamClients("/cosec");
   if (!team) {
     if (companies.length === 1) redirect(`/cosec/${companies[0].slug}`);
-    if (!companies.length) return <NoDashboard />;
+    if (!companies.length) {
+      /* 0375: while sign-up is open, someone with no dashboard yet can make their own. */
+      if (!preview && (await signupOpen())) redirect("/cosec/start");
+      return <NoDashboard />;
+    }
   }
   const today = todaySg();
-  const live = companies.filter((c) => !/archiv/i.test(c.status ?? ""));
+  /* 0375: dashboards people made themselves are listed apart. Founders Doc is not their secretary, so they are not counted with the clients. */
+  const ours = companies.filter((c) => c.managed !== "self");
+  const selfMade = portfolio(companies.filter((c) => c.managed === "self"), today).rows;
+  const live = ours.filter((c) => !/archiv/i.test(c.status ?? ""));
   const { rows, totals } = portfolio(live, today);
-  const archived = portfolio(companies.filter((c) => /archiv/i.test(c.status ?? "")), today).rows;
-  const list: ClientListRow[] = [...rows, ...archived].map((r) => ({
+  const archived = portfolio(ours.filter((c) => /archiv/i.test(c.status ?? "")), today).rows;
+  const toRow = (r: (typeof rows)[number]): ClientListRow => ({
     slug: r.company.slug,
     name: r.company.name,
     uen: r.company.uen,
@@ -72,7 +80,9 @@ export default async function CosecClientsPage() {
     outstanding: r.outstanding,
     withClient: r.withClient,
     openRequests: r.openRequests,
-  }));
+  });
+  const list: ClientListRow[] = [...rows, ...archived].map(toRow);
+  const selfRequests = selfMade.reduce((n, r) => n + r.openRequests, 0);
 
   const tiles = [
     { k: "Clients", big: String(totals.clients), s: archived.length ? `${archived.length} archived` : "Founders Doc is secretary", icon: "building" as const },
@@ -119,6 +129,17 @@ export default async function CosecClientsPage() {
 
       <PageHead title="Clients" desc="Sorted by the next deadline. Click a client to open its file." />
       <ClientsTable rows={list} today={today} />
+
+      {team && selfMade.length > 0 && (
+        <>
+          <PageHead title={`Self sign-ups (${selfMade.length})`} desc={`Dashboards people made themselves. Founders Doc is not their company secretary unless engaged.${selfRequests ? ` ${selfRequests} open request${selfRequests === 1 ? "" : "s"} to answer.` : ""}`}>
+            <Link className="cs-btn" href="/cosec/start">
+              <Icon name="arrow" /> Sign-up page
+            </Link>
+          </PageHead>
+          <ClientsTable rows={selfMade.map(toRow)} today={today} />
+        </>
+      )}
     </Shell>
   );
 }

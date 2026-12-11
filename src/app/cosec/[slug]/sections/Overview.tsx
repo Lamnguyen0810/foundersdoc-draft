@@ -17,7 +17,7 @@ import ClientCharts from "../../ui/ClientCharts";
 type Attention = { tone: "bad" | "warn" | "info"; icon: IconName; text: string; sub?: string; href: string };
 
 export default function Overview() {
-  const { company: c, today, team } = useFile();
+  const { company: c, today, team, edit, self } = useFile();
   const base = `/cosec/${c.slug}`;
   const deadlines = deadlinesFor(c, today);
   const invoices = c.data.invoices ?? [];
@@ -64,7 +64,7 @@ export default function Overview() {
                   ) : s.deadline.status === "done" ? (
                     s.deadline.notRequired ? "Not required" : `Done ${day(s.deadline.done)}`
                   ) : (
-                    <Who who={s.deadline.waitingOn} team={team} />
+                    <Who who={s.deadline.waitingOn} team={team} self={self} />
                   )}
                 </span>
               </li>
@@ -74,6 +74,24 @@ export default function Overview() {
       )}
 
       <ClientCharts />
+
+      {self && (
+        <section className="cs-box cs-esop">
+          <div>
+            <span className="cs-eyebrow">Company secretary</span>
+            <h3>Would you like Founders Doc to take care of this for you?</h3>
+            <p>You keep this dashboard yourself: the dates are worked out from your financial year end and nothing here is filed for you. As your company secretary, we prepare and lodge your AGM documents and annual return, and keep your registers up to date.</p>
+          </div>
+          <div className="cs-esop-cta">
+            <a className="cs-btn gold" href="/fd-consult">
+              Speak to us
+            </a>
+            <Link className="cs-btn" href={`${base}/requests`}>
+              Send a request
+            </Link>
+          </div>
+        </section>
+      )}
 
       {c.data.esopCard && (
         <section className="cs-box cs-esop">
@@ -162,7 +180,7 @@ export default function Overview() {
         <section className="cs-box">
           <div className="cs-box-h">
             <h3>Company</h3>
-            {team && (
+            {edit && (
               <Link className="cs-more" href={`${base}/settings`}>
                 <Icon name="edit" size={14} /> Edit
               </Link>
