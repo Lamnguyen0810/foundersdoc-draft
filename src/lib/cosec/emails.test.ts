@@ -198,3 +198,39 @@ test("check again: emails already added are sorted by today's rules; choices mad
   /* Nothing to do the second time. */
   assert.deepEqual(resort([mail({ id: id(9), visibility: "client" })], ["@client.example"], BLOCKED), []);
 });
+
+test("dates in file names the way Founders Doc writes them: day first, no spaces", () => {
+  assert.equal(dateInName("2. Bizfile as at 230926.pdf", "2026-09-24"), "2026-09-23");
+  assert.equal(dateInName("1. Bizfile as at 131125.pdf", "2025-11-13"), "2025-11-13");
+  assert.equal(dateInName("Bizfile 23.09.2026.pdf"), "2026-09-23");
+  assert.equal(dateInName("Bizfile_23092026.pdf"), "2026-09-23");
+  assert.equal(dateInName("Bizfile_20260923.pdf"), "2026-09-23");
+  assert.equal(dateInName("AGM minutes 23-09-26.pdf", "2026-10-01"), "2026-09-23");
+  /* A number that could be read two ways: day first, unless that would be after the day it was received. */
+  assert.equal(dateInName("Bizfile 251113.pdf", "2025-11-14"), "2025-11-13");
+  assert.equal(dateInName("Bizfile 110126.pdf", "2026-02-01"), "2026-01-11");
+  /* Not dates: left alone, so the day it was received is used. */
+  assert.equal(dateInName("Invoice 123456.pdf", "2026-12-11"), undefined);
+  assert.equal(dateInName("Form 310299.pdf", "2026-12-11"), undefined);
+  assert.equal(dateInName("Bizfile 311226.pdf", "2026-12-11"), undefined);
+  assert.equal(dateInName("Scan 2.pdf"), undefined);
+  const [d] = documentsFrom(mail({ visibility: "client", sentAt: "2026-09-24T02:00:00Z" }), [{ name: "2. Bizfile as at 230926.pdf", size: 1, type: "application/pdf", path: "p" }]);
+  assert.deepEqual([d.folder, d.date, d.received], ["Bizfile", "2026-09-23", "2026-09-24"]);
+});
+
+test("a company has one Bizfile: every copy is a version of it, whatever it was named", () => {
+  const docs = [
+    { title: "Clout Sample I Bizfile", folder: "Bizfile", date: "2025-11-13", family: "clout sample i bizfile", path: "a" },
+    { title: "Bizfile (as at 23 Sep 2026)", folder: "Bizfile", date: "2026-09-23" },
+    { title: "2. Bizfile as at 230926", folder: "Bizfile", date: "2026-09-23", family: "bizfile", path: "b" },
+    { title: "Register of Members", folder: "Registers", date: "2026-01-01" },
+    { title: "Register of Directors", folder: "Registers", date: "2026-01-01" },
+  ];
+  const f = families(docs);
+  assert.deepEqual(f.map((x) => [x.folder, x.latest.d.title, x.earlier.map((y) => y.d.title)]), [
+    ["Bizfile", "2. Bizfile as at 230926", ["Bizfile (as at 23 Sep 2026)", "Clout Sample I Bizfile"]],
+    ["Registers", "Register of Directors", []],
+    ["Registers", "Register of Members", []],
+  ]);
+  assert.equal(latestBizfile(docs)?.date, "2026-09-23");
+});

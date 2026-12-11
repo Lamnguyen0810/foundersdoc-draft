@@ -165,13 +165,44 @@ export function familyOf(name: string): string {
 }
 
 const MON: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-/** "Bizfile as at 23 Sep 2026.pdf" → "2026-09-23": the date the document itself speaks to, if its name says. */
-export function dateInName(name: string): string | undefined {
-  const n = low(name).replace(/[_\-.()]+/g, " ");
+const realDate = (y: number, m: number, d: number): string | undefined => {
+  if (y < 2000 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return undefined;
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : undefined;
+};
+
+/**
+ * "Bizfile as at 23 Sep 2026.pdf" → "2026-09-23": the date the document itself speaks to, if its name says.
+ *
+ * 0379: also the way Founders Doc names files, day first and no spaces:
+ * "Bizfile as at 230926.pdf" → 23 Sep 2026, and "23.09.2026" / "23092026".
+ * `notAfter` is the day the file was received: a document cannot speak to a
+ * later day, which helps with a number that could be read two ways (ddmmyy
+ * or yymmdd): the reading nearest to that day, and never after it, is taken.
+ */
+export function dateInName(name: string, notAfter?: string): string | undefined {
+  const n = low(name).replace(/\.[a-z0-9]{2,5}$/, "").replace(/[_\-.()]+/g, " ");
+  const ok = (iso?: string) => (iso && (!notAfter || iso <= notAfter) ? iso : undefined);
   const a = n.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)? (${MONTHS}) (\\d{4})\\b`));
   if (a) return `${a[3]}-${String(MON[a[2].slice(0, 3)]).padStart(2, "0")}-${a[1].padStart(2, "0")}`;
   const b = n.match(/\b(20\d{2}) (\d{2}) (\d{2})\b/);
-  if (b && Number(b[2]) <= 12 && Number(b[3]) <= 31) return `${b[1]}-${b[2]}-${b[3]}`;
+  if (b && realDate(+b[1], +b[2], +b[3])) return realDate(+b[1], +b[2], +b[3]);
+  const c = n.match(/\b(\d{2}) (\d{2}) (20\d{2})\b/);
+  if (c && realDate(+c[3], +c[2], +c[1])) return realDate(+c[3], +c[2], +c[1]);
+  const e = n.match(/\b(\d{8})\b/)?.[1];
+  if (e) {
+    const ymd = e.startsWith("20") ? realDate(+e.slice(0, 4), +e.slice(4, 6), +e.slice(6, 8)) : undefined;
+    const dmy = realDate(+e.slice(4, 8), +e.slice(2, 4), +e.slice(0, 2));
+    if (ymd ?? dmy) return ymd ?? dmy;
+  }
+  const six = n.match(/\b(\d{6})\b/)?.[1] ?? n.match(/\b(\d{2}) (\d{2}) (\d{2})\b/)?.slice(1, 4).join("");
+  if (six) {
+    const dmy = ok(realDate(2000 + +six.slice(4, 6), +six.slice(2, 4), +six.slice(0, 2)));
+    const ymd = ok(realDate(2000 + +six.slice(0, 2), +six.slice(2, 4), +six.slice(4, 6)));
+    /* Both real dates: with the day it was received known, the one nearer to it; otherwise day first. */
+    if (dmy && ymd && notAfter) return dmy >= ymd ? dmy : ymd;
+    if (dmy ?? ymd) return dmy ?? ymd;
+  }
   return undefined;
 }
 
@@ -183,7 +214,7 @@ export function documentsFrom(e: Pick<CosecEmail, "id" | "subject" | "sentAt" | 
   return attachments.map((a) => ({
     title: tidy(a.name),
     folder: folderOf(a.name, e.subject),
-    date: dateInName(a.name) ?? sent,
+    date: dateInName(a.name, sent) ?? sent,
     received: sent,
     status: statusOf(a.name),
     signed: statusOf(a.name) === "signed" || undefined,
@@ -201,7 +232,7 @@ export function teamDocuments(emails: CosecEmail[]): CosecDocument[] {
 
 /** A file the team uploads on its own (not with an email). */
 export function documentFromFile(name: string, path: string, today: string): CosecDocument {
-  return { title: tidy(name), folder: folderOf(name), date: dateInName(name) ?? today, received: today, status: statusOf(name), signed: statusOf(name) === "signed" || undefined, family: familyOf(name) || low(tidy(name)), path };
+  return { title: tidy(name), folder: folderOf(name), date: dateInName(name, today) ?? today, received: today, status: statusOf(name), signed: statusOf(name) === "signed" || undefined, family: familyOf(name) || low(tidy(name)), path };
 }
 
 /** A file name that is safe as a place in storage: letters, numbers, dot, dash, underscore, space. */
@@ -223,7 +254,8 @@ const rank = (f: string) => (FOLDER_ORDER.indexOf(f) < 0 ? FOLDER_ORDER.length :
 export function families(docs: CosecDocument[]): Family[] {
   const map = new Map<string, DocEntry[]>();
   docs.forEach((d, i) => {
-    const key = `${d.folder}|${d.family ?? familyOf(d.title) ?? d.title}`.toLowerCase();
+    /* 0379: a company has one Bizfile. Whatever each copy was named, they are versions of it, the latest by the date it speaks to. */
+    const key = d.folder.toLowerCase() === "bizfile" ? "bizfile|bizfile" : `${d.folder}|${d.family ?? familyOf(d.title) ?? d.title}`.toLowerCase();
     map.set(key, [...(map.get(key) ?? []), { d, i }]);
   });
   const weight = (x: DocEntry) => `${x.d.date ?? ""}|${x.d.status === "signed" || x.d.signed ? 2 : x.d.status === "draft" ? 0 : 1}|${String(x.i).padStart(6, "0")}`;
