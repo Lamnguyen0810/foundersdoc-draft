@@ -223,6 +223,19 @@ export default function Documents({ teamDocs = [], storage = null }: { teamDocs?
         </div>
       )}
 
+      {visible.length > 0 && c.data.promos !== false && (
+        <p className="cs-note cs-hint">
+          <Icon name="pen" size={14} />
+          <span>
+            Need a document signed?{" "}
+            <a href="/e-signature" target="_blank" rel="noreferrer">
+              Send it for signing with FD Sign
+            </a>
+            . Signers need no account.
+          </span>
+        </p>
+      )}
+
       {shownFolders.map((f) => {
         const inFolder = fams.filter((x) => x.folder === f);
         return (

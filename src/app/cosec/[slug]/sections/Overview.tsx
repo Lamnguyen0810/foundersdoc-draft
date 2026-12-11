@@ -5,6 +5,7 @@ import { daysUntil, deadlinesFor, invoiceStatus, yearTimeline } from "@/lib/cose
 import { REQUEST_STEPS, openRequests, requestAge, stepOf } from "@/lib/cosec/requests";
 import { officerChecks } from "@/lib/cosec/checks";
 import { addNote } from "@/lib/cosec/edit";
+import { promosFor } from "@/lib/cosec/promo";
 import Icon, { type IconName } from "../../ui/Icon";
 import { ActionButton, Field, FormModal, str, useFile } from "../../ui/kit";
 import { day, fyeLabel, money, relDays } from "../../ui/format";
@@ -24,6 +25,7 @@ export default function Overview() {
   const open = invoices.filter((i) => invoiceStatus(i, today) !== "paid");
   const line = yearTimeline(deadlines, today);
   const requests = openRequests(c);
+  const promos = promosFor(c);
   const recent = (c.data.history ?? [])
     .map((e, i) => ({ ...e, i }))
     .sort((a, b) => b.date.localeCompare(a.date) || b.i - a.i)
@@ -175,6 +177,34 @@ export default function Overview() {
           </ul>
         </section>
       </div>
+
+      {promos.length > 0 && (
+        <section className="cs-box cs-promos" aria-label="More from Founders Doc">
+          <div className="cs-box-h">
+            <h3>More from Founders Doc</h3>
+            <span className="cs-note">Other ways we can help your company</span>
+          </div>
+          <ul>
+            {promos.map((p) => (
+              <li key={p.key}>
+                <a href={p.href} target="_blank" rel="noreferrer">
+                  <span className="cs-promo-ic">
+                    <Icon name={p.icon} size={18} />
+                  </span>
+                  <span className="cs-promo-t">
+                    <b>{p.name}</b>
+                    <small>{p.kind}</small>
+                  </span>
+                  <span className="cs-promo-l">{p.line}</span>
+                  <span className="cs-promo-go">
+                    {p.cta} <Icon name="arrow" size={14} />
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="cs-grid">
         <section className="cs-box">

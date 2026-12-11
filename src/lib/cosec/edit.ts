@@ -160,6 +160,13 @@ export function setEsopCard(c: C, on: boolean): C {
   return { ...c, data: { ...c.data, esopCard: on || undefined } };
 }
 
+/** 0376: "More from Founders Doc" on the Overview. On unless switched off, so only "off" is kept on the file. */
+export function setPromos(c: C, on: boolean): C {
+  const { promos: _was, ...data } = c.data;
+  void _was;
+  return { ...c, data: on ? data : { ...data, promos: false } };
+}
+
 export function removeDocument(c: C, i: number): C {
   const doc = at(c.data.documents, i, "document");
   return log({ ...c, data: { ...c.data, documents: (c.data.documents ?? []).filter((_, k) => k !== i) } }, `Document removed: ${doc.title}`);
