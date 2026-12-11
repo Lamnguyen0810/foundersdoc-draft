@@ -11,6 +11,10 @@
  *                                when it is already there.
  *   PATCH  { slug, id, visibility }   "client" or "team". A locked email
  *                                (it mentions a blocked party) stays "team".
+ *   DELETE { slug, id }          0377: take an email off the dashboard, with
+ *                                the files that came with it (one added to
+ *                                the wrong client, or a test). The mailbox
+ *                                it came from is not touched.
  *
  * The blocked rule is checked here AND by the database (supabase/158), so a
  * mistake in one place cannot let such an email through.
@@ -19,8 +23,9 @@
 import { NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient, isAdmin } from "@/lib/supabase/server";
-import { demoClient, demoEmails } from "@/lib/cosec/demo-store";
-import { classifyEmail, safeFileName, type CosecEmail, type Party } from "@/lib/cosec/emails";
+import { demoClient, demoEmails, demoFiles } from "@/lib/cosec/demo-store";
+import { classifyEmail, safeFileName, type CosecEmail, type EmailAttachment, type Party } from "@/lib/cosec/emails";
+import { FILE_PATH } from "@/lib/cosec/edit";
 import { EMAIL_COLUMNS, blockedList, toEmail, type EmailRow } from "@/lib/cosec/emails-store";
 import { loadCompany } from "@/lib/cosec/load";
 
@@ -129,4 +134,41 @@ export async function PATCH(req: NextRequest) {
   const { error } = await db.from("cosec_emails").update({ visibility, reason: visibility === "client" ? null : "Kept for the team by hand." }).eq("id", id);
   if (error) return Response.json({ error: "Could not save." }, { status: 400 });
   return Response.json({ ok: true });
+}
+
+export async function DELETE(req: NextRequest) {
+  const live = isSupabaseConfigured();
+  if (live && !(await isAdmin())) return Response.json({ error: "Only the Founders Doc team can remove an email." }, { status: 403 });
+  const body = (await req.json().catch(() => null)) as { slug?: unknown; id?: unknown } | null;
+  const slug = typeof body?.slug === "string" && SLUG.test(body.slug) ? body.slug : "";
+  const id = typeof body?.id === "string" && /^[0-9a-f-]{36}$/.test(body.id) ? body.id : "";
+  if (!slug || !id) return Response.json({ error: "Nothing to remove." }, { status: 400 });
+  /* Only files under this client's own folder for this email are ever removed. */
+  const mine = (list: EmailAttachment[] | null | undefined) => (list ?? []).map((a) => a.path ?? "").filter((p) => FILE_PATH.test(p) && p.startsWith(`${slug}/${id}/`));
+
+  if (!live) {
+    const list = demoEmails();
+    const i = list.findIndex((x) => x.id === id && (x as CosecEmail & { slug?: string }).slug === slug);
+    if (i < 0) return Response.json({ error: "That email is no longer there." }, { status: 404 });
+    for (const p of mine(list[i].attachments)) demoFiles().delete(p);
+    list.splice(i, 1);
+    return Response.json({ ok: true });
+  }
+
+  const db = await createClient();
+  const { data: row } = await db.from("cosec_emails").select("id, attachments, cosec_companies!inner(slug)").eq("id", id).eq("cosec_companies.slug", slug).maybeSingle();
+  if (!row) return Response.json({ error: "That email is no longer there." }, { status: 404 });
+  const { data: gone, error } = await db.from("cosec_emails").delete().eq("id", id).select("id");
+  if (error || !gone?.length) return Response.json({ error: "Could not remove that email." }, { status: 400 });
+  /* The row is gone, so nothing points at the files any more. If storage refuses, they are left behind unseen; say so. */
+  const paths = mine((row as unknown as { attachments: EmailAttachment[] | null }).attachments);
+  let filesLeft = 0;
+  if (paths.length) {
+    const { error: fileError } = await db.storage.from("cosec-files").remove(paths);
+    if (fileError) {
+      filesLeft = paths.length;
+      console.error("[cosec/emails] files not removed", slug, id, fileError.message);
+    }
+  }
+  return Response.json({ ok: true, filesLeft });
 }
