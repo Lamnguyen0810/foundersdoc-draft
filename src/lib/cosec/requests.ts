@@ -17,6 +17,7 @@ export const REQUEST_KINDS = [
   "Change of financial year end",
   "Change of an officer's particulars",
   "Dividend declaration",
+  "Buy a new ACRA Bizfile",
   "Other",
 ] as const;
 

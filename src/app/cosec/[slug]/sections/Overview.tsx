@@ -75,6 +75,31 @@ export default function Overview() {
 
       <ClientCharts />
 
+      {c.data.esopCard && (
+        <section className="cs-box cs-esop">
+          <div>
+            <span className="cs-eyebrow">Employee share options</span>
+            <h3>Keep your option plan on the Founders Doc ESOP dashboard</h3>
+            <p>Your option holders, grants, vesting dates and certificates in one place, alongside the company records we already keep for you.</p>
+            <ul>
+              {["Register of option holders", "Vesting dates worked out for you", "Reminders before each vesting", "Approvals and certificates signed online"].map((t) => (
+                <li key={t}>
+                  <Icon name="check" size={14} /> {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="cs-esop-cta">
+            <Link className="cs-btn gold" href="/esop-software">
+              See how it works <Icon name="arrow" size={14} />
+            </Link>
+            <a className="cs-btn" href="/fd-consult">
+              Speak to us
+            </a>
+          </div>
+        </section>
+      )}
+
       <div className="cs-grid">
         <section className="cs-box">
           <div className="cs-box-h">

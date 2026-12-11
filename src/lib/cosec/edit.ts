@@ -104,8 +104,13 @@ function checkDoc(d: CosecDocument): CosecDocument {
   const href = clean(d.href);
   need(!href || /^https:\/\/\S+$/.test(href), "The link must start with https://");
   need(!d.date || isDate(d.date), "Choose the document's date.");
-  return { title: title as string, folder: clean(d.folder) ?? "Other", date: d.date || undefined, href, signed: d.signed || undefined };
+  need(!d.path || FILE_PATH.test(d.path), "That file's place in storage is not valid.");
+  /* 0374: a document that came with an email keeps where its file is and which email it came with. `teamOnly` is never saved: a document the client must not see is not kept on the client's file at all. */
+  return { title: title as string, folder: clean(d.folder) ?? "Other", date: d.date || undefined, href, signed: d.signed || d.status === "signed" || undefined, received: d.received && isDate(d.received) ? d.received : undefined, status: d.status === "draft" || d.status === "signed" ? d.status : undefined, family: clean(d.family), path: d.path || undefined, emailId: d.emailId || undefined };
 }
+
+/** Where a file sits in the dashboard's private storage: <client>/<id>/<n>-<name>. */
+export const FILE_PATH = /^[a-z0-9-]{2,40}\/[0-9a-f-]{36}\/\d{1,2}-[\w.\- ]{1,130}$/;
 
 export function addDocument(c: C, d: CosecDocument): C {
   const doc = checkDoc(d);
@@ -117,6 +122,42 @@ export function updateDocument(c: C, i: number, d: CosecDocument): C {
   const documents = [...(c.data.documents ?? [])];
   documents[i] = checkDoc(d);
   return { ...c, data: { ...c.data, documents } };
+}
+
+/**
+ * 0374: the documents that came with emails shown to the client, or files the
+ * team uploaded. One history line for the lot. A document already on the file
+ * (same place in storage) is not added twice.
+ */
+export function addDocuments(c: C, docs: CosecDocument[], note?: string): C {
+  const have = new Set((c.data.documents ?? []).map((d) => d.path).filter(Boolean));
+  const fresh = docs.filter((d) => !d.teamOnly && !(d.path && have.has(d.path))).map(checkDoc);
+  if (!fresh.length) return c;
+  return log({ ...c, data: { ...c.data, documents: [...(c.data.documents ?? []), ...fresh] } }, note ?? (fresh.length === 1 ? `Document added: ${fresh[0].title}` : `${fresh.length} documents added`));
+}
+
+/** An email goes back to "team only": the documents that came with it leave the client's file (the files stay in storage). */
+export function removeEmailDocuments(c: C, emailId: string): C {
+  const documents = (c.data.documents ?? []).filter((d) => d.emailId !== emailId);
+  return documents.length === (c.data.documents ?? []).length ? c : { ...c, data: { ...c.data, documents } };
+}
+
+/* ── Emails (0374) ───────────────────────────────────────────────────── */
+
+/** The client's own addresses or domains: "name@client.com", "@client.com" or "client.com", one per line. */
+export function setClientEmails(c: C, lines: string[]): C {
+  const list = Array.from(new Set(lines.map((x) => x.trim().toLowerCase()).filter(Boolean)));
+  for (const x of list) {
+    need(/^(@?[a-z0-9-]+(\.[a-z0-9-]+)+|[^\s@]+@[a-z0-9-]+(\.[a-z0-9-]+)+)$/.test(x), `“${x}” is not an email address or a domain.`);
+    need(!/(^|@)foundersdoc\.com$/.test(x), "Founders Doc's own addresses are not the client's.");
+    need(!/(^|@)(gmail|outlook|hotmail|yahoo|icloud|live|proton|protonmail)\.[a-z.]+$/.test(x) || /^[^@]+@/.test(x), `“${x}” is a public email service: add the person's full address instead.`);
+  }
+  need(list.length <= 40, "That is too many addresses.");
+  return log({ ...c, data: { ...c.data, clientEmails: list.length ? list : undefined } }, list.length ? "Client email addresses updated" : "Client email addresses cleared");
+}
+
+export function setEsopCard(c: C, on: boolean): C {
+  return { ...c, data: { ...c.data, esopCard: on || undefined } };
 }
 
 export function removeDocument(c: C, i: number): C {

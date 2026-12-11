@@ -17,6 +17,7 @@ const PAGES: [string, string, string][] = [
   ["People and shares", "/people", "directors secretary officers shareholders members"],
   ["Registers", "/registers", "controllers rorc nominee directors shareholders members download excel pdf"],
   ["Documents", "/documents", "files bizfile resolutions financial statements"],
+  ["Emails", "/emails", "email mail correspondence thread attachments"],
   ["Billing", "/billing", "invoices retainer fees paid outstanding"],
   ["History", "/history", "activity log timeline"],
   ["Settings", "/settings", "company details fye financial year end retainer archive"],

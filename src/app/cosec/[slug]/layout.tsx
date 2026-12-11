@@ -44,6 +44,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
       { href: `${base}/people`, label: "People and shares", icon: "users", badge: officerIssues, tone: "bad" },
       { href: `${base}/registers`, label: "Registers", icon: "book" },
       { href: `${base}/documents`, label: "Documents", icon: "folder" },
+      { href: `${base}/emails`, label: "Emails", icon: "mail" },
       { href: `${base}/billing`, label: "Billing", icon: "receipt", badge: open.length, tone: lateInv ? "bad" : "warn" },
     ],
     /* 0371: the pages opened less often sit under "More", to keep the rail short. */

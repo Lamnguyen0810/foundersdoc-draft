@@ -48,6 +48,18 @@ export type CosecDocument = {
   /** Where it is kept (Drive, FD Sign), if linked. */
   href?: string;
   signed?: boolean;
+  /* 0374: documents taken from the client's emails, with their versions kept. */
+  /** The day the email carrying it was sent (`date` is the day the document itself speaks to). */
+  received?: string;
+  status?: "draft" | "signed";
+  /** The same document across versions (file name without dates and version marks). */
+  family?: string;
+  /** Where the file is kept in the dashboard's private storage. */
+  path?: string;
+  /** The email it came with. */
+  emailId?: string;
+  /** From an email only the team may see. Never saved on the client's file: the team's pages work it out from the emails. */
+  teamOnly?: boolean;
 };
 
 export type CosecInvoice = {
@@ -126,6 +138,10 @@ export type CosecData = {
   history?: CosecEvent[];
   requests?: CosecRequest[];
   rules?: CosecRules;
+  /** The client's own email addresses or domains ("@client.com"): only emails between these and Founders Doc are shown to the client (0374). */
+  clientEmails?: string[];
+  /** Show the "run your ESOP with us" card on the Overview (0374). */
+  esopCard?: boolean;
   controllers?: CosecController[];
   nomineeDirectors?: CosecNomineeDirector[];
   nomineeShareholders?: CosecNomineeShareholder[];

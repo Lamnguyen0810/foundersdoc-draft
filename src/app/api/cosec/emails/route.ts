@@ -1,0 +1,132 @@
+/**
+ * /api/cosec/emails (0374): put one email on a client's dashboard, or change
+ * who may see it. Founders Doc admins only.
+ *
+ *   POST   { slug, email }       the email's text and the NAMES of its
+ *                                attachments (the files themselves go
+ *                                straight to private storage afterwards, so
+ *                                nothing large passes through here).
+ *                                Answers { email } when kept, { refused }
+ *                                when a blocked party sent it, { duplicate }
+ *                                when it is already there.
+ *   PATCH  { slug, id, visibility }   "client" or "team". A locked email
+ *                                (it mentions a blocked party) stays "team".
+ *
+ * The blocked rule is checked here AND by the database (supabase/158), so a
+ * mistake in one place cannot let such an email through.
+ */
+
+import { NextRequest } from "next/server";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { createClient, isAdmin } from "@/lib/supabase/server";
+import { demoClient, demoEmails } from "@/lib/cosec/demo-store";
+import { classifyEmail, safeFileName, type CosecEmail, type Party } from "@/lib/cosec/emails";
+import { EMAIL_COLUMNS, blockedList, toEmail, type EmailRow } from "@/lib/cosec/emails-store";
+import { loadCompany } from "@/lib/cosec/load";
+
+export const runtime = "nodejs";
+
+const SLUG = /^[a-z0-9-]{2,40}$/;
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+const party = (v: unknown): Party | null => {
+  const p = v as { name?: unknown; email?: unknown } | null;
+  const email = text(p?.email, 254).trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+$/.test(email) ? { name: text(p?.name, 120).trim() || undefined, email } : null;
+};
+const parties = (v: unknown) => (Array.isArray(v) ? v.slice(0, 60).map(party).filter((p): p is Party => !!p) : []);
+export async function POST(req: NextRequest) {
+  const live = isSupabaseConfigured();
+  if (live && !(await isAdmin())) return Response.json({ error: "Only the Founders Doc team can add emails." }, { status: 403 });
+  const body = (await req.json().catch(() => null)) as { slug?: unknown; email?: Record<string, unknown> } | null;
+  const slug = typeof body?.slug === "string" && SLUG.test(body.slug) ? body.slug : "";
+  const e = body?.email;
+  const from = party(e?.from);
+  const sentAt = new Date(text(e?.sentAt, 40));
+  if (!slug || !e || !from || Number.isNaN(sentAt.getTime())) return Response.json({ error: "That file does not look like an email." }, { status: 400 });
+
+  const company = live ? await loadCompany(slug) : demoClient(slug);
+  if (!company || company.slug !== slug) return Response.json({ error: "That client could not be opened." }, { status: 404 });
+
+  const email: CosecEmail = {
+    id: crypto.randomUUID(),
+    messageId: text(e.messageId, 300).trim() || `${sentAt.toISOString()}|${from.email}|${text(e.subject, 200)}`,
+    sentAt: sentAt.toISOString(),
+    subject: text(e.subject, 400).trim(),
+    from,
+    to: parties(e.to),
+    cc: parties(e.cc),
+    body: text(e.body, 200_000),
+    attachments: [],
+    visibility: "team",
+  };
+  const verdict = classifyEmail(email, company.data.clientEmails ?? [], await blockedList());
+  if (verdict.action === "refuse") return Response.json({ refused: true, reason: verdict.reason });
+  email.visibility = verdict.visibility;
+  email.locked = verdict.locked;
+  email.reason = verdict.reason;
+  email.attachments = (Array.isArray(e.attachments) ? e.attachments.slice(0, 40) : []).map((a, i) => {
+    const x = a as { name?: unknown; size?: unknown; type?: unknown };
+    const name = safeFileName(text(x.name, 200));
+    return { name, size: Number(x.size) || 0, type: text(x.type, 100) || "application/octet-stream", path: `${slug}/${email.id}/${i + 1}-${name}` };
+  });
+
+  if (!live) {
+    const list = demoEmails();
+    if (list.some((x) => (x as CosecEmail & { slug?: string }).slug === slug && x.messageId === email.messageId)) return Response.json({ duplicate: true });
+    list.push({ ...email, slug } as CosecEmail);
+    return Response.json({ email });
+  }
+
+  const db = await createClient();
+  const { data: co } = await db.from("cosec_companies").select("id").eq("slug", slug).maybeSingle();
+  if (!co) return Response.json({ error: "That client could not be opened." }, { status: 404 });
+  const { data, error } = await db
+    .from("cosec_emails")
+    .insert({
+      id: email.id,
+      company_id: (co as { id: string }).id,
+      message_id: email.messageId,
+      sent_at: email.sentAt,
+      subject: email.subject,
+      from_name: email.from.name ?? null,
+      from_email: email.from.email,
+      to_list: email.to,
+      cc_list: email.cc,
+      body: email.body,
+      attachments: email.attachments,
+      visibility: email.visibility,
+      locked: !!email.locked,
+      reason: email.reason ?? null,
+    })
+    .select(EMAIL_COLUMNS)
+    .maybeSingle();
+  if (error?.code === "23505") return Response.json({ duplicate: true });
+  if (error?.code === "42501" && /blocked/i.test(error.message)) return Response.json({ refused: true, reason: "Sent by a blocked party: never on the dashboard." });
+  if (error || !data) return Response.json({ error: "Could not save that email." }, { status: 400 });
+  return Response.json({ email: toEmail(data as unknown as EmailRow) });
+}
+
+export async function PATCH(req: NextRequest) {
+  const live = isSupabaseConfigured();
+  if (live && !(await isAdmin())) return Response.json({ error: "Only the Founders Doc team can change this." }, { status: 403 });
+  const body = (await req.json().catch(() => null)) as { slug?: unknown; id?: unknown; visibility?: unknown } | null;
+  const id = typeof body?.id === "string" && /^[0-9a-f-]{36}$/.test(body.id) ? body.id : "";
+  const visibility = body?.visibility === "client" ? "client" : body?.visibility === "team" ? "team" : "";
+  if (!id || !visibility) return Response.json({ error: "Nothing to change." }, { status: 400 });
+
+  if (!live) {
+    const e = demoEmails().find((x) => x.id === id);
+    if (!e) return Response.json({ error: "That email is no longer there." }, { status: 404 });
+    if (e.locked && visibility === "client") return Response.json({ error: "This email mentions a blocked party: it can never be shown to the client." }, { status: 409 });
+    e.visibility = visibility;
+    if (visibility === "client") e.reason = undefined;
+    return Response.json({ ok: true });
+  }
+  const db = await createClient();
+  const { data: was } = await db.from("cosec_emails").select("locked").eq("id", id).maybeSingle();
+  if (!was) return Response.json({ error: "That email is no longer there." }, { status: 404 });
+  if ((was as { locked: boolean }).locked && visibility === "client") return Response.json({ error: "This email mentions a blocked party: it can never be shown to the client." }, { status: 409 });
+  const { error } = await db.from("cosec_emails").update({ visibility, reason: visibility === "client" ? null : "Kept for the team by hand." }).eq("id", id);
+  if (error) return Response.json({ error: "Could not save." }, { status: 400 });
+  return Response.json({ ok: true });
+}

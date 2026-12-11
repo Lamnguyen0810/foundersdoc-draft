@@ -1,22 +1,43 @@
 "use client";
 
-import { useState } from "react";
-import { addDocument, removeDocument, updateDocument } from "@/lib/cosec/edit";
+import { useRef, useState } from "react";
+import { addDocument, addDocuments, addRequest, removeDocument, updateDocument } from "@/lib/cosec/edit";
+import { FOLDER_ORDER, documentFromFile, families, latestBizfile, safeFileName, type DocEntry } from "@/lib/cosec/emails";
 import type { CosecCompany, CosecDocument } from "@/lib/cosec/types";
 import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
 import { ActionButton, Empty, Field, FormModal, RowMenu, Select, str, useFile } from "../../ui/kit";
 import { day } from "../../ui/format";
+import { fileHref, uploader, type Storage } from "../../ui/upload";
 
-/** Documents (0368): by folder, searchable, each one editable by the team. */
+/**
+ * Documents (0368). 0374 (Rachel, 11 Dec 2026): every version is kept. The
+ * same document's drafts, signed copies and earlier Bizfiles sit under the
+ * latest one; the Bizfile and the registers come first; and the page says
+ * what date the latest Bizfile speaks to, because "latest on file" is not
+ * "latest at ACRA".
+ *
+ * The team also sees the documents of emails kept for the team only (marked
+ * "Team only"). Those are not on the client's file: they follow their email,
+ * so they are changed from the Emails page, not here.
+ */
 
-const FOLDERS = ["Bizfile", "AGM", "Financial statements", "Tax", "Resolutions", "Registers", "ESOP", "Engagement", "Other"];
+const FOLDERS = FOLDER_ORDER;
 
 function DocForm({ d, title, submit, onClose, change }: { d?: CosecDocument; title: string; submit: string; onClose: () => void; change: (x: CosecDocument) => (c: CosecCompany) => CosecCompany }) {
   const { today, company } = useFile();
   const folders = Array.from(new Set([...FOLDERS, ...(company.data.documents ?? []).map((x) => x.folder)]));
   return (
-    <FormModal title={title} submit={submit} onClose={onClose} change={(f) => change({ title: str(f, "title"), folder: str(f, "folder"), date: str(f, "date") || undefined, href: str(f, "href") || undefined, signed: str(f, "signed") === "yes" || undefined })}>
+    <FormModal
+      title={title}
+      submit={submit}
+      onClose={onClose}
+      change={(f) => {
+        const status = str(f, "status");
+        /* Keep what the form does not show (where the file is, which email it came with). */
+        return change({ ...d, title: str(f, "title"), folder: str(f, "folder"), date: str(f, "date") || undefined, href: str(f, "href") || undefined, status: status === "signed" || status === "draft" ? status : undefined, signed: status === "signed" || undefined });
+      }}
+    >
       <Field label="Name" name="title" value={d?.title} placeholder="e.g. AGM 2027 – resolutions" required full />
       <Field label="Folder" name="folder" value={d?.folder} list="cs-folders" placeholder="Choose or type" />
       <datalist id="cs-folders">
@@ -24,39 +45,166 @@ function DocForm({ d, title, submit, onClose, change }: { d?: CosecDocument; tit
           <option key={x} value={x} />
         ))}
       </datalist>
-      <Field label="Date" name="date" type="date" value={d?.date ?? (d ? "" : today)} />
+      <Field label={d?.folder === "Bizfile" ? "As at (the date on the Bizfile)" : "Date"} name="date" type="date" value={d?.date ?? (d ? "" : today)} />
       <Select
-        label="Signed?"
-        name="signed"
-        value={d?.signed ? "yes" : ""}
+        label="Version"
+        name="status"
+        value={d?.status ?? (d?.signed ? "signed" : "")}
         options={[
-          ["", "No / not needed"],
-          ["yes", "Signed"],
+          ["", "Final / not signed"],
+          ["draft", "Draft"],
+          ["signed", "Signed"],
         ]}
       />
-      <Field label="Link (Drive or FD Sign, optional)" name="href" value={d?.href} placeholder="https://…" full hint="Clients can open the link from their dashboard, so share it with them first." />
+      {!d?.path && <Field label="Link (Drive or FD Sign, optional)" name="href" value={d?.href} placeholder="https://…" full hint="Clients can open the link from their dashboard, so share it with them first." />}
     </FormModal>
   );
 }
 
-export default function Documents() {
-  const { company: c, team } = useFile();
+function Row({ x, latest, earlier, onEdit }: { x: DocEntry; latest: boolean; earlier?: number; onEdit?: (i: number) => void }) {
+  const { team } = useFile();
+  const { d, i } = x;
+  const href = d.path ? fileHref(d.path) : d.href;
+  const signed = d.status === "signed" || d.signed;
+  /* A team-only document follows its email: it is not on the client's file, so there is nothing to edit here. */
+  const mine = team && !d.teamOnly && !!onEdit;
+  return (
+    <li className={`${mine ? "click" : ""}${latest ? "" : " old"}`} onClick={mine ? () => onEdit(i) : undefined}>
+      <span className="cs-doc-ic">
+        <Icon name="file" />
+      </span>
+      <span className="cs-doc-t">
+        {href ? (
+          <a href={href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+            {d.title} <Icon name={d.path ? "download" : "link"} size={13} />
+          </a>
+        ) : (
+          d.title
+        )}
+        {d.received && d.received !== d.date && <span className="cs-sub">Received {day(d.received)}</span>}
+      </span>
+      {latest && !!earlier && <span className="cs-pill ok">Latest</span>}
+      {!latest && <span className="cs-pill mute">Earlier version</span>}
+      {signed && <span className="cs-pill ok">Signed</span>}
+      {d.status === "draft" && <span className="cs-pill warn">Draft</span>}
+      {team && d.teamOnly && (
+        <span className="cs-pill mute" title="It came with an email kept for the team only. The client does not see it.">
+          Team only
+        </span>
+      )}
+      <span className="cs-doc-d">{d.folder === "Bizfile" && d.date ? `As at ${day(d.date)}` : day(d.date)}</span>
+      {mine ? (
+        <RowMenu
+          items={[
+            { label: "Edit", icon: "edit", render: (close) => <DocForm d={d} title="Edit document" submit="Save" onClose={close} change={(nd) => (c) => updateDocument(c, i, nd)} /> },
+            { label: "Remove", icon: "trash", danger: true, render: (close) => <FormModal title={`Remove “${d.title}”?`} intro="It comes off the dashboard. The file itself is not deleted." submit="Remove" danger onClose={close} change={() => (c) => removeDocument(c, i)} /> },
+          ]}
+        />
+      ) : (
+        <span className="cs-doc-x" />
+      )}
+    </li>
+  );
+}
+
+export default function Documents({ teamDocs = [], storage = null }: { teamDocs?: CosecDocument[]; storage?: Storage }) {
+  const { company: c, team, today, save } = useFile();
   const [q, setQ] = useState("");
   const [folder, setFolder] = useState<string | null>(null);
   const [edit, setEdit] = useState<number | null>(null);
-  const docs = (c.data.documents ?? []).map((d, i) => ({ d, i }));
-  const folders = Array.from(new Set(docs.map(({ d }) => d.folder)));
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  /* The client's file first (a document's number is its place on the file), then the team-only ones. */
+  const stored = c.data.documents ?? [];
+  const all = [...stored, ...(team ? teamDocs : [])];
+  const visible = all.map((d, i) => ({ d, i })).filter(({ d }) => team || !d.teamOnly);
+
+  /* Files the team uploads on their own, for a document that did not come with an email. */
+  async function upload(files: FileList) {
+    setError(null);
+    const put = uploader(storage);
+    const batch = crypto.randomUUID();
+    const docs: CosecDocument[] = [];
+    const failed: string[] = [];
+    const list = Array.from(files).slice(0, 40);
+    for (let n = 0; n < list.length; n++) {
+      const f = list[n];
+      setBusy(`Saving ${n + 1} of ${list.length}: ${f.name}`);
+      const path = `${c.slug}/${batch}/${n + 1}-${safeFileName(f.name)}`;
+      if (f.size > 26_214_400) failed.push(`${f.name} (over 25 MB)`);
+      else if (await put(path, f, f.type || "application/octet-stream").catch(() => false)) docs.push(documentFromFile(f.name, path, today));
+      else failed.push(f.name);
+    }
+    if (docs.length) {
+      const msg = await save((x) => addDocuments(x, docs), `${docs.length} document${docs.length === 1 ? "" : "s"} added`);
+      if (msg) failed.push(msg);
+    }
+    if (failed.length) setError(`Could not add: ${failed.slice(0, 4).join("; ")}`);
+    setBusy(null);
+    if (input.current) input.current.value = "";
+  }
   const needle = q.trim().toLowerCase();
-  const shown = docs.filter(({ d }) => (!folder || d.folder === folder) && (!needle || `${d.title} ${d.folder}`.toLowerCase().includes(needle))).sort((a, b) => (b.d.date ?? "").localeCompare(a.d.date ?? ""));
-  const shownFolders = folders.filter((f) => shown.some(({ d }) => d.folder === f));
+  const matching = new Set(visible.filter(({ d }) => (!folder || d.folder === folder) && (!needle || `${d.title} ${d.folder}`.toLowerCase().includes(needle))).map(({ i }) => i));
+  /* Families are worked out on the whole list, so the index of each document stays its place on the file. */
+  const fams = families(all)
+    .map((f) => ({ ...f, members: [f.latest, ...f.earlier].filter((m) => matching.has(m.i)) }))
+    .filter((f) => f.members.length);
+  const folders = Array.from(new Set(visible.map(({ d }) => d.folder))).sort((a, b) => (FOLDERS.indexOf(a) < 0 ? 99 : FOLDERS.indexOf(a)) - (FOLDERS.indexOf(b) < 0 ? 99 : FOLDERS.indexOf(b)));
+  const shownFolders = folders.filter((f) => fams.some((x) => x.folder === f));
+  const biz = latestBizfile(visible.map(({ d }) => d));
 
   return (
     <>
-      <PageHead title="Documents" desc={`${docs.length} document${docs.length === 1 ? "" : "s"} in ${folders.length} folder${folders.length === 1 ? "" : "s"}.`}>
-        <ActionButton label="Add document" render={(close) => <DocForm title="Add a document" submit="Add" onClose={close} change={(d) => (x) => addDocument(x, d)} />} />
+      <PageHead title="Documents" desc={`${visible.length} document${visible.length === 1 ? "" : "s"} in ${folders.length} folder${folders.length === 1 ? "" : "s"}. Earlier versions are kept under the latest one.`}>
+        {team && (
+          <label className={`cs-btn gold cs-upload${busy ? " off" : ""}`}>
+            <Icon name="plus" /> {busy ? "Saving…" : "Upload files"}
+            <input ref={input} type="file" multiple hidden disabled={!!busy} accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.png,.jpg,.jpeg,.zip,.xml,.xbrl" onChange={(e) => e.target.files?.length && void upload(e.target.files)} />
+          </label>
+        )}
+        <ActionButton label="Add a link" icon="link" variant="plain" render={(close) => <DocForm title="Add a document by link" submit="Add" onClose={close} change={(d) => (x) => addDocument(x, d)} />} />
       </PageHead>
 
-      {docs.length > 0 && (
+      {busy && (
+        <p className="cs-banner" role="status">
+          <Icon name="clock" /> {busy}
+        </p>
+      )}
+      {error && (
+        <p className="cs-err" role="alert">
+          <Icon name="alert" /> {error}
+        </p>
+      )}
+
+      <div className="cs-banner biz">
+        <Icon name="building" />
+        <span>
+          {biz ? (
+            <>
+              <b>Latest Bizfile on file: as at {day(biz.date)}.</b> It shows the company as it stood on that date. Anything filed with ACRA after it is not on it.
+            </>
+          ) : (
+            <>
+              <b>No Bizfile on file yet.</b> The ACRA Business Profile is the company&apos;s official record.
+            </>
+          )}
+        </span>
+        <ActionButton
+          label="Request a new Bizfile"
+          variant="plain"
+          small
+          render={(close) => (
+            <FormModal title="Request a new Bizfile" intro="Founders Doc buys the latest Business Profile from ACRA and adds it here. A fee applies." submit="Add request" saved="Request added" onClose={close} change={(f) => (x) => addRequest(x, { kind: "Buy a new ACRA Bizfile", title: "Buy the latest ACRA Bizfile", detail: str(f, "detail"), opened: today })}>
+              <Field label="Why it is needed (optional)" name="detail" placeholder="e.g. For the bank's account review" full />
+            </FormModal>
+          )}
+        />
+      </div>
+
+      {visible.length > 0 && (
         <div className="cs-toolbar">
           <label className="cs-search">
             <Icon name="search" />
@@ -75,58 +223,55 @@ export default function Documents() {
         </div>
       )}
 
-      {shownFolders.map((f) => (
-        <section className="cs-box flush" key={f}>
-          <div className="cs-box-h">
-            <h3>
-              <Icon name="folder" /> {f}
-            </h3>
-            <span className="cs-note">{shown.filter(({ d }) => d.folder === f).length}</span>
-          </div>
-          <ul className="cs-docs">
-            {shown
-              .filter(({ d }) => d.folder === f)
-              .map(({ d, i }) => (
-                <li key={`${d.title}-${i}`} className={team ? "click" : undefined} onClick={team ? () => setEdit(i) : undefined}>
-                  <span className="cs-doc-ic">
-                    <Icon name="file" />
-                  </span>
-                  <span className="cs-doc-t">
-                    {d.href ? (
-                      <a href={d.href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-                        {d.title} <Icon name="link" size={13} />
-                      </a>
-                    ) : (
-                      d.title
+      {shownFolders.map((f) => {
+        const inFolder = fams.filter((x) => x.folder === f);
+        return (
+          <section className="cs-box flush" key={f}>
+            <div className="cs-box-h">
+              <h3>
+                <Icon name="folder" /> {f}
+              </h3>
+              <span className="cs-note">
+                {inFolder.length} document{inFolder.length === 1 ? "" : "s"}
+                {inFolder.some((x) => x.members.length > 1) ? ` · ${inFolder.reduce((n, x) => n + x.members.length, 0)} versions` : ""}
+              </span>
+            </div>
+            <ul className="cs-docs">
+              {inFolder.map((fam) => {
+                const [first, ...rest] = fam.members;
+                const isOpen = open[fam.key] || !!needle;
+                return (
+                  <li key={fam.key} className="fam">
+                    <ul>
+                      <Row x={first} latest={first.i === fam.latest.i} earlier={fam.earlier.length} onEdit={setEdit} />
+                      {isOpen && rest.map((m) => <Row key={m.i} x={m} latest={false} onEdit={setEdit} />)}
+                    </ul>
+                    {rest.length > 0 && !needle && (
+                      <button type="button" className="cs-vers" aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [fam.key]: !o[fam.key] }))}>
+                        <Icon name="chevD" size={13} /> {isOpen ? "Hide" : "Show"} {rest.length} earlier version{rest.length === 1 ? "" : "s"}
+                      </button>
                     )}
-                  </span>
-                  {d.signed && <span className="cs-pill ok">Signed</span>}
-                  <span className="cs-doc-d">{day(d.date)}</span>
-                  <RowMenu
-                    items={[
-                      { label: "Edit", icon: "edit", render: (close) => <DocForm d={d} title="Edit document" submit="Save" onClose={close} change={(nd) => (x) => updateDocument(x, i, nd)} /> },
-                      { label: "Remove", icon: "trash", danger: true, render: (close) => <FormModal title={`Remove “${d.title}”?`} intro="It comes off the dashboard. The file itself (in Drive or FD Sign) is not touched." submit="Remove" danger onClose={close} change={() => (x) => removeDocument(x, i)} /> },
-                    ]}
-                  />
-                </li>
-              ))}
-          </ul>
-        </section>
-      ))}
-      {!docs.length && (
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+      {!visible.length && (
         <section className="cs-box">
           <Empty icon="folder" title="No documents yet">
-            Add the Bizfile, AGM papers, financial statements and tax documents as they are done.
+            {team ? "Add the client's emails on the Emails page: every attachment lands here, with its versions. Or upload files here." : "Your company's documents will show here."}
           </Empty>
         </section>
       )}
-      {docs.length > 0 && !shown.length && (
+      {visible.length > 0 && !fams.length && (
         <section className="cs-box">
           <Empty icon="search" title="No documents match" />
         </section>
       )}
 
-      {edit !== null && c.data.documents?.[edit] && <DocForm d={c.data.documents[edit]} title="Edit document" submit="Save" onClose={() => setEdit(null)} change={(nd) => (x) => updateDocument(x, edit, nd)} />}
+      {edit !== null && stored[edit] && <DocForm d={stored[edit]} title="Edit document" submit="Save" onClose={() => setEdit(null)} change={(nd) => (x) => updateDocument(x, edit, nd)} />}
     </>
   );
 }
