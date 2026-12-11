@@ -152,3 +152,49 @@ test("more from Founders Doc: shown unless switched off; FD ESOP is not repeated
     assert.doesNotMatch(`${p.line} ${p.cta}`, /\$|free|price|discount|%/i);
   }
 });
+
+test("Founders Doc's own Slack channel addresses are not a third party, and are not kept", async () => {
+  const { withoutChannels, isFdChannel } = await import("./emails");
+  const cc = [{ email: "team-channel-abc123@foundersdoc.slack.com" }, { email: "client-channel-xyz789@fdclientworkspace.slack.com" }, { email: "two@client.example" }];
+  assert.deepEqual(classifyEmail(mail({ cc }), ["@client.example"], BLOCKED), { action: "keep", visibility: "client" });
+  assert.deepEqual(withoutChannels(cc).map((p) => p.email), ["two@client.example"]);
+  /* Somebody else's Slack is still an outsider. */
+  assert.equal(isFdChannel("x@otherfirm.slack.com"), false);
+  assert.equal((classifyEmail(mail({ cc: [{ email: "x@otherfirm.slack.com" }] }), ["@client.example"], BLOCKED) as { visibility: string }).visibility, "team");
+});
+
+test("check again: emails already added are sorted by today's rules; choices made by hand and locks are kept", async () => {
+  const { resort, BY_HAND } = await import("./emails");
+  const id = (n: number) => `0000000${n}-0000-4000-8000-000000000000`;
+  const list = [
+    /* added before the client's addresses were set */
+    mail({ id: id(1), reason: "The client's email addresses are not set yet (Settings)." }),
+    /* a Slack channel in Cc kept it with the team */
+    mail({ id: id(2), cc: [{ email: "team-channel-abc123@foundersdoc.slack.com" }], reason: "Someone outside…" }),
+    /* an auditor is on it: still team only, nothing to change but the reason */
+    mail({ id: id(3), cc: [{ email: "auditor@firm.example" }], reason: "old" }),
+    /* kept for the team by hand: left alone although the rules would show it */
+    mail({ id: id(4), reason: BY_HAND.team }),
+    /* shown by hand although an outsider is on it: left alone */
+    mail({ id: id(5), visibility: "client", cc: [{ email: "auditor@firm.example" }], reason: BY_HAND.client }),
+    /* locked earlier: stays locked even if the list no longer names the party */
+    mail({ id: id(6), locked: true, reason: "A blocked party is on this email or quoted in it: team only, always." }),
+    /* shown to the client, and now it turns out a blocked party is quoted */
+    mail({ id: id(7), visibility: "client", body: "> provider@blocked.example wrote" }),
+    /* the sender is blocked now */
+    mail({ id: id(8), from: { email: "provider@blocked.example" } }),
+    /* already right */
+    mail({ id: id(9), visibility: "client" }),
+  ];
+  const plan = Object.fromEntries(resort(list, ["@client.example"], BLOCKED).map((s) => [s.id, s]));
+  assert.deepEqual(Object.keys(plan).sort(), [id(1), id(2), id(3), id(7), id(8)]);
+  assert.deepEqual([plan[id(1)].action, (plan[id(1)] as { visibility: string }).visibility, (plan[id(1)] as { reason?: string }).reason], ["set", "client", undefined]);
+  const two = plan[id(2)] as { visibility: string; cc: unknown[] };
+  assert.deepEqual([two.visibility, two.cc.length], ["client", 0]);
+  assert.equal((plan[id(3)] as { visibility: string }).visibility, "team");
+  const seven = plan[id(7)] as { visibility: string; locked: boolean };
+  assert.deepEqual([seven.visibility, seven.locked], ["team", true]);
+  assert.equal(plan[id(8)].action, "remove");
+  /* Nothing to do the second time. */
+  assert.deepEqual(resort([mail({ id: id(9), visibility: "client" })], ["@client.example"], BLOCKED), []);
+});

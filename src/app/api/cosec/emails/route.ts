@@ -11,6 +11,11 @@
  *                                when it is already there.
  *   PATCH  { slug, id, visibility }   "client" or "team". A locked email
  *                                (it mentions a blocked party) stays "team".
+ *   PATCH  { slug, recheck: true }    0378: sort the emails already there
+ *                                again by today's rules (the client's
+ *                                addresses or the blocked list changed).
+ *                                Answers what changed, so the page can move
+ *                                the documents with their emails.
  *   DELETE { slug, id }          0377: take an email off the dashboard, with
  *                                the files that came with it (one added to
  *                                the wrong client, or a test). The mailbox
@@ -24,9 +29,9 @@ import { NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient, isAdmin } from "@/lib/supabase/server";
 import { demoClient, demoEmails, demoFiles } from "@/lib/cosec/demo-store";
-import { classifyEmail, safeFileName, type CosecEmail, type EmailAttachment, type Party } from "@/lib/cosec/emails";
+import { BY_HAND, classifyEmail, resort, safeFileName, withoutChannels, type CosecEmail, type EmailAttachment, type Party } from "@/lib/cosec/emails";
 import { FILE_PATH } from "@/lib/cosec/edit";
-import { EMAIL_COLUMNS, blockedList, toEmail, type EmailRow } from "@/lib/cosec/emails-store";
+import { EMAIL_COLUMNS, blockedList, emailsFor, toEmail, type EmailRow } from "@/lib/cosec/emails-store";
 import { loadCompany } from "@/lib/cosec/load";
 
 export const runtime = "nodejs";
@@ -58,8 +63,9 @@ export async function POST(req: NextRequest) {
     sentAt: sentAt.toISOString(),
     subject: text(e.subject, 400).trim(),
     from,
-    to: parties(e.to),
-    cc: parties(e.cc),
+    /* 0378: Founders Doc's own Slack channel addresses are not people; they are not kept. */
+    to: withoutChannels(parties(e.to)),
+    cc: withoutChannels(parties(e.cc)),
     body: text(e.body, 200_000),
     attachments: [],
     visibility: "team",
@@ -114,7 +120,8 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const live = isSupabaseConfigured();
   if (live && !(await isAdmin())) return Response.json({ error: "Only the Founders Doc team can change this." }, { status: 403 });
-  const body = (await req.json().catch(() => null)) as { slug?: unknown; id?: unknown; visibility?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { slug?: unknown; id?: unknown; visibility?: unknown; recheck?: unknown } | null;
+  if (body?.recheck === true) return recheck(typeof body.slug === "string" && SLUG.test(body.slug) ? body.slug : "", live);
   const id = typeof body?.id === "string" && /^[0-9a-f-]{36}$/.test(body.id) ? body.id : "";
   const visibility = body?.visibility === "client" ? "client" : body?.visibility === "team" ? "team" : "";
   if (!id || !visibility) return Response.json({ error: "Nothing to change." }, { status: 400 });
@@ -124,16 +131,67 @@ export async function PATCH(req: NextRequest) {
     if (!e) return Response.json({ error: "That email is no longer there." }, { status: 404 });
     if (e.locked && visibility === "client") return Response.json({ error: "This email mentions a blocked party: it can never be shown to the client." }, { status: 409 });
     e.visibility = visibility;
-    if (visibility === "client") e.reason = undefined;
+    e.reason = BY_HAND[visibility];
     return Response.json({ ok: true });
   }
   const db = await createClient();
   const { data: was } = await db.from("cosec_emails").select("locked").eq("id", id).maybeSingle();
   if (!was) return Response.json({ error: "That email is no longer there." }, { status: 404 });
   if ((was as { locked: boolean }).locked && visibility === "client") return Response.json({ error: "This email mentions a blocked party: it can never be shown to the client." }, { status: 409 });
-  const { error } = await db.from("cosec_emails").update({ visibility, reason: visibility === "client" ? null : "Kept for the team by hand." }).eq("id", id);
+  const { error } = await db.from("cosec_emails").update({ visibility, reason: BY_HAND[visibility] }).eq("id", id);
   if (error) return Response.json({ error: "Could not save." }, { status: 400 });
   return Response.json({ ok: true });
+}
+
+/** 0378: "Check again". Only what the rules say must change is touched; a choice made by hand is left alone. */
+async function recheck(slug: string, live: boolean) {
+  if (!slug) return Response.json({ error: "Nothing to check." }, { status: 400 });
+  const company = live ? await loadCompany(slug) : demoClient(slug);
+  if (!company || company.slug !== slug) return Response.json({ error: "That client could not be opened." }, { status: 404 });
+  const emails = await emailsFor(slug);
+  const plan = resort(emails, company.data.clientEmails ?? [], await blockedList());
+  const changed: { id: string; visibility: "client" | "team" | "removed" }[] = [];
+  const paths = (e: CosecEmail) => e.attachments.map((a) => a.path ?? "").filter((p) => FILE_PATH.test(p) && p.startsWith(`${slug}/${e.id}/`));
+
+  if (!live) {
+    const list = demoEmails();
+    for (const step of plan) {
+      const i = list.findIndex((x) => x.id === step.id);
+      if (i < 0) continue;
+      if (step.action === "remove") {
+        for (const p of paths(list[i])) demoFiles().delete(p);
+        list.splice(i, 1);
+        changed.push({ id: step.id, visibility: "removed" });
+      } else {
+        Object.assign(list[i], { visibility: step.visibility, locked: step.locked || undefined, reason: step.reason, to: step.to, cc: step.cc });
+        changed.push({ id: step.id, visibility: step.visibility });
+      }
+    }
+    return Response.json({ checked: emails.length, changed });
+  }
+
+  const db = await createClient();
+  let failed = 0;
+  for (const step of plan) {
+    const was = emails.find((x) => x.id === step.id);
+    if (!was) continue;
+    if (step.action === "remove") {
+      /* Sent by a party that is blocked now: it may not stay on the dashboard at all. */
+      const { data: gone, error } = await db.from("cosec_emails").delete().eq("id", step.id).select("id");
+      if (error || !gone?.length) {
+        failed += 1;
+        continue;
+      }
+      const files = paths(was);
+      if (files.length) await db.storage.from("cosec-files").remove(files);
+      changed.push({ id: step.id, visibility: "removed" });
+    } else {
+      const { error } = await db.from("cosec_emails").update({ visibility: step.visibility, locked: step.locked, reason: step.reason ?? null, to_list: step.to, cc_list: step.cc }).eq("id", step.id);
+      if (error) failed += 1;
+      else changed.push({ id: step.id, visibility: step.visibility });
+    }
+  }
+  return Response.json({ checked: emails.length, changed, failed });
 }
 
 export async function DELETE(req: NextRequest) {

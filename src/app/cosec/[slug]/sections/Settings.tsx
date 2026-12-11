@@ -135,7 +135,7 @@ export default function Settings() {
             </p>
           )}
           <p className="cs-note" style={{ marginTop: 10 }}>
-            The client&apos;s own addresses or domains. An email is shown to the client only when everyone on it is Founders Doc or one of these; anything else stays with the team. Set this before adding emails: it applies to emails added from then on.
+            The client&apos;s own addresses or domains. An email is shown to the client only when everyone on it is Founders Doc or one of these; anything else stays with the team. After changing it, press “Check again” on the Emails page to sort the emails already added.
           </p>
         </section>
 
