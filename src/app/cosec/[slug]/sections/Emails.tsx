@@ -51,6 +51,9 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
   const [busy, setBusy] = useState<string | null>(null);
   const [tally, setTally] = useState<Tally | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /* 0377: the email being asked about ("Remove this email?"), and the one being removed. */
+  const [asking, setAsking] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const needle = q.trim().toLowerCase();
@@ -138,6 +141,29 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
       const msg = await save((x) => (visibility === "client" ? addDocuments(x, docs, `${docs.length} document${docs.length === 1 ? "" : "s"} shown to the client`) : removeEmailDocuments(x, e.id)), visibility === "client" ? "Shown to the client" : "Team only");
       if (msg) setError(msg);
     }
+    router.refresh();
+  }
+
+  /* 0377: take an email off the dashboard (added to the wrong client, or a test). Its files go with it; the mailbox is not touched. */
+  async function remove(e: CosecEmail) {
+    setError(null);
+    setRemoving(e.id);
+    const res = await fetch("/api/cosec/emails", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: c.slug, id: e.id }) });
+    const j = (await res.json().catch(() => null)) as { error?: string; filesLeft?: number } | null;
+    if (!res.ok) {
+      setRemoving(null);
+      return setError(j?.error ?? "Could not remove that email.");
+    }
+    /* Its documents come off the client's file too. */
+    if ((c.data.documents ?? []).some((d) => d.emailId === e.id)) {
+      const msg = await save((x) => removeEmailDocuments(x, e.id), "Email removed");
+      if (msg) setError(`The email was removed, but its documents are still listed. Remove them on the Documents page. (${msg})`);
+    }
+    if (j?.filesLeft) setError("The email was removed. Its files could not be cleared from storage; they are no longer shown anywhere.");
+    setAsking(null);
+    setRemoving(null);
+    setOpen(null);
+    setTally(null);
     router.refresh();
   }
 
@@ -263,15 +289,33 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
                           ))}
                         </p>
                       )}
-                      {team && !e.locked && (
+                      {team && (
                         <div className="cs-actions">
-                          {e.visibility === "team" ? (
-                            <button type="button" className="cs-btn sm" onClick={() => void setVisibility(e, "client")}>
-                              <Icon name="check" /> Show to the client
-                            </button>
+                          {!e.locked &&
+                            (e.visibility === "team" ? (
+                              <button type="button" className="cs-btn sm" onClick={() => void setVisibility(e, "client")}>
+                                <Icon name="check" /> Show to the client
+                              </button>
+                            ) : (
+                              <button type="button" className="cs-btn sm" onClick={() => void setVisibility(e, "team")}>
+                                <Icon name="x" /> Keep for the team only
+                              </button>
+                            ))}
+                          {asking === e.id ? (
+                            <span className="cs-ask-rm" role="alertdialog" aria-label="Remove this email?">
+                              <span>
+                                Remove this email{e.attachments.length ? ` and its ${e.attachments.length} file${e.attachments.length === 1 ? "" : "s"}` : ""} from the dashboard? This cannot be undone here; your mailbox is not touched.
+                              </span>
+                              <button type="button" className="cs-btn sm danger" disabled={removing === e.id} onClick={() => void remove(e)}>
+                                {removing === e.id ? "Removing…" : "Yes, remove"}
+                              </button>
+                              <button type="button" className="cs-btn sm" disabled={removing === e.id} onClick={() => setAsking(null)}>
+                                Cancel
+                              </button>
+                            </span>
                           ) : (
-                            <button type="button" className="cs-btn sm" onClick={() => void setVisibility(e, "team")}>
-                              <Icon name="x" /> Keep for the team only
+                            <button type="button" className="cs-btn sm danger-line" onClick={() => setAsking(e.id)}>
+                              <Icon name="trash" /> Remove
                             </button>
                           )}
                           {preview && <span className="cs-note">Preview: kept on this computer only.</span>}

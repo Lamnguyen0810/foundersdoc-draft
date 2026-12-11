@@ -714,3 +714,7 @@ body:has(.cs) .cs-side{height:100vh}
 .cs-promos a:hover .cs-promo-go{text-decoration:underline}
 .cs-hint{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cs-hint a{font-weight:600}
+
+/* 0377: "Remove this email?" asked in place, beside the button. */
+.cs-ask-rm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--bad-bg);color:var(--bad);font-size:13px;line-height:1.45;flex:1 1 100%}
+.cs-ask-rm>span{flex:1 1 260px;min-width:0}
