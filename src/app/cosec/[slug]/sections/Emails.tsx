@@ -110,7 +110,7 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
           if (!(await put(a.path, new Blob([src.bytes as BlobPart], { type: src.type }), src.type))) throw new Error(`“${a.name}” could not be stored`);
           saved.push(a);
         }
-        newDocs.push(...documentsFrom(j.email, saved));
+        newDocs.push(...documentsFrom(j.email, saved, c.name));
         t.added += 1;
         t.docs += saved.length;
         if (j.email.visibility === "team") t.team += 1;
@@ -137,7 +137,7 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
     const j = (await res.json().catch(() => null)) as { error?: string } | null;
     if (!res.ok) return setError(j?.error ?? "Could not save.");
     /* The documents that came with it follow the email: on the client's file only while the email is shown to the client. */
-    const docs = documentsFrom({ ...e, visibility }, e.attachments.filter((a) => a.path));
+    const docs = documentsFrom({ ...e, visibility }, e.attachments.filter((a) => a.path), c.name);
     const has = (c.data.documents ?? []).some((d) => d.emailId === e.id);
     if (visibility === "client" ? docs.length : has) {
       const msg = await save((x) => (visibility === "client" ? addDocuments(x, docs, `${docs.length} document${docs.length === 1 ? "" : "s"} shown to the client`) : removeEmailDocuments(x, e.id)), visibility === "client" ? "Shown to the client" : "Team only");
@@ -161,7 +161,7 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
     /* The documents follow their emails: on the client's file only while the email is shown to the client. */
     const toClient = j.changed.filter((x) => x.visibility === "client").map((x) => emails.find((e) => e.id === x.id)).filter((e): e is CosecEmail => !!e);
     const off = j.changed.filter((x) => x.visibility !== "client").map((x) => x.id);
-    const docs = toClient.flatMap((e) => documentsFrom({ ...e, visibility: "client" }, e.attachments.filter((a) => a.path)));
+    const docs = toClient.flatMap((e) => documentsFrom({ ...e, visibility: "client" }, e.attachments.filter((a) => a.path), c.name));
     const has = (c.data.documents ?? []).some((d) => d.emailId && off.includes(d.emailId));
     if (docs.length || has) {
       const msg = await save((x) => addDocuments(off.reduce((y, id) => removeEmailDocuments(y, id), x), docs, `${docs.length} document${docs.length === 1 ? "" : "s"} shown to the client`), "Checked");

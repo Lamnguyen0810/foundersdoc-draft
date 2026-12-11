@@ -135,7 +135,7 @@ export default function Documents({ teamDocs = [], storage = null }: { teamDocs?
       setBusy(`Saving ${n + 1} of ${list.length}: ${f.name}`);
       const path = `${c.slug}/${batch}/${n + 1}-${safeFileName(f.name)}`;
       if (f.size > 26_214_400) failed.push(`${f.name} (over 25 MB)`);
-      else if (await put(path, f, f.type || "application/octet-stream").catch(() => false)) docs.push(documentFromFile(f.name, path, today));
+      else if (await put(path, f, f.type || "application/octet-stream").catch(() => false)) docs.push(documentFromFile(f.name, path, today, c.name));
       else failed.push(f.name);
     }
     if (docs.length) {

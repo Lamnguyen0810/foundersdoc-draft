@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEMO_COSEC } from "./demo";
 import { FILE_PATH, addDocuments, removeEmailDocuments, setClientEmails, setEsopCard, updateDocument } from "./edit";
-import { byThread, classifyEmail, dateInName, documentFromFile, documentsFrom, families, familyOf, folderOf, isDocumentFile, latestBizfile, matchesBlocked, safeFileName, statusOf, teamDocuments, threadSubject, type CosecEmail } from "./emails";
+import { FOLDER_ORDER, byThread, classifyEmail, dateInName, documentFromFile, documentsFrom, families, familyOf, folderOf, isDocumentFile, latestBizfile, matchesBlocked, safeFileName, statusOf, teamDocuments, threadSubject, type CosecEmail } from "./emails";
 import { checkCompany } from "./validate";
 
 /* Made-up people and addresses only. */
@@ -233,4 +233,34 @@ test("a company has one Bizfile: every copy is a version of it, whatever it was 
     ["Registers", "Register of Members", []],
   ]);
   assert.equal(latestBizfile(docs)?.date, "2026-09-23");
+});
+
+test("folders: sorted by what the document is, never by a word in the company's own name", () => {
+  const co = "Sample ESOP SPV I Pte. Ltd.";
+  /* The files from the first real import, with a made-up company name. */
+  assert.equal(folderOf("Sample ESOP SPV I Incorporation.pdf", "", co), "Incorporation");
+  assert.equal(folderOf("Sample ESOP SPV I AGM 2026 signed.pdf", "", co), "AGM");
+  assert.equal(folderOf("Sample ESOP SPV I FS 30 June 2026 signed.pdf", "", co), "Financial statements");
+  assert.equal(folderOf("Sample ESOP SPV I Tax 2027 signed.pdf", "", co), "Tax");
+  assert.equal(folderOf("Sample ESOP SPV I board paper.pdf", "", co), "Other");
+  assert.equal(folderOf("Sample Kitchen I Constitution.pdf", "", co), "Incorporation");
+  assert.equal(folderOf("Name Application.pdf", "", co), "Incorporation");
+  assert.equal(folderOf("Name application Receipt.pdf", "", co), "Incorporation");
+  assert.equal(folderOf("Name application Acknowledgement.pdf", "", co), "Incorporation");
+  assert.equal(folderOf("Sample Kitchen I Bizfile.pdf", "", co), "Bizfile");
+  /* A receipt is not billing; an invoice is. */
+  assert.equal(folderOf("Transaction Receipt.pdf", "", co), "Other");
+  assert.equal(folderOf("Invoice 2026-0001.pdf", "", co), "Billing");
+  /* The subject line is used when the file name says nothing, with the company's name ignored there too. */
+  assert.equal(folderOf("scan0001.pdf", "RE: FD x Sample ESOP SPV I | Management Accounts", co), "Financial statements");
+  assert.equal(folderOf("scan0001.pdf", "RE: FD x Sample ESOP SPV I", co), "Other");
+  /* A real option-plan document still goes to ESOP, also for a company with ESOP in its name. */
+  assert.equal(folderOf("Letter of Grant - options.pdf", "", co), "ESOP");
+  assert.equal(folderOf("ESOP rules.pdf", "", "Other Trading Pte. Ltd."), "ESOP");
+  /* Without a company name it works as before. */
+  assert.equal(folderOf("ACRA Business Profile.pdf"), "Bizfile");
+  assert.equal(FOLDER_ORDER.indexOf("Incorporation"), 2);
+  const [d] = documentsFrom(mail({ visibility: "client" }), [{ name: "Sample ESOP SPV I Incorporation.pdf", size: 1, type: "application/pdf", path: "p" }], co);
+  assert.equal(d.folder, "Incorporation");
+  assert.equal(documentFromFile("Sample ESOP SPV I Constitution.pdf", "sample/33333333-3333-4333-8333-333333333333/1-x.pdf", "2026-12-11", co).folder, "Incorporation");
 });

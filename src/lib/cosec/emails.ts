@@ -127,19 +127,29 @@ export function isDocumentFile(a: { name: string; size: number; type: string; in
 const FOLDERS: [RegExp, string][] = [
   [/bizfile|business profile|biz ?profile/, "Bizfile"],
   [/register|rorc|controller|nominee/, "Registers"],
+  /* 0380: what a company is set up with, kept together and near the top. */
+  [/constitution|incorporation|name application|name reservation|memorandum|articles of association|\bm&?aa?\b/, "Incorporation"],
   [/\bagm\b|annual general/, "AGM"],
   [/financial statement|\bfs\b|accounts|xbrl|compilation|audit/, "Financial statements"],
   [/\btax\b|\beci\b|form c|iras|computation/, "Tax"],
   [/resolution|minutes|drcr|dr in writing|consent to act/, "Resolutions"],
   [/esop|option|grant|vesting/, "ESOP"],
-  [/invoice|receipt|\binv[- ]?\d/, "Billing"],
+  /* 0380: a receipt is not always ours to bill (an ACRA filing receipt, a bank slip), so only invoices go to Billing. */
+  [/invoice|\binv[- ]?\d/, "Billing"],
   [/engagement|\bloe\b|proposal|quotation|kyc/, "Engagement"],
 ];
-export const folderOf = (name: string, subject = "") => {
-  const n = low(name).replace(/[_\-.]+/g, " ");
+
+const NOT_A_NAME = new Set(["pte", "ltd", "private", "limited", "llp", "inc", "the", "and", "of", "co", "company", "holdings", "group", "singapore", "sg"]);
+/** The words of the company's own name. A file called "<Company> AGM 2026.pdf" is sorted by "AGM", never by a word in the company's name (0380: a company named "… ESOP …" had its files land in ESOP). */
+const nameWords = (company?: string) => low(company).replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length >= 2 && !NOT_A_NAME.has(w));
+const without = (text: string, words: string[]) => (words.length ? ` ${text} `.replace(new RegExp(`\\b(${words.join("|")})\\b`, "g"), " ").replace(/\s+/g, " ").trim() : text);
+
+export const folderOf = (name: string, subject = "", company?: string) => {
+  const words = nameWords(company);
+  const n = without(low(name).replace(/\.[a-z0-9]{2,5}$/, "").replace(/[_\-.]+/g, " "), words);
   const byName = FOLDERS.find(([re]) => re.test(n));
   if (byName) return byName[1];
-  return FOLDERS.find(([re]) => re.test(low(subject)))?.[1] ?? "Other";
+  return FOLDERS.find(([re]) => re.test(without(low(subject), words)))?.[1] ?? "Other";
 };
 
 export const statusOf = (name: string): CosecDocument["status"] => {
@@ -209,11 +219,11 @@ export function dateInName(name: string, notAfter?: string): string | undefined 
 const tidy = (name: string) => name.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
 
 /** The documents an email's attachments become (already filtered to real documents). */
-export function documentsFrom(e: Pick<CosecEmail, "id" | "subject" | "sentAt" | "visibility">, attachments: EmailAttachment[]): CosecDocument[] {
+export function documentsFrom(e: Pick<CosecEmail, "id" | "subject" | "sentAt" | "visibility">, attachments: EmailAttachment[], company?: string): CosecDocument[] {
   const sent = e.sentAt.slice(0, 10);
   return attachments.map((a) => ({
     title: tidy(a.name),
-    folder: folderOf(a.name, e.subject),
+    folder: folderOf(a.name, e.subject, company),
     date: dateInName(a.name, sent) ?? sent,
     received: sent,
     status: statusOf(a.name),
@@ -226,13 +236,13 @@ export function documentsFrom(e: Pick<CosecEmail, "id" | "subject" | "sentAt" | 
 }
 
 /** The documents of the emails only the team may see. They are worked out from the emails each time, and never saved on the client's file. */
-export function teamDocuments(emails: CosecEmail[]): CosecDocument[] {
-  return emails.filter((e) => e.visibility === "team").flatMap((e) => documentsFrom(e, e.attachments.filter((a) => a.path)));
+export function teamDocuments(emails: CosecEmail[], company?: string): CosecDocument[] {
+  return emails.filter((e) => e.visibility === "team").flatMap((e) => documentsFrom(e, e.attachments.filter((a) => a.path), company));
 }
 
 /** A file the team uploads on its own (not with an email). */
-export function documentFromFile(name: string, path: string, today: string): CosecDocument {
-  return { title: tidy(name), folder: folderOf(name), date: dateInName(name, today) ?? today, received: today, status: statusOf(name), signed: statusOf(name) === "signed" || undefined, family: familyOf(name) || low(tidy(name)), path };
+export function documentFromFile(name: string, path: string, today: string, company?: string): CosecDocument {
+  return { title: tidy(name), folder: folderOf(name, "", company), date: dateInName(name, today) ?? today, received: today, status: statusOf(name), signed: statusOf(name) === "signed" || undefined, family: familyOf(name) || low(tidy(name)), path };
 }
 
 /** A file name that is safe as a place in storage: letters, numbers, dot, dash, underscore, space. */
@@ -244,7 +254,7 @@ export type DocEntry = { d: CosecDocument; i: number };
 export type Family = { key: string; folder: string; latest: DocEntry; earlier: DocEntry[] };
 
 /** The folders in the order they are shown: the Bizfile and the registers first. */
-export const FOLDER_ORDER = ["Bizfile", "Registers", "AGM", "Financial statements", "Tax", "Resolutions", "ESOP", "Engagement", "Billing", "Other"];
+export const FOLDER_ORDER = ["Bizfile", "Registers", "Incorporation", "AGM", "Financial statements", "Tax", "Resolutions", "ESOP", "Engagement", "Billing", "Other"];
 const rank = (f: string) => (FOLDER_ORDER.indexOf(f) < 0 ? FOLDER_ORDER.length : FOLDER_ORDER.indexOf(f));
 
 /**

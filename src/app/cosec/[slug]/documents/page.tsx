@@ -14,8 +14,8 @@ export const dynamic = "force-dynamic";
  */
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { team } = await clientFile(slug, "/documents");
+  const { team, company } = await clientFile(slug, "/documents");
   const url = supabaseUrl();
   const key = supabasePublishableKey();
-  return <Documents teamDocs={team ? teamDocuments(await emailsFor(slug)) : []} storage={url && key ? { url, key } : null} />;
+  return <Documents teamDocs={team ? teamDocuments(await emailsFor(slug), company.name) : []} storage={url && key ? { url, key } : null} />;
 }
