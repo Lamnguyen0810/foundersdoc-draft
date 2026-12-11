@@ -36,6 +36,12 @@ export type CosecEmail = {
 };
 
 export const FD_DOMAINS = ["foundersdoc.com"];
+/**
+ * 0378: Founders Doc's own Slack channels' mail-in addresses (an email copied
+ * to a channel so the team sees it there). They are not people and not a third
+ * party: they are left out when an email is sorted, and are not kept or shown.
+ */
+export const FD_CHANNEL_DOMAINS = ["foundersdoc.slack.com", "fdclientworkspace.slack.com"];
 
 const low = (s?: string) => (s ?? "").trim().toLowerCase();
 const domainOf = (email: string) => low(email).split("@")[1] ?? "";
@@ -53,6 +59,12 @@ export function isClient(email: string, clientEmails: string[]): boolean {
   return clientEmails.map(low).some((c) => (c.includes("@") && !c.startsWith("@") ? e === c : domainOf(e) === c.replace(/^@/, "")));
 }
 export const isFd = (email: string) => FD_DOMAINS.includes(domainOf(email));
+export const isFdChannel = (email: string) => FD_CHANNEL_DOMAINS.includes(domainOf(email));
+export const withoutChannels = (list: Party[]) => list.filter((p) => !isFdChannel(p.email));
+
+/** How an email got where it is when someone chose by hand: "Check again" leaves those alone. */
+export const BY_HAND = { client: "Shown to the client by hand.", team: "Kept for the team by hand." } as const;
+export const byHand = (reason?: string | null) => reason === BY_HAND.client || reason === BY_HAND.team;
 
 export type Verdict = { action: "refuse"; reason: string } | { action: "keep"; visibility: "client" | "team"; locked?: boolean; reason?: string };
 
@@ -67,7 +79,7 @@ export type Verdict = { action: "refuse"; reason: string } | { action: "keep"; v
  */
 export function classifyEmail(e: Pick<CosecEmail, "from" | "to" | "cc" | "subject" | "body">, clientEmails: string[], blocked: string[]): Verdict {
   if (matchesBlocked(`${e.from.name ?? ""} ${e.from.email}`, blocked)) return { action: "refuse", reason: "Sent by a blocked party: never on the dashboard." };
-  const others = [...e.to, ...e.cc];
+  const others = withoutChannels([...e.to, ...e.cc]);
   if (others.some((p) => matchesBlocked(`${p.name ?? ""} ${p.email}`, blocked)) || matchesBlocked(`${e.subject}\n${e.body}`, blocked)) {
     return { action: "keep", visibility: "team", locked: true, reason: "A blocked party is on this email or quoted in it: team only, always." };
   }
@@ -226,4 +238,40 @@ export function families(docs: CosecDocument[]): Family[] {
 /** The newest Bizfile on the file and the date it speaks to ("latest as at"). */
 export function latestBizfile(docs: CosecDocument[]): CosecDocument | undefined {
   return docs.filter((d) => d.folder === "Bizfile").sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))[0];
+}
+
+/* ── Check again (0378) ───────────────────────────────────────────────── */
+
+export type Resort = { id: string; action: "remove" } | { id: string; action: "set"; visibility: "client" | "team"; locked: boolean; reason?: string; to: Party[]; cc: Party[] };
+
+/**
+ * Sort the emails already on a dashboard again, by the rules as they stand
+ * now (the client's addresses or the blocked list may have changed since).
+ * Returns only what has to change.
+ *
+ *   - sent by a now-blocked party      → remove (it may not be on the dashboard)
+ *   - mentions a now-blocked party     → team only, locked
+ *   - locked already                   → stays locked, always
+ *   - shown or kept by hand            → left as someone chose
+ *   - anything else                    → where the rules put it today
+ */
+export function resort(emails: CosecEmail[], clientEmails: string[], blocked: string[]): Resort[] {
+  const out: Resort[] = [];
+  const same = (a: Party[], b: Party[]) => a.length === b.length;
+  for (const e of emails) {
+    const to = withoutChannels(e.to);
+    const cc = withoutChannels(e.cc);
+    const scrubbed = !same(to, e.to) || !same(cc, e.cc);
+    const v = classifyEmail({ ...e, to, cc }, clientEmails, blocked);
+    if (v.action === "refuse") {
+      out.push({ id: e.id, action: "remove" });
+      continue;
+    }
+    const locked = !!e.locked || !!v.locked;
+    const keep = !locked && byHand(e.reason);
+    const visibility = locked ? "team" : keep ? e.visibility : v.visibility;
+    const reason = e.locked && !v.locked ? e.reason : keep ? e.reason : v.reason;
+    if (scrubbed || visibility !== e.visibility || locked !== !!e.locked || (reason ?? "") !== (e.reason ?? "")) out.push({ id: e.id, action: "set", visibility, locked, reason, to, cc });
+  }
+  return out;
 }

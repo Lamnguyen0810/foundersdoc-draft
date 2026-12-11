@@ -54,6 +54,8 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
   /* 0377: the email being asked about ("Remove this email?"), and the one being removed. */
   const [asking, setAsking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  /* 0378: what "Check again" found. */
+  const [checked, setChecked] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const needle = q.trim().toLowerCase();
@@ -144,6 +146,35 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
     router.refresh();
   }
 
+  /* 0378: sort the emails already here again, after the client's addresses (or the blocked list) changed. */
+  async function checkAgain() {
+    setError(null);
+    setTally(null);
+    setChecked(null);
+    setBusy("Checking every email again…");
+    const res = await fetch("/api/cosec/emails", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: c.slug, recheck: true }) });
+    const j = (await res.json().catch(() => null)) as { error?: string; checked?: number; failed?: number; changed?: { id: string; visibility: "client" | "team" | "removed" }[] } | null;
+    if (!res.ok || !j?.changed) {
+      setBusy(null);
+      return setError(j?.error ?? "Could not check the emails.");
+    }
+    /* The documents follow their emails: on the client's file only while the email is shown to the client. */
+    const toClient = j.changed.filter((x) => x.visibility === "client").map((x) => emails.find((e) => e.id === x.id)).filter((e): e is CosecEmail => !!e);
+    const off = j.changed.filter((x) => x.visibility !== "client").map((x) => x.id);
+    const docs = toClient.flatMap((e) => documentsFrom({ ...e, visibility: "client" }, e.attachments.filter((a) => a.path)));
+    const has = (c.data.documents ?? []).some((d) => d.emailId && off.includes(d.emailId));
+    if (docs.length || has) {
+      const msg = await save((x) => addDocuments(off.reduce((y, id) => removeEmailDocuments(y, id), x), docs, `${docs.length} document${docs.length === 1 ? "" : "s"} shown to the client`), "Checked");
+      if (msg) setError(`The emails were sorted, but the Documents page was not updated: ${msg}`);
+    }
+    const n = (v: string) => j.changed!.filter((x) => x.visibility === v).length;
+    const parts = [n("client") && `${n("client")} now shown to the client`, n("team") && `${n("team")} updated as team only`, n("removed") && `${n("removed")} removed (blocked sender)`, j.failed && `${j.failed} could not be changed`].filter(Boolean);
+    setChecked(`Checked ${j.checked ?? emails.length} email${(j.checked ?? emails.length) === 1 ? "" : "s"}: ${parts.length ? parts.join(", ") : "nothing needed changing"}.`);
+    setBusy(null);
+    setOpen(null);
+    router.refresh();
+  }
+
   /* 0377: take an email off the dashboard (added to the wrong client, or a test). Its files go with it; the mailbox is not touched. */
   async function remove(e: CosecEmail) {
     setError(null);
@@ -170,9 +201,14 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
   return (
     <>
       <PageHead title="Emails" desc={team ? "Every email with this client, grouped by subject. Only emails between Founders Doc and the client are shown to the client." : "Your emails with Founders Doc, grouped by subject."}>
+        {team && emails.length > 0 && (
+          <button type="button" className="cs-btn" disabled={!!busy} title="Sort the emails again after changing the client's email addresses" onClick={() => void checkAgain()}>
+            <Icon name="undo" /> Check again
+          </button>
+        )}
         {team && (
           <label className={`cs-btn gold cs-upload${busy ? " off" : ""}`}>
-            <Icon name="plus" /> {busy ? "Adding…" : "Add emails (.eml)"}
+            <Icon name="plus" /> {busy ? "Working…" : "Add emails (.eml)"}
             <input ref={input} type="file" accept=".eml,message/rfc822" multiple hidden disabled={!!busy} onChange={(e) => e.target.files?.length && void importFiles(e.target.files)} />
           </label>
         )}
@@ -201,6 +237,11 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
             {tally.failed.length ? ` ${tally.failed.length} could not be read: ${tally.failed.slice(0, 3).join("; ")}.` : ""}
           </span>
         </div>
+      )}
+      {checked && (
+        <p className="cs-banner ok" role="status">
+          <Icon name="check" /> {checked}
+        </p>
       )}
       {error && (
         <p className="cs-err" role="alert">
@@ -275,7 +316,7 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
                         )}
                       </p>
                       {team && e.reason && (
-                        <p className={`cs-banner ${e.locked ? "bad" : "warn"}`}>
+                        <p className={`cs-banner ${e.locked ? "bad" : e.visibility === "client" ? "" : "warn"}`}>
                           <Icon name={e.locked ? "alert" : "info"} /> {e.reason}
                         </p>
                       )}
