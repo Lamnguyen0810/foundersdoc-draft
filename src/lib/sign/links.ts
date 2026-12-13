@@ -40,6 +40,8 @@ export interface SignLink {
   intro: string | null;
   role: string;
   askCompany: boolean;
+  /** 0382: the visitor gives their name and email before the document can be viewed, so Slack can say who opened the link */
+  askFirst: boolean;
   fields: LinkField[];
   /** how the sender signs; name / title: who signs (for "once" and "already") */
   first: {
@@ -236,6 +238,7 @@ export function readLink(
       intro: line(r.intro, 600) || null,
       role: line(r.role, 80) || "Client",
       askCompany,
+      askFirst: r.askFirst === true,
       /* the sender's boxes only when they sign once now; no company question = no company box to fill from it */
       fields: fields
         .filter((f) => first.mode === "once" || first.mode === "invite" || f.position === CLIENT)
@@ -429,6 +432,7 @@ export function codeLink(
     intro: form.intro,
     role: form.role,
     askCompany: true,
+    askFirst: false,
     fields,
     first: s.fd
       ? {

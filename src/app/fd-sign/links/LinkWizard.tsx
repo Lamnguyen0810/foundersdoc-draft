@@ -195,6 +195,8 @@ export default function LinkWizard({
   const [intro, setIntro] = useState("");
   const [role, setRole] = useState("Client");
   const [askCompany, setAskCompany] = useState(true);
+  /* 0382: the visitor gives their name and email before the document can be viewed */
+  const [askFirst, setAskFirst] = useState(false);
   const [mode, setMode] = useState<FirstMode | null>(null);
   const [signName, setSignName] = useState(me.name);
   const [signTitle, setSignTitle] = useState("");
@@ -258,6 +260,7 @@ export default function LinkWizard({
           intro: string | null;
           role: string;
           askCompany: boolean;
+          askFirst?: boolean;
           fields: LinkField[];
           first: {
             mode: FirstMode;
@@ -292,6 +295,7 @@ export default function LinkWizard({
         setIntro(l.intro ?? "");
         setRole(l.role);
         setAskCompany(l.askCompany);
+        setAskFirst(l.askFirst === true);
         setMode(l.first.mode);
         setSignName(l.first.name ?? me.name);
         setSignTitle(l.first.title ?? "");
@@ -490,6 +494,7 @@ export default function LinkWizard({
       intro: intro.trim(),
       role: role.trim() || "Client",
       askCompany,
+      askFirst,
       first: {
         mode,
         name: signName.trim(),
@@ -1015,6 +1020,18 @@ export default function LinkWizard({
               Ask whether they sign for a company (company name, UEN, ACRA
               BizFile)
             </label>
+            <label className="fds-chk">
+              <input
+                type="checkbox"
+                checked={askFirst}
+                onChange={(e) => setAskFirst(e.target.checked)}
+              />{" "}
+              Ask for their name and email before they can view the document
+            </label>
+            <p className="fds-chk-hint">
+              Slack then says who opened the link, even when one link is sent to
+              many people. Someone who only wants a quick look may not go on.
+            </p>
             {admin && (
               <label className="fds-chk">
                 <input

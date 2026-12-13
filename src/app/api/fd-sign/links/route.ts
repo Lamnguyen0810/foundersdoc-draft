@@ -15,7 +15,7 @@ import { SIGN_FORMS } from "@/lib/sign/forms";
  *   GET  → { links: [{ ...link, url, stats }], ready, ready154, admin, builtIn }
  *   POST multipart "meta" (JSON) + "file" (PDF; optional when editing: it keeps its document)
  *        + "signature" (PNG, the sender's drawn signature for "sign once now"; optional)
- *        meta = { title, slug, heading?, intro?, role?, askCompany, first: { mode, name, title, email? },
+ *        meta = { title, slug, heading?, intro?, role?, askCompany, askFirst?, first: { mode, name, title, email? },
  *                 drawn?, keepDrawn?, cc, slackChannel?, fromFd? (admins), fields, editing?: slug }
  *        or meta = { builtIn: "engagement" } (admins) to move the 0347 letter here (same link).
  *   0353: first.mode "invite" (someone signs once first): saving emails them their own FD Sign request
@@ -198,6 +198,12 @@ export async function POST(req: NextRequest) {
   if ("error" in read) return fail(read.error, 400);
   const next = read.link;
   if (next.first.mode !== "once") png = null;
+  /* 0382 */
+  if (next.askFirst && !(await store.ready160()))
+    return fail(
+      "“Ask who they are first” is being set up: run supabase/160_fd_sign_link_ask_first.sql in Supabase, then try again.",
+      503,
+    );
   if (next.first.mode === "invite" && !(await store.ready155()))
     return fail(
       "“Someone signs once first” is being set up: run supabase/155_fd_sign_links_sign_first.sql in Supabase, then try again.",

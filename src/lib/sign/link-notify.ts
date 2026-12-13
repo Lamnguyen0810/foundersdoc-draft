@@ -3,7 +3,7 @@ import { teamNotice } from "./slack";
 import { sentTo } from "./watch";
 import type { FormDetails } from "./forms";
 import type { SignLink } from "./links";
-import { isBot, isPrefetch, openedLine, type Visitor } from "./link-who";
+import { isBot, isPrefetch, openedLine, viewingLine, type Visitor } from "./link-who";
 
 /**
  * 0350 (Rachel, 8 Dec 2026: "when someone clicks can we get notified"): Slack lines for an FD Sign link,
@@ -43,6 +43,23 @@ export async function linkOpened(
   seen.set(k, now);
   if (seen.size > 5000) seen.clear();
   await teamNotice(openedLine(link.title, { ...who, ua }), channel).catch(() => false);
+}
+
+/** 0382: on a link that asks who they are first, the visitor has given their name and email. */
+export async function linkViewed(
+  link: SignLink,
+  d: { name: string; email: string },
+  ua: string | null,
+  who: Omit<Visitor, "ua"> = {},
+): Promise<void> {
+  const channel = linkChannel(link);
+  if (!channel) return;
+  /* the same person saying so again within 15 minutes is one line */
+  const k = `view:${link.slug}:${d.email.trim().toLowerCase()}`;
+  const now = Date.now();
+  if ((seen.get(k) ?? 0) > now - AGAIN_MS) return;
+  seen.set(k, now);
+  await teamNotice(viewingLine(link.title, d, { ...who, ua }), channel).catch(() => false);
 }
 
 export async function linkStarted(

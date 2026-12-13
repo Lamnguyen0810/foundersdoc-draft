@@ -522,3 +522,7 @@ body:has(.fdsign:not(.fs-adm)) .strip-warn {
   .fs-lk-prev { width: 100%; }
   .fs-lk-secure { font-size: 11px; }
 }
+
+/* 0382: "before you view the document" on a signing link that asks who they are first */
+.fs-lk-gate { color: var(--grey-5); font-size: 14px; line-height: 1.55; margin: 0 0 14px; }
+.fs-lk-doc + .fs-lk-h2 { margin-top: 24px; }

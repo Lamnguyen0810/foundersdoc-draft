@@ -2,6 +2,7 @@ import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { linkOpened } from "@/lib/sign/link-notify";
 import { cleanMadeFor } from "@/lib/sign/link-who";
+import { passOk, viewCookie, viewSecret } from "@/lib/sign/link-view";
 import { getUser } from "@/lib/supabase/server";
 import { resolveLink } from "@/lib/sign/form-pdf";
 import { linkIntro, senderName, signedNote, tabTitle } from "@/lib/sign/links";
@@ -82,7 +83,10 @@ export default async function SignFormPage({
   /* 0381: who opened it, as far as that can be known. Someone signed in to FD AI (a team member trying
      the link) is named; the sign-in is only looked up when the browser carries one, so a client's visit
      costs nothing extra. Read here, because none of this can be read once the page has been sent. */
-  const signedIn = (await cookies()).getAll().some((c) => /^sb-.+-auth-token/.test(c.name));
+  const jar = await cookies();
+  /* 0382: a link that asks who they are first: has this browser already said? */
+  const gate = link.askFirst && !passOk(viewSecret(), link.slug, jar.get(viewCookie(link.slug))?.value);
+  const signedIn = jar.getAll().some((c) => /^sb-.+-auth-token/.test(c.name));
   const user = signedIn ? await getUser().catch(() => null) : null;
   const who = {
     acceptLanguage: h.get("accept-language"),
@@ -93,6 +97,7 @@ export default async function SignFormPage({
     host: h.get("x-forwarded-host") ?? h.get("host"),
     madeFor: cleanMadeFor((await searchParams).for),
     account: user?.email ? { email: user.email, name: (user.user_metadata as { full_name?: string } | null)?.full_name ?? null } : null,
+    asked: gate,
   };
   after(() => linkOpened(link, ip, ua, who));
   return (
@@ -112,6 +117,7 @@ export default async function SignFormPage({
       pages={link.pageCount}
       askCompany={link.askCompany}
       docTitle={link.title}
+      gate={gate}
     />
   );
 }

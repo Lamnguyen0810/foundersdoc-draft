@@ -22,6 +22,7 @@ type Row = {
     email?: string | null;
   };
   fromFd: boolean;
+  askFirst?: boolean;
   pageCount: number | null;
   updatedAt?: string | null;
   updatedBy?: string | null;
@@ -280,6 +281,7 @@ export default function LinksHome() {
                 {r.fromFd && (
                   <span className="fds-pill">From Founders Doc</span>
                 )}
+                {r.askFirst && <span className="fds-pill">Asks who first</span>}
               </div>
               <div className="lk-u">
                 <code>{r.url}</code>

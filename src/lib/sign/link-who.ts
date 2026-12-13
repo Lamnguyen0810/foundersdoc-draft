@@ -25,6 +25,8 @@ export type Visitor = {
   madeFor?: string | null;
   /** signed in to FD AI */
   account?: { name?: string | null; email: string } | null;
+  /** 0382: this link asks for a name and email first, and this visitor has not given them yet */
+  asked?: boolean;
 };
 
 /* Link previews, crawlers and scripts: not a person opening the link. "linkedinbot", not "linkedin": the LinkedIn app's own browser is a real person. */
@@ -147,7 +149,19 @@ export function openedLine(title: string, v: Visitor): string {
     madeFor ? `the copy made for *${madeFor}*` : null,
     ...facts,
     from ? `came from ${from}` : null,
-    maybeAutomatic(v) ? "_may be an automatic link check (email security), not a person_" : null,
+    maybeAutomatic(v) ? "_may be an automatic link check (email security), not a person_" : v.asked ? "asked for their name before the document" : null,
   ].filter(Boolean);
   return `🔗 FD Sign link · someone opened ${t}${parts.length ? ` · ${parts.join(" · ")}` : ""}`;
+}
+
+/**
+ * 0382: a link that asks who they are first. The visitor has given their name and email, so the line can say
+ * who is looking at the document. The email is what they typed: it is confirmed by a code only when they sign.
+ */
+export function viewingLine(title: string, d: { name: string; email: string }, v: Visitor): string {
+  const test = /\btest\b/i.test(d.name) ? "🧪 TEST · " : "";
+  const facts = [countryName(v.country), device(v.ua)].filter(Boolean) as string[];
+  const madeFor = cleanMadeFor(v.madeFor);
+  const parts = [madeFor ? `the copy made for *${madeFor}*` : null, ...facts].filter(Boolean);
+  return `${test}👤 FD Sign link · *${plain(d.name).slice(0, 80)}* (${maskEmail(d.email)}) is viewing *${plain(title)}*${parts.length ? ` · ${parts.join(" · ")}` : ""}`;
 }

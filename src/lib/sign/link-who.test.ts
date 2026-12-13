@@ -77,3 +77,36 @@ test("device, country and where they came from", () => {
   assert.equal(cameFrom("not a url", "foundersdoc.com"), null);
   assert.equal(cameFrom(null, "foundersdoc.com"), null);
 });
+
+/* ── 0382: a link that asks who they are before the document ─────────────── */
+
+test("a link that asks first: the pass is for one link, for 12 hours, and cannot be made up", async () => {
+  const { makePass, passOk, viewCookie, VIEW_HOURS } = await import("./link-view");
+  const now = Date.parse("2026-12-14T02:00:00Z");
+  const pass = makePass("secret-a", "letter-of-engagement", now);
+  assert.equal(pass.maxAge, VIEW_HOURS * 3600);
+  assert.equal(passOk("secret-a", "letter-of-engagement", pass.value, now + 60_000), true);
+  /* not another link, not after it runs out, not with another secret, not edited */
+  assert.equal(passOk("secret-a", "another-link", pass.value, now), false);
+  assert.equal(passOk("secret-a", "letter-of-engagement", pass.value, now + (VIEW_HOURS * 3600 + 5) * 1000), false);
+  assert.equal(passOk("secret-b", "letter-of-engagement", pass.value, now), false);
+  const [exp, sig] = pass.value.split(".");
+  assert.equal(passOk("secret-a", "letter-of-engagement", `${Number(exp) + 3600}.${sig}`, now), false);
+  assert.equal(passOk("secret-a", "letter-of-engagement", `${exp}.${sig.slice(0, -2)}xx`, now), false);
+  /* a far-off expiry is refused even if someone could sign it */
+  assert.equal(passOk("secret-a", "letter-of-engagement", makePass("secret-a", "letter-of-engagement", now + 40 * 3_600_000).value, now), false);
+  for (const bad of ["", null, undefined, "abc", "123", ".", "1.2.3"]) assert.equal(passOk("secret-a", "letter-of-engagement", bad, now), false, String(bad));
+  assert.equal(viewCookie("letter-of-engagement"), "fd_lv_letter-of-engagement");
+  assert.equal(viewCookie("x; Path=/ evil"), "fd_lv_xPathevil");
+});
+
+test("a link that asks first: Slack says who is viewing, with the email masked", async () => {
+  const { viewingLine } = await import("./link-who");
+  assert.equal(viewingLine("Letter of Engagement", { name: "Jane Tan", email: "Jane@Acme.example" }, real), "👤 FD Sign link · *Jane Tan* (j***@acme.example) is viewing *Letter of Engagement* · Singapore · Windows, Chrome");
+  assert.equal(viewingLine("NDA", { name: "Test Person", email: "t@x.example" }, {}), "🧪 TEST · 👤 FD Sign link · *Test Person* (t***@x.example) is viewing *NDA*");
+  /* what they type can never add formatting, a link or a mention */
+  assert.doesNotMatch(viewingLine("NDA", { name: "<!channel> *x* <https://a.example|y>", email: "a@b.example" }, {}), /[<>]|\*x\*/);
+  /* before they have said: the "opened" line notes that they were asked */
+  assert.equal(openedLine("NDA", { ...real, asked: true }), "🔗 FD Sign link · someone opened *NDA* · Singapore · Windows, Chrome · asked for their name before the document");
+  assert.doesNotMatch(openedLine("NDA", { ...real }), /asked for their name/);
+});

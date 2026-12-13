@@ -27,6 +27,8 @@ export interface LinkStore {
   ready154(): Promise<boolean>;
   /** SQL 155 run (someone signs first) */
   ready155(): Promise<boolean>;
+  /** SQL 160 run (ask who they are first) */
+  ready160(): Promise<boolean>;
   /** 0353: the first signer's FD Sign request */
   setFirstEnvelope(slug: string, envelopeId: string): Promise<void>;
   /** 0353: the first signer has signed: their signature goes on every copy from now on (drawn png, or their typed name) */
@@ -73,11 +75,14 @@ type Row = {
   drawn?: boolean | null;
   first_email?: string | null;
   first_envelope_id?: string | null;
+  ask_first?: boolean | null;
 };
 const COLS_153 =
   "slug, title, heading, intro, role, ask_company, file_name, page_count, fields, fd_name, fd_title, cc, slack_channel, active, updated_at, updated_by";
 const COLS = `${COLS_153}, owner_id, owner_email, owner_name, from_fd, first_mode`;
 const COLS_155 = `${COLS}, first_email, first_envelope_id`;
+/* 0382: until SQL 160 is run the column is not there, so it is only asked for once it is */
+const COLS_160 = `${COLS_155}, ask_first`;
 
 const fromRow = (r: Row): SignLink => {
   const mode: FirstMode =
@@ -96,6 +101,7 @@ const fromRow = (r: Row): SignLink => {
     intro: r.intro,
     role: r.role,
     askCompany: r.ask_company,
+    askFirst: r.ask_first === true,
     fields: Array.isArray(r.fields) ? r.fields : [],
     first: { mode, name: r.fd_name, title: r.fd_title, drawn: !!r.drawn, email: r.first_email ?? null, envelopeId: r.first_envelope_id ?? null },
     owner: r.owner_id
@@ -138,6 +144,7 @@ const toRow = (l: LinkSave) => ({
   /* kept after they have signed: their request is the record of it */
   first_email: l.first.email ?? null,
   first_envelope_id: l.first.envelopeId ?? null,
+  ask_first: l.askFirst === true,
 });
 
 const toHex = (b: Uint8Array) => "\\x" + Buffer.from(b).toString("hex");
@@ -189,7 +196,12 @@ function supabaseLinks(): LinkStore {
     if (has155 === null) has155 = !(await db.from("sign_links").select("first_email, first_envelope_id").limit(1)).error;
     return has155;
   };
-  const cols = async () => ((await v155()) ? COLS_155 : (await v154()) ? COLS : COLS_153);
+  let has160: boolean | null = null;
+  const v160 = async () => {
+    if (has160 === null) has160 = !(await db.from("sign_links").select("ask_first").limit(1)).error;
+    return has160;
+  };
+  const cols = async () => ((await v155()) ? ((await v160()) ? COLS_160 : COLS_155) : (await v154()) ? COLS : COLS_153);
   return {
     kind: "supabase",
     async ready() {
@@ -197,6 +209,7 @@ function supabaseLinks(): LinkStore {
     },
     ready154: v154,
     ready155: v155,
+    ready160: v160,
     async setFirstEnvelope(slug, envelopeId) {
       const r = await db.from("sign_links").update({ first_envelope_id: envelopeId }).eq("slug", slug);
       if (r.error) throw new Error(r.error.message);
@@ -259,6 +272,10 @@ function supabaseLinks(): LinkStore {
       if (!new155) {
         delete base.first_email;
         delete base.first_envelope_id;
+      }
+      if (!(await v160())) {
+        if (link.askFirst) throw new Error("run 160");
+        delete base.ask_first;
       }
       const row = {
         ...base,
@@ -343,6 +360,9 @@ function memoryLinks(): LinkStore {
       return true;
     },
     async ready155() {
+      return true;
+    },
+    async ready160() {
       return true;
     },
     async setFirstEnvelope(slug, envelopeId) {

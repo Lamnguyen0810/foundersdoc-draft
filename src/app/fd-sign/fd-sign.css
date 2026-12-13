@@ -827,3 +827,5 @@ html[data-theme="dark"] .fck-note b { color: #f3bf4b; }
 .fds-lk .lk-for input:focus { outline: 2px solid var(--fds-gold, #d9a22c); outline-offset: 1px; }
 .fds-lk .lk-forhint { margin-top: 8px; }
 .fds-lk .lk-linkbtn { font: inherit; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 600; }
+/* 0382 */
+.fds-chk-hint { margin: 2px 0 8px 30px; font-size: 12.5px; line-height: 1.5; opacity: .75; }
