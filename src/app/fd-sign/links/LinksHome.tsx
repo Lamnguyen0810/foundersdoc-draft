@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { linkFor } from "@/lib/sign/link-who";
 import { useCallback, useEffect, useState } from "react";
 import { Ic } from "../ui";
 
@@ -46,6 +47,8 @@ export default function LinksHome() {
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState("");
   const [note, setNote] = useState("");
+  /* 0381: making one person's own copy of a link (…?for=Jane Tan), so Slack can say whose copy was opened */
+  const [forWho, setForWho] = useState<{ slug: string; name: string } | null>(null);
 
   const load = useCallback(async () => {
     const r = await fetch("/api/fd-sign/links", { cache: "no-store" });
@@ -70,6 +73,50 @@ export default function LinksHome() {
       window.prompt("Copy this link:", url);
     }
   }
+  async function copyFor(url: string) {
+    if (!forWho) return;
+    const personal = linkFor(url, forWho.name);
+    if (!personal) return setErr("Type the person's name (2 letters or more).");
+    setErr("");
+    await copy(personal);
+    setNote(`Copied the link for ${forWho.name.trim()}. Slack will say when their copy is opened. Send it only to them.`);
+    setForWho(null);
+  }
+  /* 0381: one person's own copy of a link, so the Slack line can say whose copy was opened */
+  const personal = (slug: string, url: string) =>
+    forWho?.slug === slug ? (
+      <form
+        className="lk-u lk-for"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void copyFor(url);
+        }}
+      >
+        <input
+          autoFocus
+          value={forWho.name}
+          maxLength={60}
+          placeholder="Who is it for? e.g. Jane Tan (Acme)"
+          aria-label="Who this copy of the link is for"
+          onChange={(e) => setForWho({ slug, name: e.target.value })}
+        />
+        <button type="submit" className="fds-btn sm gold">
+          <Ic n="copy" s={14} />
+          Copy their link
+        </button>
+        <button type="button" className="fds-btn sm" onClick={() => setForWho(null)}>
+          Cancel
+        </button>
+      </form>
+    ) : (
+      <p className="lk-m lk-forhint">
+        <button type="button" className="lk-linkbtn" onClick={() => setForWho({ slug, name: "" })}>
+          Make a copy for one person
+        </button>{" "}
+        so Slack can tell you when that person opens it.
+      </p>
+    );
+
   async function toggle(r: Row) {
     setBusy(r.slug);
     const res = await fetch(
@@ -173,6 +220,7 @@ export default function LinksHome() {
                 {copied === b.url ? "Copied" : "Copy"}
               </button>
             </div>
+            {personal(b.slug, b.url)}
             <p className="lk-m">
               {b.stats
                 ? `${b.stats.signed} signed · ${b.stats.started} started`
@@ -249,6 +297,7 @@ export default function LinksHome() {
                   Open
                 </a>
               </div>
+              {personal(r.slug, r.url)}
               <p className="lk-m">
                 {r.stats
                   ? `${r.stats.signed} signed · ${r.stats.started} started${r.stats.last ? ` · last ${day(r.stats.last)}` : ""}`

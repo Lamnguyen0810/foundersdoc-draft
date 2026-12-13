@@ -1,6 +1,8 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { linkOpened } from "@/lib/sign/link-notify";
+import { cleanMadeFor } from "@/lib/sign/link-who";
+import { getUser } from "@/lib/supabase/server";
 import { resolveLink } from "@/lib/sign/form-pdf";
 import { linkIntro, senderName, signedNote, tabTitle } from "@/lib/sign/links";
 import FormClient from "./FormClient";
@@ -46,8 +48,10 @@ function Closed({ title, text }: { title: string; text: string }) {
 
 export default async function SignFormPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ for?: string | string[] }>;
 }) {
   const slug = (await params).slug;
   const h = await headers();
@@ -75,7 +79,22 @@ export default async function SignFormPage({
   const ip =
     (h.get("x-forwarded-for") ?? "").split(",")[0].trim() || h.get("x-real-ip");
   const ua = h.get("user-agent");
-  after(() => linkOpened(link, ip, ua));
+  /* 0381: who opened it, as far as that can be known. Someone signed in to FD AI (a team member trying
+     the link) is named; the sign-in is only looked up when the browser carries one, so a client's visit
+     costs nothing extra. Read here, because none of this can be read once the page has been sent. */
+  const signedIn = (await cookies()).getAll().some((c) => /^sb-.+-auth-token/.test(c.name));
+  const user = signedIn ? await getUser().catch(() => null) : null;
+  const who = {
+    acceptLanguage: h.get("accept-language"),
+    purpose: h.get("sec-purpose") ?? h.get("purpose") ?? h.get("x-purpose") ?? h.get("x-moz"),
+    secFetchDest: h.get("sec-fetch-dest"),
+    country: h.get("x-vercel-ip-country"),
+    referer: h.get("referer"),
+    host: h.get("x-forwarded-host") ?? h.get("host"),
+    madeFor: cleanMadeFor((await searchParams).for),
+    account: user?.email ? { email: user.email, name: (user.user_metadata as { full_name?: string } | null)?.full_name ?? null } : null,
+  };
+  after(() => linkOpened(link, ip, ua, who));
   return (
     <FormClient
       slug={link.slug}
