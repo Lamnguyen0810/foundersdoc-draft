@@ -473,3 +473,11 @@ test("links: someone signs once first", () => {
     /Place Alex Tan's signature/,
   );
 });
+
+test("0382: a link asks who they are first only when that is switched on", () => {
+  const off = readLink(base, 2);
+  const on = readLink({ ...base, askFirst: true }, 2);
+  const odd = readLink({ ...base, askFirst: "yes" }, 2);
+  assert.ok("link" in off && "link" in on && "link" in odd);
+  if ("link" in off && "link" in on && "link" in odd) assert.deepEqual([off.link.askFirst, on.link.askFirst, odd.link.askFirst], [false, true, false]);
+});

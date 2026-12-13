@@ -23,6 +23,7 @@ export default function FormClient({
   pages,
   askCompany,
   docTitle,
+  gate: gateAtStart = false,
 }: {
   slug: string;
   heading: string;
@@ -35,6 +36,8 @@ export default function FormClient({
   pages: number | null;
   askCompany: boolean;
   docTitle: string;
+  /** 0382: this link asks who they are before the document can be viewed, and this browser has not said yet */
+  gate?: boolean;
 }) {
   const [company, setCompany] = useState("");
   const [name, setName] = useState("");
@@ -46,6 +49,29 @@ export default function FormClient({
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [gate, setGate] = useState(gateAtStart);
+
+  /* 0382: who they are, before the document. The name and email stay filled in for the details below. */
+  async function say(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await fetch(`/api/sign/form/${encodeURIComponent(slug)}/view`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name, email, ms: Date.now() - opened, madeFor: new URLSearchParams(window.location.search).get("for") }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!r.ok || !j.ok) throw new Error(j.error || "Something went wrong. Please try again.");
+      setGate(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function go(e: React.FormEvent) {
     e.preventDefault();
@@ -149,178 +175,218 @@ export default function FormClient({
                 )}
               </span>
             </div>
-            <a
-              className="fs-btn fs-lk-prev"
-              href={pdf}
-              target="_blank"
-              rel="noopener"
-            >
-              Preview
-            </a>
+            {!gate && (
+              <a
+                className="fs-btn fs-lk-prev"
+                href={pdf}
+                target="_blank"
+                rel="noopener"
+              >
+                Preview
+              </a>
+            )}
           </div>
 
-          <ol className="fs-lk-steps" aria-label="Steps">
-            {steps.map(([t, d], i) => (
-              <li key={t} className={i === 0 ? "on" : ""}>
-                <b>{i + 1}</b>
-                <span>
-                  {t}
-                  <small>{d}</small>
-                </span>
-              </li>
-            ))}
-          </ol>
-
-          <h2 className="fs-lk-h2">Your details</h2>
-          <form onSubmit={go} noValidate>
-            {askCompany && (
-              <div className="fs-field">
-                <span>You are signing for</span>
-                <div
-                  className="fs-for"
-                  role="radiogroup"
-                  aria-label="You are signing for"
-                >
-                  {(
-                    [
-                      ["company", "A Company"],
-                      ["self", "Myself"],
-                    ] as const
-                  ).map(([k, t]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      role="radio"
-                      aria-checked={signingFor === k}
-                      className={signingFor === k ? "on" : ""}
-                      onClick={() => setSigningFor(k)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {askCompany && signingFor === "company" && (
-              <>
+          {gate && (
+            <>
+              <h2 className="fs-lk-h2">Before you view the document</h2>
+              <p className="fs-lk-gate">
+                Please enter your name and email. {from} uses them to know who has viewed this document, and they are filled in for you if you go on to sign.
+              </p>
+              <form onSubmit={say} noValidate>
                 <label className="fs-field">
-                  <span>Company name</span>
-                  <input
-                    className="input"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    autoComplete="organization"
-                    maxLength={120}
-                    required
-                    placeholder="e.g. Acme Pte. Ltd."
-                  />
+                  <span>Your full name</span>
+                  <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} required />
                 </label>
-                <div className="fs-two">
-                  <label className="fs-field">
-                    <span>
-                      UEN <em className="fs-opt">optional</em>
-                    </span>
-                    <input
-                      className="input"
-                      value={uen}
-                      onChange={(e) => setUen(e.target.value)}
-                      autoComplete="off"
-                      maxLength={12}
-                      placeholder="e.g. 202107342D"
-                    />
-                  </label>
-                  <div className="fs-field">
-                    <span>
-                      ACRA BizFile <em className="fs-opt">optional</em>
-                    </span>
-                    <input
-                      ref={fileRef}
-                      type="file"
-                      accept="application/pdf,.pdf,image/jpeg,image/png"
-                      hidden
-                      onChange={(e) => setSupport(e.target.files?.[0] ?? null)}
-                    />
-                    {support ? (
-                      <div className="fs-upl">
-                        <b>{support.name}</b>
-                        <button
-                          type="button"
-                          className="fs-btn"
-                          onClick={() => {
-                            setSupport(null);
-                            if (fileRef.current) fileRef.current.value = "";
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ) : (
+                <label className="fs-field">
+                  <span>Your email</span>
+                  <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" maxLength={200} required />
+                </label>
+                {error && (
+                  <p className="fs-form-error" role="alert">
+                    {error}
+                  </p>
+                )}
+                <button className="fs-btn primary fs-lk-go" disabled={busy}>
+                  {busy ? "One moment…" : "View the document →"}
+                </button>
+              </form>
+              <p className="fs-legal fs-form-legal">
+                See our{" "}
+                <a href="/privacy-policy" target="_blank" rel="noopener">
+                  Privacy Policy
+                </a>
+                .
+              </p>
+            </>
+          )}
+
+          {!gate && (
+            <>
+            <ol className="fs-lk-steps" aria-label="Steps">
+              {steps.map(([t, d], i) => (
+                <li key={t} className={i === 0 ? "on" : ""}>
+                  <b>{i + 1}</b>
+                  <span>
+                    {t}
+                    <small>{d}</small>
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            <h2 className="fs-lk-h2">Your details</h2>
+            <form onSubmit={go} noValidate>
+              {askCompany && (
+                <div className="fs-field">
+                  <span>You are signing for</span>
+                  <div
+                    className="fs-for"
+                    role="radiogroup"
+                    aria-label="You are signing for"
+                  >
+                    {(
+                      [
+                        ["company", "A Company"],
+                        ["self", "Myself"],
+                      ] as const
+                    ).map(([k, t]) => (
                       <button
+                        key={k}
                         type="button"
-                        className="fs-btn fs-upl-btn"
-                        onClick={() => fileRef.current?.click()}
+                        role="radio"
+                        aria-checked={signingFor === k}
+                        className={signingFor === k ? "on" : ""}
+                        onClick={() => setSigningFor(k)}
                       >
-                        Upload PDF or photo
+                        {t}
                       </button>
-                    )}
+                    ))}
                   </div>
                 </div>
-                {support && (
-                  <small className="fs-lk-note">
-                    Your BizFile is attached after the document, so it&apos;s
-                    kept with your signed copy.
-                  </small>
-                )}
-              </>
-            )}
-            <label className="fs-field">
-              <span>Your full name</span>
-              <input
-                className="input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-                maxLength={120}
-                required
-              />
-              {askCompany && signingFor === "company" && (
-                <small>You sign as the Authorised Signatory.</small>
               )}
-            </label>
-            <label className="fs-field">
-              <span>Your email</span>
-              <input
-                className="input"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                maxLength={200}
-                required
-              />
-              <small>
-                We&apos;ll send a 6-digit code to confirm it, and your signed
-                copy when you&apos;re done.
-              </small>
-            </label>
+              {askCompany && signingFor === "company" && (
+                <>
+                  <label className="fs-field">
+                    <span>Company name</span>
+                    <input
+                      className="input"
+                      value={company}
+                      onChange={(e) => setCompany(e.target.value)}
+                      autoComplete="organization"
+                      maxLength={120}
+                      required
+                      placeholder="e.g. Acme Pte. Ltd."
+                    />
+                  </label>
+                  <div className="fs-two">
+                    <label className="fs-field">
+                      <span>
+                        UEN <em className="fs-opt">optional</em>
+                      </span>
+                      <input
+                        className="input"
+                        value={uen}
+                        onChange={(e) => setUen(e.target.value)}
+                        autoComplete="off"
+                        maxLength={12}
+                        placeholder="e.g. 202107342D"
+                      />
+                    </label>
+                    <div className="fs-field">
+                      <span>
+                        ACRA BizFile <em className="fs-opt">optional</em>
+                      </span>
+                      <input
+                        ref={fileRef}
+                        type="file"
+                        accept="application/pdf,.pdf,image/jpeg,image/png"
+                        hidden
+                        onChange={(e) => setSupport(e.target.files?.[0] ?? null)}
+                      />
+                      {support ? (
+                        <div className="fs-upl">
+                          <b>{support.name}</b>
+                          <button
+                            type="button"
+                            className="fs-btn"
+                            onClick={() => {
+                              setSupport(null);
+                              if (fileRef.current) fileRef.current.value = "";
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="fs-btn fs-upl-btn"
+                          onClick={() => fileRef.current?.click()}
+                        >
+                          Upload PDF or photo
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {support && (
+                    <small className="fs-lk-note">
+                      Your BizFile is attached after the document, so it&apos;s
+                      kept with your signed copy.
+                    </small>
+                  )}
+                </>
+              )}
+              <label className="fs-field">
+                <span>Your full name</span>
+                <input
+                  className="input"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                  maxLength={120}
+                  required
+                />
+                {askCompany && signingFor === "company" && (
+                  <small>You sign as the Authorised Signatory.</small>
+                )}
+              </label>
+              <label className="fs-field">
+                <span>Your email</span>
+                <input
+                  className="input"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  maxLength={200}
+                  required
+                />
+                <small>
+                  We&apos;ll send a 6-digit code to confirm it, and your signed
+                  copy when you&apos;re done.
+                </small>
+              </label>
 
-            {error && (
-              <p className="fs-form-error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="fs-btn primary fs-lk-go" disabled={busy}>
-              {busy ? "Preparing your document…" : "Continue to sign →"}
-            </button>
-          </form>
-          <p className="fs-legal fs-form-legal">
-            You can check every page before you sign, and change your details on
-            the document. See our{" "}
-            <a href="/privacy-policy" target="_blank" rel="noopener">
-              Privacy Policy
-            </a>
-            .
-          </p>
+              {error && (
+                <p className="fs-form-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button className="fs-btn primary fs-lk-go" disabled={busy}>
+                {busy ? "Preparing your document…" : "Continue to sign →"}
+              </button>
+            </form>
+            <p className="fs-legal fs-form-legal">
+              You can check every page before you sign, and change your details on
+              the document. See our{" "}
+              <a href="/privacy-policy" target="_blank" rel="noopener">
+                Privacy Policy
+              </a>
+              .
+            </p>
+            </>
+          )}
         </section>
 
         <p className="fs-lk-foot">
