@@ -155,9 +155,19 @@ export function cosecAccessEmail(p: { company: string; shortName?: string | null
     ["Making changes", "You can view and download everything. To change a record, send us a request from the dashboard or reply to this email."],
   ];
   /* a small copy of what each step asks for: the button itself, the page's own button, six boxes for the code */
-  const cta = (text: string, dark = false) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr>
-<td align="center" bgcolor="${dark ? "#161616" : "#f2c14e"}" style="background-color:${dark ? "#161616" : "#f2c14e"};border-radius:10px;">
-<a href="${esc(page)}" style="display:block;padding:15px 18px;font-family:${FONT};font-size:15px;line-height:22px;font-weight:bold;color:${dark ? "#ffffff" : "#161616"};text-decoration:none;">${text} &rarr;</a></td></tr></table>`;
+  /* 0389: a button that reads as a button in every mail app. It keeps its own width (not a bar across the
+     email), the room around its words is on the cell (classic Outlook ignores it on a link), and a darker lower
+     edge lifts it even where round corners are dropped. Classic Outlook draws the rounded one in its own
+     language; if a mail app strips those comments, the table version is simply the one shown. */
+  const cta = (text: string, dark = false, align: "left" | "center" = "left") => {
+    const fill = dark ? "#161616" : "#f2c14e";
+    const edge = dark ? "#000000" : "#c99a2c";
+    const ink = dark ? "#ffffff" : "#161616";
+    return `<!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${esc(page)}" style="height:50px;v-text-anchor:middle;width:270px;" arcsize="22%" strokecolor="${edge}" strokeweight="1px" fillcolor="${fill}"><w:anchorlock/><center style="font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:${ink};">${text} &rarr;</center></v:roundrect><![endif]-->
+<!--[if !mso]><!-- --><table role="presentation" cellpadding="0" cellspacing="0" border="0"${align === "center" ? ' align="center" style="margin:0 auto;"' : ""}><tr>
+<td align="center" bgcolor="${fill}" style="background-color:${fill};border:1px solid ${edge};border-bottom:3px solid ${edge};border-radius:10px;padding:13px 30px 12px 30px;mso-padding-alt:13px 30px 12px 30px;">
+<a href="${esc(page)}" style="display:inline-block;font-family:${FONT};font-size:16px;line-height:24px;font-weight:bold;color:${ink};text-decoration:none;white-space:nowrap;">${text} &rarr;</a></td></tr></table><!--<![endif]-->`;
+  };
   const pill = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#161616" style="background-color:#161616;border-radius:8px;padding:8px 14px;font-family:${FONT};font-size:12.5px;line-height:18px;font-weight:bold;color:#ffffff;white-space:nowrap;">Email me a code</td></tr></table>`;
   const boxes = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${Array.from({ length: 6 }, () => `<td width="30" height="36" align="center" valign="middle" style="width:30px;height:36px;border:1px solid #d9d8d3;border-radius:7px;font-family:'Courier New',Courier,monospace;font-size:18px;line-height:36px;color:#c4c3be;">&bull;</td><td width="6" style="width:6px;font-size:1px;line-height:1px;">&nbsp;</td>`).join("")}</tr></table>`;
   const seen = [cta("Open the dashboard"), pill, boxes];
@@ -198,7 +208,7 @@ ${label("Good to know")}
     true,
   )}</td></tr></table></td></tr>
 
-<tr><td class="px" style="padding:22px 32px 0 32px;">${cta("Open the dashboard", true)}</td></tr>`;
+<tr><td class="px" align="center" style="padding:24px 32px 0 32px;">${cta("Open the dashboard", true, "center")}</td></tr>`;
   const html = cosecFrame({
     title: subject,
     preheader: `The company secretarial dashboard for ${company} is ready. Log in, in three steps.`,

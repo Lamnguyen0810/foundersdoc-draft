@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { searchFile, type Hit, type OtherClient } from "@/lib/cosec/search";
 import Icon from "./Icon";
 import { useFile } from "./kit";
+import { HEAD_SLOT } from "./Frame";
 
 /**
  * The bar above a client's file (0371): back to the list, "Search anything"
  * on this file (press / to start typing), and for the team a switcher to
- * jump straight to another client.
+ * jump straight to another client. 0389: the search bar sits on the white
+ * bar at the top of the page, where the ESOP dashboard keeps its own tools.
  */
 
 export type SwitchClient = OtherClient & { badge: number };
@@ -118,16 +121,21 @@ function Search({ others }: { others: SwitchClient[] }) {
 
 export default function TopBar({ clients }: { clients: SwitchClient[] }) {
   const { team } = useFile();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the bar is in the page only after it is drawn
+    setSlot(document.getElementById(HEAD_SLOT));
+  }, []);
   return (
-    <div className="cs-topbar">
-      {team ? (
-        <Link className="cs-crumb" href="/cosec">
-          <Icon name="back" size={14} /> All clients
-        </Link>
-      ) : (
-        <span />
+    <>
+      {slot && createPortal(<Search others={team ? clients : []} />, slot)}
+      {team && (
+        <div className="cs-topbar">
+          <Link className="cs-crumb" href="/cosec">
+            <Icon name="back" size={14} /> All clients
+          </Link>
+        </div>
       )}
-      <Search others={team ? clients : []} />
-    </div>
+    </>
   );
 }

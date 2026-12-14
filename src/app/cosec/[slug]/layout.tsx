@@ -12,7 +12,7 @@ import { FileProvider } from "../ui/kit";
 import TopBar, { type SwitchClient } from "../ui/TopBar";
 import Assistant from "../ui/Assistant";
 import RailClient from "../ui/RailClient";
-import { fyeLabel, initials } from "../ui/format";
+import { fyeLabel } from "../ui/format";
 import { clientFile } from "./file";
 import "../cosec.css";
 
@@ -35,25 +35,36 @@ export default async function ClientLayout({ params, children }: { params: Promi
   const open = (c.data.invoices ?? []).filter((i) => invoiceStatus(i, today) !== "paid");
   const lateInv = open.some((i) => invoiceStatus(i, today) === "overdue");
 
-  const client: NavGroup = {
-    title: team ? "This client" : "Your company",
-    items: [
-      { href: base, label: "Overview", icon: "home", exact: true },
-      { href: `${base}/deadlines`, label: "Deadlines and filings", icon: "calendar", badge: late || soon, tone: late ? "bad" : "warn" },
-      { href: `${base}/requests`, label: "Requests", icon: "inbox", badge: openRequests(c).length, tone: "warn" },
-      { href: `${base}/people`, label: "People and shares", icon: "users", badge: officerIssues, tone: "bad" },
-      { href: `${base}/registers`, label: "Registers", icon: "book" },
-      { href: `${base}/documents`, label: "Documents", icon: "folder" },
-      /* 0375: a dashboard its owner keeps has no Founders Doc mailbox, and no billing until we invoice them. */
-      ...(self && !team ? [] : [{ href: `${base}/emails`, label: "Emails", icon: "mail" as const }]),
-      ...(self && !team && !(c.data.invoices ?? []).length ? [] : [{ href: `${base}/billing`, label: "Billing", icon: "receipt" as const, badge: open.length, tone: (lateInv ? "bad" : "warn") as "bad" | "warn" }]),
-    ],
-    /* 0371: the pages opened less often sit under "More", to keep the rail short. */
-    more: [
-      { href: `${base}/history`, label: "History", icon: "clock" },
-      ...(edit ? [{ href: `${base}/settings`, label: "Settings", icon: "settings" as const }] : []),
-    ],
-  };
+  /* 0389: three short groups with a picture and the words for every page, as the ESOP dashboard's menu has.
+     History and Settings are in the menu itself now that it is open; nothing sits under "More". */
+  const client: NavGroup[] = [
+    {
+      title: team ? "This client" : "Your company",
+      items: [
+        { href: base, label: "Overview", icon: "home", exact: true },
+        { href: `${base}/deadlines`, label: "Deadlines and filings", icon: "calendar", badge: late || soon, tone: late ? "bad" : "warn" },
+        { href: `${base}/requests`, label: "Requests", icon: "inbox", badge: openRequests(c).length, tone: "warn" },
+      ],
+    },
+    {
+      title: "Records",
+      items: [
+        { href: `${base}/people`, label: "People and shares", icon: "users", badge: officerIssues, tone: "bad" },
+        { href: `${base}/registers`, label: "Registers", icon: "book" },
+        { href: `${base}/documents`, label: "Documents", icon: "folder" },
+      ],
+    },
+    {
+      title: "Account",
+      items: [
+        /* 0375: a dashboard its owner keeps has no Founders Doc mailbox, and no billing until we invoice them. */
+        ...(self && !team ? [] : [{ href: `${base}/emails`, label: "Emails", icon: "mail" as const }]),
+        ...(self && !team && !(c.data.invoices ?? []).length ? [] : [{ href: `${base}/billing`, label: "Billing", icon: "receipt" as const, badge: open.length, tone: (lateInv ? "bad" : "warn") as "bad" | "warn" }]),
+        { href: `${base}/history`, label: "History", icon: "clock" },
+        ...(edit ? [{ href: `${base}/settings`, label: "Settings", icon: "settings" as const }] : []),
+      ],
+    },
+  ];
 
   /* The team's switcher: every live client, with how many things need attention there. */
   const all = !team ? [] : !isSupabaseConfigured() ? demoClients() : preview ? [c] : await loadCompanies();
@@ -65,11 +76,10 @@ export default async function ClientLayout({ params, children }: { params: Promi
     });
 
   return (
-    <Shell groups={team ? [client, TEAM_NAV] : [client]} foot={preview ? "Preview · sample data only." : self ? "The dates are worked out from your financial year end. Founders Doc has not reviewed this dashboard and does not file for you unless engaged." : undefined} top={<RailClient current={{ slug: c.slug, name: c.name }} clients={clients} sub={`FYE ${fyeLabel(c.fye)}`} />}>
+    <Shell who={team ? "FD" : actor.slice(0, 2).toUpperCase() || "C"} groups={team ? [...client, TEAM_NAV] : client} foot={preview ? "Preview · sample data only." : self ? "The dates are worked out from your financial year end. Founders Doc has not reviewed this dashboard and does not file for you unless engaged." : undefined} top={team ? <RailClient current={{ slug: c.slug, name: c.name }} clients={clients} sub={`FYE ${fyeLabel(c.fye)}`} /> : undefined}>
       <FileProvider company={c} team={team} edit={edit} self={self} preview={preview} today={today} actor={actor}>
         <TopBar clients={clients} />
         <header className="cs-top">
-          <div className="cs-av">{initials(c.name)}</div>
           <div className="cs-top-t">
             <h1>{c.name}</h1>
             <p className="cs-meta">

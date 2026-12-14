@@ -52,6 +52,11 @@ test("access email: a picture on top, the button as step 1, tiles that are links
   assert.ok(m.html.startsWith("<!DOCTYPE html>") && m.html.includes(`src="${COSEC_HERO}"`), "the picture on top");
   assert.equal(cosecAccessEmail({ company: "S", email: "a@b.example", heroSrc: "cid:hero" }).html.includes('src="cid:hero"'), true, "or carried inside a draft sent by hand");
   assert.equal(m.html.split(">Open the dashboard &rarr;</a>").length - 1, 2, "the button at step 1, and once more at the end");
+  /* 0389: the button keeps its own width, with the room around its words on the cell and a lifted lower edge */
+  const cell = m.html.slice(m.html.lastIndexOf("<table", m.html.indexOf(">Open the dashboard &rarr;</a>")), m.html.indexOf(">Open the dashboard &rarr;</a>"));
+  assert.doesNotMatch(cell, /width="100%"|width:100%|display:block/, "not a bar across the email");
+  assert.match(cell, /<td [^>]*style="[^"]*border-bottom:3px solid #c99a2c;[^"]*padding:13px 30px 12px 30px;/, "padded on the cell, where classic Outlook keeps it");
+  assert.equal((m.html.match(/<v:roundrect /g) ?? []).length, 2, "classic Outlook draws its own rounded button, once per button");
   const at = (x: string) => m.html.indexOf(x);
   assert.ok(at("Open the sign-in page") < at(">Open the dashboard &rarr;</a>") && at(">Open the dashboard &rarr;</a>") < at("Ask for your code") && at("Ask for your code") < at("Enter the 6 digits"), "the button is step 1 itself, before steps 2 and 3");
   assert.ok(at("Enter the 6 digits") < at("INSIDE YOUR DASHBOARD") && at("INSIDE YOUR DASHBOARD") < at("GOOD TO KNOW"));
