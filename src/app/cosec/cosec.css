@@ -41,7 +41,10 @@ html[data-theme=dark] .cs,html[data-theme=dark] .cs-overlay,html[data-theme=dark
 .cs-foot{margin-top:auto;font-size:11px;color:#7c7d83;line-height:1.5;border-top:1px solid #26272b;padding:12px 4px 0}
 
 /* Main column */
-.cs-main{padding:24px 32px 64px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;min-width:0;max-width:1280px;width:100%;box-sizing:border-box}
+/* 0384: the page uses the whole width of a desktop screen (up to full HD with the menu folded). On a wider
+   monitor it stops there and sits in the middle, so a table row never gets too long to read across. The room at
+   the bottom keeps the last row clear of the "Ask about this file" button. */
+.cs-main{padding:24px 32px 96px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;min-width:0;max-width:1856px;width:100%;margin-inline:auto;box-sizing:border-box}
 .cs-crumb{display:inline-flex;align-items:center;gap:6px;color:var(--mute)!important;font-size:12.5px;text-decoration:none;width:max-content}
 .cs-crumb:hover{color:var(--ink)!important}
 .cs-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-bottom:4px}
@@ -753,4 +756,13 @@ body:has(.cs) .cs-side{height:100vh}
   .cs-docs li.old .cs-doc-t+*{margin-left:36px}
   .cs-docs .cs-doc-x{display:none}
   .cs-docs .cs-rowact{margin-left:auto}
+}
+
+/* 0384: now that the page fills the screen, the "Ask about this file" button sits over the right-hand end of a
+   row. So on a desktop it is a round button that opens out to its words when pointed at or reached by keyboard;
+   on a very wide monitor, where there is free room beside the page, it keeps its words. */
+@media (min-width:901px) and (max-width:2199px){
+  .cs-chat-btn:not(.on){padding:0 15px;gap:0}
+  .cs-chat-btn:not(.on) span{display:inline-block;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;vertical-align:bottom;transition:max-width .18s ease,opacity .12s ease,margin-left .18s ease}
+  .cs-chat-btn:not(.on):hover span,.cs-chat-btn:not(.on):focus-visible span{max-width:170px;opacity:1;margin-left:9px}
 }
