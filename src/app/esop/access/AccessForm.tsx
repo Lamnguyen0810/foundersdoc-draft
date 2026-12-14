@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /** /esop/access (0266): email → 6-digit code → the dashboard. 0383: /cosec/access uses the same form with its own `api`. */
-export default function AccessForm({ initial, api = "/api/esop/access", home = "/esop/access" }: { initial: string; api?: string; home?: string }) {
+export default function AccessForm({ initial, api = "/api/esop/access", home = "/esop/access", go }: { initial: string; api?: string; home?: string; /** 0387: the page to open after signing in (Cosec tiles) */ go?: string }) {
   const [email, setEmail] = useState(initial);
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -38,7 +38,7 @@ export default function AccessForm({ initial, api = "/api/esop/access", home = "
     setErr("");
     setBusy(true);
     try {
-      const r = await post(`${api}/verify`, { email, code });
+      const r = await post(`${api}/verify`, go ? { email, code, go } : { email, code });
       if (!r.ok) return setErr(r.error || "That code did not work.");
       window.location.assign(r.next || home);
     } catch {
