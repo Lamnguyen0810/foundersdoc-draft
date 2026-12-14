@@ -24,7 +24,7 @@ export default async function CosecAccessPage({ searchParams }: { searchParams: 
           <p>Enter the email address we have for you. We will send a 6-digit code to it; enter the code here and your dashboard opens. No password is needed.</p>
           <AccessForm initial={(sp.email ?? "").slice(0, 200)} api="/api/cosec/access" home="/cosec/access" />
           <p className="apv-small">
-            The code goes only to that email address. Need help? Reply to any of our emails, or write to <a href="mailto:legal@foundersdoc.com">legal@foundersdoc.com</a>.
+            The code goes only to that email address. Need help? Reply to any of our emails, or write to <a href="mailto:fd.legal@foundersdoc.com">fd.legal@foundersdoc.com</a>.
           </p>
         </section>
       </div>
