@@ -276,6 +276,7 @@ export function AppNav({
           <Dropdown label="Services" {...sub("svc")}>
             <a href="/fd-consult">FD Consult</a>
             <a href="/#services">FD Legal</a>
+            <a href="/fd-menu">FD Menu</a>
           </Dropdown>
         </div>
 
@@ -376,6 +377,7 @@ export function AppNav({
             <span>Services</span>
             <a href="/fd-consult">FD Consult</a>
             <a href="/#services">FD Legal</a>
+            <a href="/fd-menu">FD Menu</a>
           </div>
           <div className="menu-group">
             <span>Resources</span>
