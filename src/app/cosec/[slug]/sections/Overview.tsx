@@ -2,25 +2,36 @@
 
 import Link from "next/link";
 import { daysUntil, deadlinesFor, invoiceStatus, yearTimeline } from "@/lib/cosec/deadlines";
-import { REQUEST_STEPS, openRequests, requestAge, stepOf } from "@/lib/cosec/requests";
+import { openRequests, requestAge } from "@/lib/cosec/requests";
 import { officerChecks } from "@/lib/cosec/checks";
-import { addNote } from "@/lib/cosec/edit";
 import { promosFor } from "@/lib/cosec/promo";
 import Icon, { type IconName } from "../../ui/Icon";
-import { ActionButton, Field, FormModal, str, useFile } from "../../ui/kit";
+import { useFile } from "../../ui/kit";
 import { day, fyeLabel, money, relDays } from "../../ui/format";
 import Who from "../../ui/Who";
 import { billing, currentYear, filingProgress } from "@/lib/cosec/charts";
 
 /**
- * The client's overview (0368): the numbers, what needs attention, what is next, what happened lately.
- * 0389: laid out like the ESOP dashboard's summary, and with less on it: three figures (filings, what is owed,
- * the next deadline), the year's line under them and "Needs attention" beside them. The question bar and the
- * three charts are gone from this page; the same answers are one press away on Deadlines, People and Billing.
+ * The client's overview (0368). 0389 (Rachel: "too much information going on"; the ESOP dashboard's look): one
+ * screen that answers three questions and sends you to the right page for the rest.
+ *   1. Is everything in order?  The black band on top says so in a sentence, with the year's filings as a ring
+ *      and the next deadline on a calendar leaf.
+ *   2. What is the year's plan?  One line with a picture for every step and a "Today" mark.
+ *   3. What needs me?           A short numbered list, shown only when there is something on it.
+ * Under them, four shortcuts with one figure each. The question bar, the charts, the lists of requests and of
+ * recent activity are not on this page any more: each has its own page in the menu. The company's details fold
+ * away at the bottom.
  */
 
-/* 0389: "Needs attention" shows the first few; the rest are on their own pages */
-const SHOWN = 5;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/* the picture in each step of the year's line */
+const STEP_ICON: Record<string, IconName> = { fye: "clock", eci: "coins", agm: "users", ar: "building", tax: "receipt", renewal: "calendar" };
+const days = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_400_000;
+
+/* "Needs attention" shows the first few; the rest are on their own pages */
+const SHOWN = 4;
+const R = 26;
+const C = 2 * Math.PI * R;
 
 type Attention = { tone: "bad" | "warn" | "info"; icon: IconName; text: string; sub?: string; href: string };
 
@@ -38,13 +49,14 @@ export default function Overview() {
   const owed = billing(c, today);
   const currency = invoices[0]?.currency;
   const lateN = open.filter((i) => invoiceStatus(i, today) === "overdue").length;
+  const holders = (c.data.shareholders ?? []).length;
+  const docs = (c.data.documents ?? []).length;
+  /* where "Today" sits on the year's line: between the two steps it falls between (not shown before the first or after the last) */
+  const steps = line?.steps ?? [];
+  const at = steps.findIndex((x, i) => x.date <= today && !!steps[i + 1] && today < steps[i + 1].date);
+  const nowAt = at < 0 ? null : ((at + 0.5 + days(steps[at].date, today) / Math.max(1, days(steps[at].date, steps[at + 1].date))) / steps.length) * 100;
   /* 0375: a dashboard its owner keeps has no billing to show until Founders Doc invoices them. */
   const noBilling = self && !invoices.length;
-  const recent = (c.data.history ?? [])
-    .map((e, i) => ({ ...e, i }))
-    .sort((a, b) => b.date.localeCompare(a.date) || b.i - a.i)
-    .slice(0, 5);
-
   const attention: Attention[] = [
     ...deadlines.filter((d) => d.status === "overdue").map((d): Attention => ({ tone: "bad", icon: "alert", text: `${d.title} is overdue`, sub: `Was due ${day(d.due)} · ${relDays(daysUntil(d.due, today))}`, href: `${base}/deadlines` })),
     ...deadlines.filter((d) => d.status === "soon").map((d): Attention => ({ tone: "warn", icon: "calendar", text: `${d.title} due ${relDays(daysUntil(d.due, today))}`, sub: day(d.due), href: `${base}/deadlines` })),
@@ -57,44 +69,95 @@ export default function Overview() {
       .map((k): Attention => ({ tone: "bad", icon: "users", text: k.label, sub: `${k.detail ?? ""} · ${k.rule}`, href: `${base}/people` })),
   ];
 
+  const n = attention.length;
+  const things = `${n} thing${n === 1 ? "" : "s"}`;
+  const shortcuts: { href: string; icon: IconName; label: string; value: string; tone?: "bad" }[] = [
+    { href: `${base}/people`, icon: "users", label: "People and shares", value: holders ? `${holders} shareholder${holders === 1 ? "" : "s"}` : "Directors and shareholders" },
+    { href: `${base}/documents`, icon: "folder", label: "Documents", value: docs ? `${docs} document${docs === 1 ? "" : "s"}` : "Nothing uploaded yet" },
+    ...(noBilling ? [] : [{ href: `${base}/billing`, icon: "receipt" as const, label: "Billing", value: owed.due + owed.overdue > 0 ? `${money(owed.due + owed.overdue, currency)} outstanding` : "Nothing to pay", tone: lateN ? ("bad" as const) : undefined }]),
+    { href: `${base}/requests`, icon: "inbox", label: "Requests", value: requests.length ? `${requests.length} open` : "Nothing open" },
+  ];
+
   return (
     <>
-      <div className="cs-sum">
-        <div className="cs-sum-l">
-          <div className="cs-tiles">
-            <Link className="cs-tile" href={`${base}/deadlines`}>
-              <span className="k">{year ? `${year.label} filings` : "Filings"}</span>
-              <span className="n">{year ? `${year.done} of ${year.total}` : "—"}</span>
-              <span className={`s${year && year.done === year.total ? " ok" : ""}`}>{!year ? "No dates yet" : year.done === year.total ? "All filed" : "filed so far"}</span>
-            </Link>
-            {!noBilling && (
-              <Link className="cs-tile" href={`${base}/billing`}>
-                <span className="k">Outstanding</span>
-                <span className="n">{money(owed.due + owed.overdue, currency)}</span>
-                <span className={`s${lateN ? " bad" : owed.due ? "" : " ok"}`}>{lateN ? `${lateN} invoice${lateN > 1 ? "s" : ""} overdue` : owed.due ? "Not yet due" : "Nothing to pay"}</span>
-              </Link>
+      <section className={`cs-hero${n ? "" : " clear"}`} aria-label="Where things stand">
+        <div className="cs-hero-t">
+          <span className="cs-hero-eye">{year ? year.label : "Overview"} at a glance</span>
+          <h2>
+            {n ? (
+              <>
+                <em>{things}</em> {n === 1 ? "needs" : "need"} {team ? "attention" : "your attention"}
+              </>
+            ) : (
+              <>
+                Everything is <em>in order</em>
+              </>
             )}
-            <Link className="cs-tile cs-next" href={`${base}/deadlines`}>
-              <span className="h">
-                <span>{next?.status === "overdue" ? "Overdue" : "Next deadline"}</span>
-                {next && next.status !== "check" && <span>{relDays(daysUntil(next.due, today))}</span>}
+          </h2>
+          <p>{n ? (self || team ? "They are listed below, most urgent first." : "They are listed below, most urgent first. Founders Doc is looking after the rest.") : "Nothing is overdue and nothing is due in the next 30 days."}</p>
+        </div>
+        <div className="cs-hero-figs">
+          {year && (
+            <Link className="cs-hero-fig" href={`${base}/deadlines`}>
+              <span className="cs-hero-ring">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r={R} className="track" />
+                  {year.done > 0 && <circle cx="32" cy="32" r={R} className="prog" strokeDasharray={`${(year.done / year.total) * C} ${C}`} transform="rotate(-90 32 32)" />}
+                </svg>
+                <b>
+                  {year.done}/{year.total}
+                </b>
               </span>
-              <span className="n">{next ? day(next.due) : "All filed"}</span>
-              <span className="s">{next ? `${next.title.split(" – ")[0]}${next.status === "check" ? " · to confirm" : ""}` : "Nothing due this year"}</span>
+              <span className="t">
+                <small>Filings</small>
+                <b>{year.done === year.total ? "All filed" : `${year.done} of ${year.total} filed`}</b>
+                <span>{year.label}</span>
+              </span>
             </Link>
-          </div>
-          {line && (
-            <section className="cs-box">
-              <div className="cs-box-h">
-                <h3>FY{line.fye.slice(0, 4)} at a glance</h3>
-                <Link className="cs-more" href={`${base}/deadlines`}>
-                  All deadlines <Icon name="arrow" size={14} />
-                </Link>
-              </div>
+          )}
+          <Link className={`cs-hero-fig${next?.status === "overdue" ? " late" : ""}`} href={`${base}/deadlines`}>
+            <span className="cs-leaf" aria-hidden="true">
+              {next ? (
+                <>
+                  <b>{MONTHS[Number(next.due.slice(5, 7)) - 1]}</b>
+                  <i>{Number(next.due.slice(8, 10))}</i>
+                </>
+              ) : (
+                <i>
+                  <Icon name="check" size={22} />
+                </i>
+              )}
+            </span>
+            <span className="t">
+              <small>{next?.status === "overdue" ? "Overdue" : "Next deadline"}</small>
+              <b>{next ? next.title.split(" – ")[0] : "All filed"}</b>
+              <span>{next ? `${day(next.due)} · ${next.status === "check" ? "to confirm" : relDays(daysUntil(next.due, today))}` : "Nothing due this year"}</span>
+            </span>
+          </Link>
+        </div>
+      </section>
+
+      <div className="cs-sum">
+        {line && (
+          <section className="cs-box cs-year">
+            <div className="cs-box-h">
+              <h3>Your {year ? year.label : "year"} filings</h3>
+              <Link className="cs-more" href={`${base}/deadlines`}>
+                All deadlines <Icon name="arrow" size={14} />
+              </Link>
+            </div>
+            <div className="cs-linewrap">
+              {nowAt !== null && (
+                <span className="cs-now" style={{ left: `${nowAt}%` }}>
+                  Today
+                </span>
+              )}
               <ol className="cs-line">
                 {line.steps.map((s) => (
                   <li key={s.key} className={s.state}>
-                    <span className="dot">{s.state === "done" ? <Icon name="check" size={13} /> : s.state === "overdue" ? <Icon name="alert" size={13} /> : null}</span>
+                    <span className="dot">
+                      <Icon name={s.state === "done" ? "check" : s.state === "overdue" ? "alert" : (STEP_ICON[s.key] ?? "calendar")} size={16} />
+                    </span>
                     <span className="t">{s.label}</span>
                     <span className="d">{day(s.date)}</span>
                     <span className="w">
@@ -109,124 +172,84 @@ export default function Overview() {
                   </li>
                 ))}
               </ol>
-            </section>
-          )}
-        </div>
+            </div>
+          </section>
+        )}
 
-        <section className="cs-box cs-todo">
-          <div className="cs-todo-h">
-            <h3>
-              Needs attention {attention.length > 0 && <span className="cs-todo-n">{attention.length}</span>}
-            </h3>
-          </div>
-          {attention.length ? (
-            <>
-              {attention.slice(0, SHOWN).map((a, i) => (
-                <Link key={a.text} href={a.href} className={`cs-task ${a.tone}`}>
-                  <span className="n">{i + 1}</span>
-                  <span className="t">
-                    <b>{a.text}</b>
-                    {a.sub && <span>{a.sub}</span>}
-                  </span>
-                  <span className="cs-task-go">Review</span>
-                </Link>
-              ))}
-              {attention.length > SHOWN && <p className="cs-todo-more">and {attention.length - SHOWN} more on their own pages</p>}
-            </>
-          ) : (
-            <p className="cs-allgood">
-              <Icon name="check" /> All in order. Nothing overdue, nothing due in the next 30 days.
-            </p>
-          )}
-        </section>
+        {n > 0 && (
+          <section className="cs-box cs-todo">
+            <div className="cs-todo-h">
+              <h3>
+                Needs attention <span className="cs-todo-n">{n}</span>
+              </h3>
+            </div>
+            {attention.slice(0, SHOWN).map((a, i) => (
+              <Link key={a.text} href={a.href} className={`cs-task ${a.tone}`}>
+                <span className="n">{i + 1}</span>
+                <span className="t">
+                  <b>{a.text}</b>
+                  {a.sub && <span>{a.sub}</span>}
+                </span>
+                <span className="cs-task-go">Review</span>
+              </Link>
+            ))}
+            {n > SHOWN && <p className="cs-todo-more">and {n - SHOWN} more on their own pages</p>}
+          </section>
+        )}
       </div>
 
+      <nav className="cs-short" aria-label="Shortcuts">
+        {shortcuts.map((x) => (
+          <Link key={x.href} href={x.href}>
+            <span className="ic" aria-hidden="true">
+              <Icon name={x.icon} size={18} />
+            </span>
+            <span className="t">
+              <b>{x.label}</b>
+              <span className={x.tone}>{x.value}</span>
+            </span>
+            <Icon name="arrow" size={15} className="cs-short-go" />
+          </Link>
+        ))}
+      </nav>
+
       {self && (
-        <section className="cs-box cs-esop">
+        <section className="cs-box cs-esop slim">
           <div>
             <span className="cs-eyebrow">Company secretary</span>
             <h3>Would you like Founders Doc to take care of this for you?</h3>
-            <p>You keep this dashboard yourself: the dates are worked out from your financial year end and nothing here is filed for you. As your company secretary, we prepare and lodge your AGM documents and annual return, and keep your registers up to date.</p>
+            <p>You keep this dashboard yourself and nothing here is filed for you. As your company secretary, we prepare and lodge your AGM documents and annual return, and keep your registers up to date.</p>
           </div>
           <div className="cs-esop-cta">
             <a className="cs-btn gold" href="/fd-consult">
               Speak to us
             </a>
-            <Link className="cs-btn" href={`${base}/requests`}>
-              Send a request
+          </div>
+        </section>
+      )}
+
+      {c.data.esopCard && (
+        <section className="cs-box cs-esop slim">
+          <div>
+            <span className="cs-eyebrow">Employee share options</span>
+            <h3>Keep your option plan on the Founders Doc ESOP dashboard</h3>
+            <p>Your option holders, grants, vesting dates and certificates in one place.</p>
+          </div>
+          <div className="cs-esop-cta">
+            <Link className="cs-btn gold" href="/esop-software">
+              See how it works <Icon name="arrow" size={14} />
             </Link>
           </div>
         </section>
       )}
 
-      <div className="cs-grid">
-        <section className="cs-box">
-          <div className="cs-box-h">
-            <h3>Open requests</h3>
-            <Link className="cs-more" href={`${base}/requests`}>
-              All requests <Icon name="arrow" size={14} />
-            </Link>
-          </div>
-          <ul className="cs-mini">
-            {requests.slice(0, 4).map((r) => (
-              <li key={r.id}>
-                <span className="cs-mini-d id">
-                  <b>{r.id}</b>
-                  <span>
-                    {stepOf(r) + 1} of {REQUEST_STEPS.length}
-                  </span>
-                </span>
-                <span className="cs-mini-t">
-                  {r.title}
-                  <span className="cs-sub">{REQUEST_STEPS[stepOf(r)].label}</span>
-                </span>
-                <Who who={r.waitingOn} team={team} />
-              </li>
-            ))}
-            {!requests.length && <li className="cs-empty">No open requests.</li>}
-          </ul>
-        </section>
-
-        <section className="cs-box">
-          <div className="cs-box-h">
-            <h3>Recent activity</h3>
-            <span className="cs-head-act">
-              <ActionButton
-                label="Add"
-                variant="plain"
-                small
-                render={(close) => (
-                  <FormModal title="Add to the history" submit="Add" onClose={close} change={(f) => (x) => addNote(x, str(f, "text"), str(f, "date"))}>
-                    <Field label="What happened" name="text" placeholder="e.g. Reminder sent for the FY2027 accounts" required full />
-                    <Field label="Date" name="date" type="date" value={today} required />
-                  </FormModal>
-                )}
-              />
-              <Link className="cs-more" href={`${base}/history`}>
-                All <Icon name="arrow" size={14} />
-              </Link>
-            </span>
-          </div>
-          <ol className="cs-hist compact">
-            {recent.map((e) => (
-              <li key={`${e.date}-${e.i}`}>
-                <span className="cs-hist-d">{day(e.date)}</span>
-                <span className="cs-hist-t">{e.text}</span>
-              </li>
-            ))}
-            {!recent.length && <li className="cs-empty">Nothing yet.</li>}
-          </ol>
-        </section>
-      </div>
-      <section className="cs-box">
-        <div className="cs-box-h">
-          <h3>Company</h3>
-          {edit && (
-            <Link className="cs-more" href={`${base}/settings`}>
-              <Icon name="edit" size={14} /> Edit
-            </Link>
-          )}
-        </div>
+      <details className="cs-box cs-fold">
+        <summary>
+          <span>
+            <Icon name="building" size={16} /> Company details
+          </span>
+          <Icon name="chevD" size={16} className="cs-fold-ch" />
+        </summary>
         <dl className="cs-dl four">
           <div>
             <dt>Company type</dt>
@@ -249,49 +272,23 @@ export default function Overview() {
             <dd>{c.registeredOffice ?? "—"}</dd>
           </div>
         </dl>
-      </section>
+        {edit && (
+          <Link className="cs-more" href={`${base}/settings`}>
+            <Icon name="edit" size={14} /> Edit in Settings
+          </Link>
+        )}
+      </details>
 
-
-      {c.data.esopCard && (
-        <section className="cs-box cs-esop slim">
-          <div>
-            <span className="cs-eyebrow">Employee share options</span>
-            <h3>Keep your option plan on the Founders Doc ESOP dashboard</h3>
-            <p>Your option holders, grants, vesting dates and certificates in one place.</p>
-          </div>
-          <div className="cs-esop-cta">
-            <Link className="cs-btn gold" href="/esop-software">
-              See how it works <Icon name="arrow" size={14} />
-            </Link>
-          </div>
-        </section>
-      )}
       {promos.length > 0 && (
-        <section className="cs-box cs-promos" aria-label="More from Founders Doc">
-          <div className="cs-box-h">
-            <h3>More from Founders Doc</h3>
-            <span className="cs-note">Other ways we can help your company</span>
-          </div>
-          <ul>
-            {promos.map((p) => (
-              <li key={p.key}>
-                <a href={p.href} target="_blank" rel="noreferrer">
-                  <span className="cs-promo-ic">
-                    <Icon name={p.icon} size={18} />
-                  </span>
-                  <span className="cs-promo-t">
-                    <b>{p.name}</b>
-                    <small>{p.kind}</small>
-                  </span>
-                  <span className="cs-promo-l">{p.line}</span>
-                  <span className="cs-promo-go">
-                    {p.cta} <Icon name="arrow" size={14} />
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <nav className="cs-also" aria-label="More from Founders Doc">
+          <span>More from Founders Doc</span>
+          {promos.map((p) => (
+            <a key={p.key} href={p.href} target="_blank" rel="noreferrer" title={p.line}>
+              <Icon name={p.icon} size={15} /> {p.name}
+              <small>{p.kind}</small>
+            </a>
+          ))}
+        </nav>
       )}
     </>
   );
