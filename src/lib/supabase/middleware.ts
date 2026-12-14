@@ -115,6 +115,8 @@ const SITE_PAGES = [
   "/about",
   "/contact",
   "/fd-consult",
+  // 0388: the FD Menu (services and prices)
+  "/fd-menu",
   "/resources",
   "/podcast",
   "/coming-soon",

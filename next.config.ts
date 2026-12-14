@@ -31,6 +31,8 @@ const SITE_PAGES = [
   "how-to-draft-an-nda-online",
   /* 0342: a basic Privacy Policy (was a "Coming soon" stand-in) */
   "privacy-policy",
+  /* 0388: the FD Menu (services and prices), rebuilt as a page of this site in place of the Canva one */
+  "fd-menu",
 ];
 
 const RESOURCE_ARTICLES = [
