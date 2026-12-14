@@ -819,6 +819,34 @@
       .m-how-w small { font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-deep); }
       .m-how-w h4 { margin-top: 4px; font-family: var(--display); font-weight: 600; font-size: 19px; letter-spacing: -0.015em; }
       .m-how-w p { margin-top: 4px; font-size: 15.5px; line-height: 1.6; color: var(--grey-5); max-width: 70ch; }
+      /* contact: three cards on one row */
+      .m-reach { padding: clamp(56px, 7vw, 96px) 0; scroll-margin-top: var(--nav-h); }
+      .m-reach-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 24px; margin-bottom: 26px; }
+      .m-reach-h .m-hub-h { margin-bottom: 0; }
+      .m-reach-c { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+      .m-reach-c > * { min-width: 0; }
+      @media (min-width: 1001px) and (max-width: 1180px) { .m-reach-c .m-contact { flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; padding: 20px; } }
+      @media (max-width: 1000px) { .m-reach-c { grid-template-columns: minmax(0, 1fr); } }
+      /* two points and the time that must lie between them */
+      .m-gap { display: grid; grid-template-columns: 112px minmax(0, 1fr) 112px; align-items: start; margin: 62px 0 30px; }
+      .m-gap-n { display: grid; justify-items: center; gap: 12px; text-align: center; }
+      .m-gap-n .m-ico { width: 60px; height: 60px; border-radius: 50%; background: var(--white); border: 1px solid var(--grey-2); box-shadow: 0 10px 26px rgba(var(--shadow), 0.08); }
+      .m-gap-n .m-ico.gold { background: var(--gold); border-color: var(--gold); color: #141416; }
+      .m-gap-n b { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+      .m-gap-l { position: relative; display: grid; justify-items: center; gap: 10px; padding-top: 10px; }
+      .m-gap-l::before { content: ""; position: absolute; left: -26px; right: -26px; top: 29px; border-top: 2px dashed var(--gold); }
+      .m-gap-l em { position: relative; padding: 8px 18px; border-radius: 999px; background: var(--black); color: var(--white); font-style: normal; font-family: var(--display); font-weight: 600; font-size: 21px; line-height: 1.1; letter-spacing: -0.02em; white-space: nowrap; }
+      .m-gap-l small { font-size: 11.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--grey-5); }
+      .js .m-gap-n, .js .m-gap-l { animation: m-pop 0.5s var(--soft) both; animation-delay: calc(var(--n, 0) * 110ms); }
+      .m-nos li span { background: var(--grey-1); border: 1px solid var(--grey-2); color: var(--grey-5); }
+      @media (max-width: 640px) {
+        .m-gap { grid-template-columns: 84px minmax(0, 1fr) 84px; margin-top: 26px; }
+        .m-gap-n .m-ico { width: 52px; height: 52px; }
+        .m-gap-l { padding-top: 8px; }
+        .m-gap-l::before { top: 25px; left: -16px; right: -16px; }
+        .m-gap-l em { font-size: 15.5px; padding: 7px 12px; }
+        .m-gap-n b { font-size: 12.5px; }
+      }
       /* two facts to remember before a call */
       .m-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
       .m-fact { display: grid; gap: 8px; align-content: start; padding: 24px; border-radius: 16px; background: var(--white); border: 1px solid var(--grey-2); }
@@ -830,7 +858,6 @@
       .m-contact p { white-space: nowrap; font-size: 15.5px !important; overflow-wrap: normal !important; }
       .m-contact p small { display: block; font-family: var(--sans); font-size: 12.5px; font-weight: 400; color: var(--grey-5); }
       .m-contact > div { min-width: 0; }
-      .m-contact { flex-direction: column !important; align-items: flex-start !important; gap: 12px !important; }
       @media (max-width: 900px) {
         .m-ex { grid-template-columns: minmax(0, 1fr); }
         .m-ex-view { min-height: 0; padding: 20px; }
@@ -848,7 +875,6 @@
         .m-how-d { padding: 16px 18px; }
         .m-seg { display: flex; }
         .m-seg button { flex: 1 1 auto; padding: 9px 10px; }
-        .m-contact { flex-direction: row !important; align-items: center !important; }
       }
       @media (prefers-reduced-motion: reduce) { .js .m-doc, .js .m-checks li, .js .m-pairs li, .js .m-win, .js .m-how-w { animation: none; } .m-ex.is-auto li.is-on .m-ex-bar { animation: none; } }
     </style>
@@ -1047,13 +1073,7 @@
             <div class="m-tabs" role="tablist" aria-label="FD Consult"><button type="button" role="tab" data-tab="what" aria-selected="true">What to expect</button><button type="button" role="tab" data-tab="prices" aria-selected="false">Calls and prices</button></div>
             <div class="m-panel" role="tabpanel" data-panel="what">
               <h3 class="m-ph">What to expect</h3>
-              <h4 class="m-how-t">Pre-call information</h4>
-<div class="m-facts">
-<div class="m-fact"><span class="m-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2" /></svg></span><strong>12 hours</strong><p>Please send the documents and the specific queries at least 12 hours in advance.</p></div>
-<div class="m-fact"><span class="m-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16V20H4zM4 10.5h16M8.5 3.5v5M15.5 3.5v5" /></svg></span><strong>1 Business Day</strong><p>If parties wish to reschedule the call, please inform us at least 1 Business Day in advance, failing which the booking will be cancelled and is non-refundable.</p></div>
-</div>
-<div class="m-info m-scope"><h4>Scope / expectation</h4><p>Unless otherwise agreed, this <b>does not include</b>:</p><ul class="m-x"><li><i aria-hidden="true">✕</i>Document edits</li><li><i aria-hidden="true">✕</i>Third-party/external counsel correspondence</li><li><i aria-hidden="true">✕</i>Written email advice or post-call queries</li><li><i aria-hidden="true">✕</i>Pre-/post-call preparatory work</li></ul></div>
-<p class="m-note">Have questions? Contact us at: <a href="mailto:fd.admin@foundersdoc.com">fd.admin@foundersdoc.com</a></p>
+              <div class="m-ex" data-ex><ol class="m-ex-list"><li data-i="0" class="is-on"><button type="button"><i>01</i><b>Pre-call information</b></button><div class="m-ex-d"><p>Please send the documents and the specific queries at least 12 hours in advance.</p></div><span class="m-ex-bar" aria-hidden="true"></span></li><li data-i="1"><button type="button"><i>02</i><b>Rescheduling</b></button><div class="m-ex-d"><p>If parties wish to reschedule the call, please inform us at least 1 Business Day in advance, failing which the booking will be cancelled and is non-refundable.</p></div><span class="m-ex-bar" aria-hidden="true"></span></li><li data-i="2"><button type="button"><i>03</i><b>Scope / expectation</b></button><div class="m-ex-d"><p>Unless otherwise agreed, this <b>does not include</b>:</p></div><span class="m-ex-bar" aria-hidden="true"></span></li></ol><div class="m-ex-view"><div class="m-ex-pane" data-pane="0"><p class="m-pv-h">Before the call</p><div class="m-gap"><div class="m-gap-n" style="--n:0"><span class="m-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4" /></svg></span><b>Documents and queries</b></div><div class="m-gap-l" style="--n:1"><em>12 hours</em><small>in advance</small></div><div class="m-gap-n" style="--n:2"><span class="m-ico gold"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A15 15 0 0 1 5 5.6 1.5 1.5 0 0 1 6.5 4z" /></svg></span><b>Your call</b></div></div></div><div class="m-ex-pane" data-pane="1"><p class="m-pv-h">To move the call</p><div class="m-gap"><div class="m-gap-n" style="--n:0"><span class="m-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16V20H4zM4 10.5h16M8.5 3.5v5M15.5 3.5v5" /></svg></span><b>Let us know</b></div><div class="m-gap-l" style="--n:1"><em>1 Business Day</em><small>in advance</small></div><div class="m-gap-n" style="--n:2"><span class="m-ico gold"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3a1.5 1.5 0 0 1-1.6 1.5A15 15 0 0 1 5 5.6 1.5 1.5 0 0 1 6.5 4z" /></svg></span><b>Your call</b></div></div></div><div class="m-ex-pane" data-pane="2"><ul class="m-checks m-nos"><li style="--n:0"><span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></span><b>Document edits</b></li><li style="--n:1"><span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></span><b>Third-party/external counsel correspondence</b></li><li style="--n:2"><span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></span><b>Written email advice or post-call queries</b></li><li style="--n:3"><span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></span><b>Pre-/post-call preparatory work</b></li></ul></div></div></div><p class="m-note">Have questions? Contact us at: <a href="mailto:fd.admin@foundersdoc.com">fd.admin@foundersdoc.com</a></p>
             </div>
             <div class="m-panel" role="tabpanel" data-panel="prices">
               <h3 class="m-ph">Calls and prices</h3>
@@ -1230,18 +1250,18 @@
         </div>
       </section>
       <!-- ===== contact ===== -->
-      <section class="row-sec m-sec" id="contact">
+      <section class="m-reach" id="contact">
         <div class="wrap">
-          <div class="lbl" data-rv><span class="head-sig" aria-hidden="true"></span><h2>Contact us</h2><p class="sub">We would love to be of service to you. Let us know how we can assist you!</p><a class="btn btn-gold" href="/contact">Send us a message<span class="arr" aria-hidden="true">→</span></a></div>
-          <div class="m-body">
-            <div class="m-cards two">
-              <a class="m-card m-contact" data-rv href="https://wa.me/6594617390" target="_blank" rel="noopener"><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 19zM9 8.8c0 3 3.2 6.2 6.200 6.200l1.300-1.600-2.100-1-.900 .900c-.900-.300-2.400-1.800-2.700-2.700l.900-.900-1-2.100z" /></svg></span><div><h3>WhatsApp</h3><p>+65 9461 7390 <small>(WhatsApp only)</small></p></div></a>
-              <a class="m-card m-contact" data-rv href="mailto:administrator@foundersdoc.com"><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17v12.5h-17zM3.5 7.2l8.5 6.3 8.5-6.3" /></svg></span><div><h3>Email</h3><p>administrator@foundersdoc.com</p></div></a>
-              <a class="m-card m-contact" data-rv href="/"><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM3.500 12h17M12 3.500c2.300 2.300 3.500 5.200 3.500 8.500s-1.200 6.200-3.500 8.500c-2.300-2.300-3.500-5.200-3.500-8.500s1.200-6.200 3.500-8.500z" /></svg></span><div><h3>Website</h3><p>www.foundersdoc.com</p></div></a>
-              <div class="m-card m-contact" data-rv><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.500-5.600 6.500-10.500a6.500 6.500 0 1 0-13 0C5.500 15.400 12 21 12 21zM12 13a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z" /></svg></span><div><h3>Location</h3><p>Singapore</p></div></div>
-            </div>
-            <p class="m-note" data-rv>For more information, please refer to our <a href="/community-guidelines">Community Guidelines</a>, <a href="/terms-of-service">Terms &amp; Conditions</a>, and <a href="/privacy-policy">Privacy Policy</a>.</p>
+          <div class="m-reach-h" data-rv>
+            <div class="m-hub-h"><span class="head-sig" aria-hidden="true"></span><h2>Contact us</h2><p>We would love to be of service to you. Let us know how we can assist you!</p></div>
+            <a class="btn btn-gold" href="/contact">Send us a message<span class="arr" aria-hidden="true">→</span></a>
           </div>
+          <div class="m-reach-c">
+            <a class="m-card m-contact" data-rv href="https://wa.me/6594617390" target="_blank" rel="noopener"><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 19zM9 8.8c0 3 3.2 6.2 6.200 6.200l1.300-1.600-2.100-1-.900 .900c-.900-.300-2.400-1.800-2.700-2.700l.900-.900-1-2.100z" /></svg></span><div><h3>WhatsApp</h3><p>+65 9461 7390 <small>(WhatsApp only)</small></p></div></a>
+            <a class="m-card m-contact" data-rv href="mailto:administrator@foundersdoc.com"><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17v12.5h-17zM3.5 7.2l8.5 6.3 8.5-6.3" /></svg></span><div><h3>Email</h3><p>administrator@foundersdoc.com</p></div></a>
+            <div class="m-card m-contact" data-rv><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.500-5.600 6.500-10.500a6.500 6.500 0 1 0-13 0C5.500 15.400 12 21 12 21zM12 13a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z" /></svg></span><div><h3>Location</h3><p>Singapore</p></div></div>
+          </div>
+          <p class="m-note" data-rv>For more information, please refer to our <a href="/community-guidelines">Community Guidelines</a>, <a href="/terms-of-service">Terms &amp; Conditions</a>, and <a href="/privacy-policy">Privacy Policy</a>.</p>
         </div>
       </section>
     </main>
