@@ -103,6 +103,10 @@ const PUBLIC_PATHS = [
   // 0375: the sign-up page for your own company dashboard. While sign-up is locked (supabase/159) it only
   // says "not open yet"; the form is shown to nobody who is signed out, and making a dashboard needs an account.
   "/cosec/start",
+  // 0383: "type your email, get a 6-digit code" for people on a client's Cosec dashboard, as /esop/access.
+  // A code goes only to an address that is on a dashboard, and the answer is the same either way.
+  "/cosec/access",
+  "/api/cosec/access",
 ];
 
 /** The static marketing pages, served from `public/` (see next.config.ts). */

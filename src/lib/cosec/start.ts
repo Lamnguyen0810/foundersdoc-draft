@@ -20,6 +20,7 @@ export function ownData(data: unknown, today: string): CosecData {
   delete d.retainer;
   delete d.clientEmails;
   delete d.esopCard;
+  delete d.shortName;
   delete d.requests;
   delete d.trackFrom;
   /* Files are added after sign-up, from the dashboard: nothing points into storage yet. */

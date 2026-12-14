@@ -15,7 +15,7 @@ import Who from "../../ui/Who";
 type Filter = "open" | "done" | "all";
 
 export default function Deadlines() {
-  const { company: c, today, self } = useFile();
+  const { company: c, today, self, edit } = useFile();
   const all = useMemo(() => deadlinesFor(c, today), [c, today]);
   const [filter, setFilter] = useState<Filter>("open");
   const shown = all.filter((d) => (filter === "open" ? d.status !== "done" : filter === "done" ? d.status === "done" : true));
@@ -32,7 +32,7 @@ export default function Deadlines() {
 
   return (
     <>
-      <PageHead title="Deadlines and filings" desc="Worked out from the financial year end. Mark each one when it is filed.">
+      <PageHead title="Deadlines and filings" desc={edit ? "Worked out from the financial year end. Mark each one when it is filed." : "Your company’s filing deadlines, worked out from its financial year end, and what has been filed."}>
         <button type="button" className="cs-btn" onClick={download} disabled={!counts.open}>
           <Icon name="download" /> Add to calendar
         </button>

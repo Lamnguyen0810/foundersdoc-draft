@@ -4,6 +4,11 @@ import { createClient, getUser, isAdmin } from "@/lib/supabase/server";
 import { checkCompany, toRow } from "@/lib/cosec/validate";
 import { saveDemoSelf, setDemo } from "@/lib/cosec/demo-store";
 import { loadCompany } from "@/lib/cosec/load";
+import { memberChange } from "@/lib/cosec/member";
+import { todaySg } from "@/lib/cosec/edit";
+import { cosecChannel } from "@/lib/cosec/access";
+import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
+import { teamNotice } from "@/lib/sign/slack";
 
 /**
  * Save a cosec client's file after an edit (0366). Founders Doc admins, and
@@ -13,6 +18,10 @@ import { loadCompany } from "@/lib/cosec/load";
  * is refused if someone else saved in between, so one change never quietly
  * wipes out another. With no database (local preview), the demo file is kept
  * in memory instead.
+ * 0383: a client's own login on a file Founders Doc keeps may send a request
+ * or cancel an open one, and nothing else. That change is built again here
+ * from the stored file (lib/cosec/member.ts), so only the request is kept,
+ * and the team is told in Slack.
  */
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -29,7 +38,20 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ slug
   if (slug === "demo") return Response.json({ error: "This is the sample file: nothing is saved." }, { status: 503 });
   if (!(await isAdmin())) {
     const [user, current] = [await getUser(), await loadCompany(slug)];
-    if (!user || current?.managed !== "self" || current.ownerId !== user.id) return Response.json({ error: "Only the Founders Doc team can change this file." }, { status: 403 });
+    const owner = !!user && current?.managed === "self" && current.ownerId === user.id;
+    if (!owner) {
+      /* the row is read as this person, so `current` is there only for someone on this dashboard */
+      const change = user && current && current.managed !== "self" ? memberChange(current, checked.company, todaySg()) : null;
+      if (!change) return Response.json({ error: "Only the Founders Doc team can change this file." }, { status: 403 });
+      if (!isAdminClientConfigured()) return Response.json({ error: "Could not save." }, { status: 503 });
+      let mq = supabaseAdmin().from("cosec_companies").update({ data: change.company.data }).eq("slug", slug);
+      if (typeof body?.version === "string" && body.version) mq = mq.eq("updated_at", body.version);
+      const saved = await mq.select("slug");
+      if (saved.error) return Response.json({ error: "Could not save." }, { status: 400 });
+      if (!saved.data?.length) return Response.json({ error: "This page has changed since you opened it. Reload the page and try again.", conflict: true }, { status: 409 });
+      await teamNotice(`📥 Client request on the ${current?.name ?? slug} Cosec dashboard: ${change.note}`, cosecChannel()).catch(() => false);
+      return Response.json({ ok: true });
+    }
   }
 
   const db = await createClient();

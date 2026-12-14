@@ -44,7 +44,7 @@ export default function Billing() {
 
   return (
     <>
-      <PageHead title="Billing" desc="Invoices and the retainer. Mark an invoice paid when the money is in.">
+      <PageHead title="Billing" desc={team ? "Invoices and the retainer. Mark an invoice paid when the money is in." : "Our invoices to your company, and what is paid and outstanding."}>
         <ActionButton label="Add invoice" teamOnly render={(close) => <InvoiceForm title="Add an invoice" submit="Add" onClose={close} change={(inv) => (x) => addInvoice(x, inv)} />} />
       </PageHead>
 
@@ -72,7 +72,7 @@ export default function Billing() {
           <span className="cs-note">{invoices.length} in total</span>
         </div>
         {invoices.length ? (
-          <div className="cs-table">
+          <div className="cs-table cs-inv">
             <table>
               <thead>
                 <tr>

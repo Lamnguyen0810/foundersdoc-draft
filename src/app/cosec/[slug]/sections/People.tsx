@@ -70,7 +70,7 @@ export default function People() {
 
   return (
     <>
-      <PageHead title="People and shares" desc="Officers and shareholders as on the register. Click a row to edit it.">
+      <PageHead title="People and shares" desc={team ? "Officers and shareholders as on the register. Click a row to edit it." : "Your company’s officers and shareholders, as on the register."}>
         <ActionButton label="Add shareholder" variant="plain" render={(close) => <HolderForm title="Add a shareholder" submit="Add" onClose={close} change={(h) => (x) => addShareholder(x, h)} />} />
         <ActionButton label="Add officer" render={(close) => <PersonForm title="Add an officer" submit="Add" onClose={close} change={(p) => (x) => addPerson(x, p)} />} />
       </PageHead>

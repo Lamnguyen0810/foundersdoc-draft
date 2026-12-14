@@ -99,7 +99,7 @@ function Card({ r }: { r: CosecRequest }) {
         {age.stale && <span className="cs-pill warn">No update for {age.quiet} days</span>}
         {r.status === "cancelled" && <span className="cs-pill mute">Cancelled {day(r.closed)}</span>}
         {r.status === "filed" && <span className="cs-pill ok">Completed {day(r.closed)}</span>}
-        <span className="cs-req-act">{open ? team ? <RowMenu primary={advance} items={[edit, cancel]} /> : <RowMenu items={[cancel]} /> : null}</span>
+        <span className="cs-req-act">{open ? team ? <RowMenu primary={advance} items={[edit, cancel]} /> : <RowMenu anyone items={[cancel]} /> : null}</span>
       </div>
       <p className="cs-req-t">{r.title}</p>
       {r.detail && <p className="cs-note">{r.detail}</p>}
@@ -129,6 +129,7 @@ export default function Requests() {
         {!team && (
           <ActionButton
             label="New request"
+            anyone
             render={(close) => (
               <FormModal title="Send a request to Founders Doc" intro="Tell us what you need. We will contact you with a quote before any work starts; nothing is charged for sending a request." submit="Send" saved="Request sent" onClose={close} change={(f) => (x) => addRequest(x, { kind: str(f, "kind"), title: str(f, "title"), detail: str(f, "detail"), opened: today })}>
                 <Select label="What for" name="kind" value={REQUEST_KINDS[0]} options={[...REQUEST_KINDS]} full />

@@ -29,15 +29,18 @@ const day = (iso?: string) => {
 };
 const money = (n: number) => `S$${n.toLocaleString("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const rel = (n: number) => (n === 0 ? "today" : n > 0 ? `in ${n} day${n === 1 ? "" : "s"}` : `${-n} day${n === -1 ? "" : "s"} ago`);
-const who = (d: { waitingOn: "client" | "fd" }) => (d.waitingOn === "client" ? "waiting on the client" : "with Founders Doc");
+const who = (d: { waitingOn: "client" | "fd" }, forClient = false) => (d.waitingOn === "client" ? (forClient ? "waiting on you" : "waiting on the client") : "with Founders Doc");
 const list = (items: string[]) => items.map((x) => `• ${x}`).join("\n");
 
 export const SUGGESTED = ["What is due next?", "Who are the directors?", "Any unpaid invoices?", "What is waiting on the client?"];
+/** 0383: the same questions as a client would ask them, for a client's own login. */
+export const SUGGESTED_CLIENT = ["What is due next?", "Who are the directors?", "Any unpaid invoices?", "What is waiting on us?"];
 
-const lineOf = (d: Deadline, today: string) =>
-  d.status === "done" ? `${d.title}: ${d.notRequired ? "not required" : `done ${day(d.done)}`}` : `${d.title}: due ${day(d.due)} (${d.status === "check" ? "to confirm" : rel(daysUntil(d.due, today))}), ${who(d)}`;
+const lineOf = (d: Deadline, today: string, forClient = false) =>
+  d.status === "done" ? `${d.title}: ${d.notRequired ? "not required" : `done ${day(d.done)}`}` : `${d.title}: due ${day(d.due)} (${d.status === "check" ? "to confirm" : rel(daysUntil(d.due, today))}), ${who(d, forClient)}`;
 
-export function builtInAnswer(question: string, c: CosecCompany, today: string): Answer {
+/** `forClient` (0383): the reader is the client, so "waiting on the client" is said as "waiting on you". */
+export function builtInAnswer(question: string, c: CosecCompany, today: string, forClient = false): Answer {
   const q = question.toLowerCase();
   const base = `/cosec/${c.slug}`;
   const deadlines = deadlinesFor(c, today);
@@ -49,7 +52,7 @@ export function builtInAnswer(question: string, c: CosecCompany, today: string):
     const rows = deadlines.filter((d) => d.kind === k);
     const next = rows.find((d) => d.status !== "done");
     const last = rows.filter((d) => d.done && !d.notRequired).pop();
-    return a([next ? lineOf(next, today) : `No ${name} is open.`, last ? `Last one: ${last.title}, done ${day(last.done)}.` : ""].filter(Boolean).join("\n"), page("Deadlines and filings", "/deadlines"));
+    return a([next ? lineOf(next, today, forClient) : `No ${name} is open.`, last ? `Last one: ${last.title}, done ${day(last.done)}.` : ""].filter(Boolean).join("\n"), page("Deadlines and filings", "/deadlines"));
   };
 
   if (/\bagm\b|general meeting/.test(q)) return kind("agm", "AGM");
@@ -58,7 +61,7 @@ export function builtInAnswer(question: string, c: CosecCompany, today: string):
   if (/form c|c-s|corporate tax|tax return/.test(q)) return kind("tax", "tax return");
   if (/waiting on|on (the )?client|on (you|us|me)|pending from/.test(q)) {
     const items = [...open.filter((d) => d.waitingOn === "client").map((d) => `${d.title} (due ${day(d.due)})${d.note ? ` – ${d.note}` : ""}`), ...openRequests(c).filter((r) => r.waitingOn === "client").map((r) => `${r.id} ${r.title} (${REQUEST_STEPS[stepOf(r)].label.toLowerCase()})`)];
-    return a(items.length ? `Waiting on the client:\n${list(items)}` : "Nothing is waiting on the client.", [...page("Deadlines and filings", "/deadlines"), ...page("Requests", "/requests")]);
+    return a(items.length ? `Waiting on ${forClient ? "you" : "the client"}:\n${list(items)}` : `Nothing is waiting on ${forClient ? "you" : "the client"}.`, [...page("Deadlines and filings", "/deadlines"), ...page("Requests", "/requests")]);
   }
   if (/overdue|\blate\b|missed/.test(q)) {
     const late = [...open.filter((d) => d.status === "overdue").map((d) => `${d.title}, was due ${day(d.due)}`), ...(c.data.invoices ?? []).filter((i) => invoiceStatus(i, today) === "overdue").map((i) => `Invoice ${i.number} (${money(i.amount)}), was due ${day(i.due)}`)];
@@ -66,7 +69,7 @@ export function builtInAnswer(question: string, c: CosecCompany, today: string):
   }
   if (/next|upcoming|due|deadline|filing|coming up/.test(q)) {
     const next = nextDeadline(deadlines);
-    const soon = open.slice(0, 4).map((d) => lineOf(d, today));
+    const soon = open.slice(0, 4).map((d) => lineOf(d, today, forClient));
     return a(next ? `Next: ${next.title}, due ${day(next.due)} (${rel(daysUntil(next.due, today))}), ${who(next)}.\n\nOpen filings:\n${list(soon)}` : "Every filing worked out so far is done.", page("Deadlines and filings", "/deadlines"));
   }
   if (/director|secretar|officer|who (is|are)|people|board/.test(q)) {

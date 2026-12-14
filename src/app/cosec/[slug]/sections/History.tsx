@@ -19,7 +19,7 @@ export default function History() {
 
   return (
     <>
-      <PageHead title="History" desc="Everything done on this file. The client sees this too, so keep it factual.">
+      <PageHead title="History" desc={team ? "Everything done on this file. The client sees this too, so keep it factual." : "Everything done on your company’s file, newest first."}>
         <ActionButton
           label="Add entry"
           render={(close) => (
