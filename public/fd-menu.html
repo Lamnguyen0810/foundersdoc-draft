@@ -16,7 +16,7 @@
     </script>
 
     <title>FD Menu — Services and Prices | Founders Doc</title>
-    <meta name="description" content="The Founders Doc menu: FD AI, FD Legal, FD Consult, FD Cosec, FD ESOP and FD Sign, with what each covers and what it costs." />
+    <meta name="description" content="The Founders Doc menu: FD AI, FD Legal, FD Consult, FD Cosec, FD ESOP and FD Sign. See what each covers, how it works and what it costs." />
     <link rel="canonical" href="/fd-menu" />
 
     <meta property="og:type" content="website" />
@@ -550,17 +550,7 @@
         overscroll-behavior: contain;
       }
     
-      /* ===== FD Menu (0388): the menu's own pieces, in the site's colours and type ===== */
-      .m-hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
-      .m-hero h1 { max-width: 14ch; }
-      .m-hero-act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
-      .m-menu { background: var(--white); border: 1px solid var(--grey-2); border-top: 3px solid var(--gold); border-radius: var(--r); padding: 8px 22px 12px; box-shadow: 0 18px 50px rgba(var(--shadow), 0.08); }
-      .m-menu-h { display: flex; justify-content: space-between; padding: 12px 0 10px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--grey-5); }
-      .m-menu a { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 0; border-top: 1px solid var(--grey-2); transition: padding 0.3s var(--soft); }
-      .m-menu a:hover { padding-left: 6px; }
-      .m-menu a b { display: block; font-family: var(--display); font-weight: 600; font-size: 16.5px; letter-spacing: -0.01em; }
-      .m-menu a small { display: block; font-size: 13px; color: var(--grey-5); margin-top: 1px; }
-      .m-menu a em { font-style: normal; font-size: 13.5px; font-weight: 600; white-space: nowrap; color: var(--gold-deep); }
+      /* ===== FD Menu: the menu's own pieces, in the site's colours and type ===== */
       .m-sec { scroll-margin-top: calc(var(--nav-h) + 56px); }
       .m-sec .lbl { position: sticky; top: calc(var(--nav-h) + 72px); }
       .m-sec .lbl .btn { margin-top: 18px; }
@@ -633,10 +623,7 @@
       .m-social a:hover { color: var(--black); border-color: var(--gold); }
       .m-contact h3 { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--grey-5); }
       .m-contact p { font-family: var(--display); font-size: 17px; font-weight: 600; color: var(--black); overflow-wrap: anywhere; }
-      .tabs .wrap { overflow-x: auto; scrollbar-width: none; }
-      .tabs .wrap::-webkit-scrollbar { display: none; }
       @media (max-width: 1000px) {
-        .m-hero .wrap { grid-template-columns: 1fr; }
         .m-sec .lbl { position: static; }
         .m-cards, .m-cards.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
@@ -647,6 +634,111 @@
         .m-card, .m-price, .m-steps, .m-info { padding: 18px 18px; }
         .m-tbl th, .m-tbl td { padding: 10px 12px; }
       }
+
+      /* ===== FD Menu: a menu you move through. First the six services; details and prices only when asked for ===== */
+      .m-hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+      .m-hero { padding: clamp(36px, 4.6vw, 60px) 0 clamp(20px, 2.6vw, 32px); }
+      .m-hero h1 { max-width: 14ch; }
+      .m-ask { background: var(--white); border: 1px solid var(--grey-2); border-top: 3px solid var(--gold); border-radius: var(--r); padding: 24px 24px 20px; box-shadow: 0 18px 50px rgba(var(--shadow), 0.08); }
+      .m-ask-q { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: -0.02em; }
+      .m-needs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+      .m-need { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; border-radius: 999px; border: 1px solid var(--grey-3); background: var(--white); color: var(--black); font: 500 14.5px/1.2 var(--sans); cursor: pointer; transition: border-color 0.25s, background 0.25s, color 0.25s, transform 0.25s var(--soft); }
+      .m-need svg { color: var(--gold-deep); transition: color 0.25s; }
+      .m-need:hover { border-color: var(--gold); transform: translateY(-1px); }
+      .m-need[aria-pressed="true"] { background: var(--black); border-color: var(--black); color: var(--white); }
+      .m-need[aria-pressed="true"] svg { color: var(--gold); }
+      .m-ask-a { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--grey-2); font-size: 14px; line-height: 1.55; color: var(--grey-5); min-height: 3.1em; }
+      .m-ask-a a { color: var(--black); font-weight: 600; border-bottom: 1px solid var(--gold); }
+
+      .m-hub { padding: clamp(28px, 3.4vw, 44px) 0 clamp(40px, 6vw, 72px); scroll-margin-top: var(--nav-h); }
+      .m-hub-h { display: grid; gap: 6px; margin-bottom: 22px; }
+      .m-hub-h h2 { font-family: var(--display); font-weight: 600; font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -0.03em; }
+      .m-hub-h p { font-size: 16px; line-height: 1.6; color: var(--grey-5); max-width: 60ch; }
+      .m-svcs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      .m-svc { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 26px 26px 22px; border-radius: var(--r); background: var(--white); border: 1px solid var(--grey-2); transition: border-color 0.35s var(--soft), transform 0.35s var(--soft), box-shadow 0.35s var(--soft), opacity 0.35s; }
+      .m-ico { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--gold-soft); color: var(--black); transition: background 0.35s var(--soft), transform 0.35s var(--soft); }
+      .m-ico.lg { width: 68px; height: 68px; border-radius: 18px; background: var(--gold); color: #141416; }
+      .m-svc h3 { margin-top: 8px; font-family: var(--display); font-weight: 600; font-size: 23px; letter-spacing: -0.02em; }
+      .m-svc h3 em, .m-stage-h h2 em.m-tag { font-style: normal; font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: middle; padding: 3px 8px; border-radius: 999px; background: var(--gold-soft); color: var(--gold-deep); margin-left: 6px; }
+      .m-svc p { font-size: 15px; line-height: 1.55; color: var(--grey-5); }
+      .m-svc-go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; font-size: 14px; font-weight: 600; color: var(--black); }
+      .m-svc-go .arr { transition: transform 0.35s var(--soft); }
+      .m-svc:hover, .m-svc:focus-visible { border-color: var(--gold); transform: translateY(-3px); box-shadow: 0 16px 40px rgba(var(--shadow), 0.09); }
+      .m-svc:hover .m-ico { background: var(--gold); color: #141416; transform: rotate(-4deg) scale(1.04); }
+      .m-svc:hover .m-svc-go .arr { transform: translateX(4px); }
+      .m-svc.is-dim { opacity: 0.38; }
+      .m-svc.is-hit { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+      .m-svc.is-open { border-color: var(--black); }
+      .m-svc.is-open .m-ico { background: var(--gold); color: #141416; }
+      .m-svc.is-open .m-svc-go { color: var(--gold-deep); }
+
+      .m-stagewrap { background: var(--grey-1); border-top: 1px solid var(--grey-2); border-bottom: 1px solid var(--grey-2); padding: clamp(40px, 6vw, 72px) 0; }
+      .m-stage { scroll-margin-top: calc(var(--nav-h) + 40px); }
+      .m-stage + .m-stage { margin-top: 72px; padding-top: 56px; border-top: 1px solid var(--grey-2); }
+      .m-stage-h { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px; align-items: center; }
+      .m-stage-h h2 { font-family: var(--display); font-weight: 600; font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -0.03em; }
+      .m-stage-h p { margin-top: 6px; font-size: 16px; line-height: 1.6; color: var(--grey-5); max-width: 64ch; }
+      .m-stage-h p b { color: var(--black); font-weight: 600; }
+      .m-stage-act { display: flex; flex-wrap: wrap; gap: 10px; }
+      .m-tabs { scroll-margin-top: calc(var(--nav-h) + 18px); display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 30px 0 22px; padding: 5px; border-radius: 999px; background: var(--white); border: 1px solid var(--grey-2); }
+      .m-tabs button { padding: 10px 20px; border: 0; border-radius: 999px; background: none; color: var(--grey-5); font: 600 14.5px/1.2 var(--sans); cursor: pointer; transition: background 0.25s, color 0.25s; }
+      .m-tabs button:hover { color: var(--black); }
+      .m-tabs button[aria-selected="true"] { background: var(--black); color: var(--white); }
+      .m-panel { display: grid; gap: 16px; }
+      .m-panel > *, .m-acc-b > * { min-width: 0; }
+      .m-ph { font-family: var(--display); font-weight: 600; font-size: 21px; letter-spacing: -0.02em; margin-top: 12px; }
+      .js .m-ph, .js .m-stage[hidden], .js .m-panel[hidden], .js .m-stagewrap[hidden] { display: none; }
+      .js .m-stage + .m-stage { margin-top: 0; padding-top: 0; border-top: 0; }
+      html:not(.js) .m-tabs, html:not(.js) .m-seeprice, html:not(.js) .m-stage-nav { display: none; }
+      @keyframes m-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      .js .m-panel, .js .m-stage-h { animation: m-in 0.45s var(--soft) both; }
+      .m-stage-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--grey-2); font-size: 14.5px; font-weight: 600; }
+      .m-stage-nav a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; color: var(--black); }
+      .m-stage-nav a[data-all] { color: var(--grey-5); font-weight: 500; }
+      .m-stage-nav a:hover { color: var(--gold-deep); }
+      .m-acc { border: 1px solid var(--grey-2); border-radius: var(--r); background: var(--white); scroll-margin-top: calc(var(--nav-h) + 20px); }
+      .m-acc summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 22px; cursor: pointer; list-style: none; font-family: var(--display); font-weight: 600; font-size: 18px; letter-spacing: -0.015em; }
+      .m-acc summary::-webkit-details-marker { display: none; }
+      .m-acc summary svg { flex: none; color: var(--grey-5); transition: transform 0.35s var(--soft); }
+      .m-acc[open] summary { border-bottom: 1px solid var(--grey-2); }
+      .m-acc[open] summary svg { transform: rotate(45deg); }
+      .m-acc summary:hover { color: var(--gold-deep); }
+      .m-acc-b { display: grid; gap: 16px; padding: 20px 22px 22px; }
+      .m-flow .m-card { position: relative; }
+      .m-step { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--gold-soft); font-size: 13.5px; font-weight: 600; }
+      .m-list { display: grid; }
+      .m-list li { padding: 10px 0; border-top: 1px solid var(--grey-2); }
+      .m-list li:first-child { border-top: 0; padding-top: 0; }
+      .m-list b { display: block; font-size: 14.5px; font-weight: 600; }
+      .m-list span { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.55; color: var(--grey-5); }
+      .m-price-solo { max-width: 560px; }
+      .m-stagewrap .m-info, .m-stagewrap .m-partner { background: var(--white); }
+      .m-stagewrap .m-h3 { margin-top: 20px !important; }
+      .m-contact { flex-direction: row !important; align-items: center; gap: 16px !important; }
+      .m-contact .m-ico { width: 46px; height: 46px; border-radius: 12px; }
+      @media (max-width: 1000px) {
+        .m-hero .wrap { grid-template-columns: 1fr; }
+        .m-svcs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .m-stage-h { grid-template-columns: auto minmax(0, 1fr); }
+        .m-stage-act { grid-column: 1 / -1; }
+      }
+      @media (max-width: 640px) {
+        .m-svcs { grid-template-columns: 1fr; }
+        .m-svc { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 18px; }
+        .m-svc h3 { margin: 0; font-size: 20px; flex: 1; }
+        .m-svc p { flex: 1 1 100%; font-size: 14.5px; }
+        .m-svc-go { padding-top: 4px; }
+        .m-ask { padding: 20px 18px 16px; }
+        .m-need { padding: 9px 13px; font-size: 14px; }
+        .m-stage-h { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+        .m-ico.lg { width: 56px; height: 56px; border-radius: 15px; }
+        .m-tabs { display: flex; border-radius: 16px; }
+        .m-tabs button { flex: 1 1 auto; padding: 10px 12px; }
+        .m-acc summary { padding: 16px 18px; font-size: 16.5px; }
+        .m-acc-b { padding: 16px 16px 18px; }
+        .m-stage-nav { font-size: 13.5px; }
+      }
+      @media (prefers-reduced-motion: reduce) { .js .m-panel, .js .m-stage-h { animation: none; } }
     </style>
   </head>
 
@@ -713,26 +805,6 @@
       </div>
     </nav>
 
-    <div class="cs" id="cs">
-      <div class="card" id="core">
-        <div class="card-top">
-          <span class="dotlive"><i aria-hidden="true"></i>FD Consult</span>
-          <span class="tm-top" id="cs-eb">Calling…</span>
-        </div>
-        <div class="card-mid">
-          <span class="av" aria-hidden="true">FD</span>
-          <p class="who">Calling Founders Doc</p>
-          <p class="what" id="cs-what">Finding a practising lawyer…</p>
-          <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        </div>
-        <div class="card-bot">
-          <span>Fixed prices from US$300</span>
-          <span class="ans" id="cs-ans" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></svg></span>
-        </div>
-      </div>
-      <span class="hint" id="cs-hint">Click anywhere to continue</span>
-    </div>
-
     <main id="main">
       <header class="hero m-hero" id="top">
         <div class="glow" aria-hidden="true"></div>
@@ -741,118 +813,139 @@
             <span class="kicker">FD Menu</span>
             <h1><span class="line"><span>Welcome to</span></span><span class="line"><span><em>Founders Doc.</em></span></span></h1>
             <p class="sub">Lawyers for founders building early-stage companies</p>
-            <div class="m-hero-act"><a class="btn btn-gold" href="#services">Our services<span class="arr" aria-hidden="true">→</span></a><a class="btn btn-white" href="#about">About us<span class="arr" aria-hidden="true">→</span></a><a class="btn btn-white" href="#contact">Contact us<span class="arr" aria-hidden="true">→</span></a></div>
           </div>
-          <nav class="m-menu" aria-label="The menu">
-            <p class="m-menu-h"><span>On the menu</span><span>From</span></p>
-            <a href="#fd-ai"><span><b>FD AI</b><small>Draft, check and sign</small></span><em>Free to start</em></a><a href="#fd-legal"><span><b>FD Legal</b><small>Documents drafted and reviewed</small></span><em>From S$1.4k</em></a><a href="#fd-consult"><span><b>FD Consult</b><small>A call with a lawyer</small></span><em>From US$300</em></a><a href="#fd-cosec"><span><b>FD Cosec</b><small>Corporate secretarial</small></span><em>From S$980/year</em></a><a href="#fd-esop"><span><b>FD ESOP</b><small>Employee share plans</small></span><em>From S$2.8K</em></a><a href="#fd-sign"><span><b>FD Sign</b><small>Signing, handled</small></span><em>S$48 / signatory</em></a>
-          </nav>
+          <div class="m-ask" role="group" aria-label="What do you need?">
+            <p class="m-ask-q">What do you need today?</p>
+            <div class="m-needs">
+              <button type="button" class="m-need" data-need="draft" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4" /></svg><span>Draft or review a document</span></button><button type="button" class="m-need" data-need="talk" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5h15v10.5H11l-4.5 3.5V16h-2z" /></svg><span>Speak to a lawyer</span></button><button type="button" class="m-need" data-need="funds" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5h16M6.5 16V11M11 16V7M15.5 16v-5.5M20 16V4.5" /></svg><span>Raise funds</span></button><button type="button" class="m-need" data-need="company" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5V4.5h10v16M14.5 9.5h5v11M2.5 20.5h19M8 8h3M8 11.5h3M8 15h3" /></svg><span>Set up or run my company</span></button><button type="button" class="m-need" data-need="team" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2" /></svg><span>Give shares to my team</span></button><button type="button" class="m-need" data-need="sign" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L9 19H5v-4zM4 21.5h16" /></svg><span>Get a document signed</span></button>
+            </div>
+            <p class="m-ask-a" id="m-ask-a" aria-live="polite">Pick one and we will point you to the right service, or explore them all below.</p>
+          </div>
         </div>
       </header>
-
-      <nav class="tabs" aria-label="On this page">
+      <!-- ===== services: the six cards ===== -->
+      <section class="m-hub" id="services" aria-label="Our services">
         <div class="wrap">
-          <a href="#services">Services</a>
-          <a href="#fd-ai">FD AI</a>
-          <a href="#fd-legal">FD Legal</a>
-          <a href="#fd-consult">FD Consult</a>
-          <a href="#fd-cosec">FD Cosec</a>
-          <a href="#fd-esop">FD ESOP</a>
-          <a href="#fd-sign">FD Sign</a>
-          <a href="#about">About</a>
-          <a href="#contact">Contact</a>
+          <div class="m-hub-h"><span class="head-sig" aria-hidden="true"></span><h2>Our services</h2><p>Open one to see what it covers, how it works and, when you are ready, what it costs.</p></div>
+          <div class="m-svcs">
+            <a class="m-svc" href="#fd-ai" data-svc="fd-ai" data-needs="draft sign">
+              <span class="m-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.6 4.9L18.5 10.5l-4.9 1.6L12 17l-1.6-4.9L5.5 10.5l4.9-1.6zM18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></svg></span>
+              <h3>FD AI <em>New</em></h3>
+              <p>AI-drafted. Lawyer-backed.</p>
+              <span class="m-svc-go">Explore<span class="arr" aria-hidden="true">→</span></span>
+            </a>
+            <a class="m-svc" href="#fd-legal" data-svc="fd-legal" data-needs="draft funds">
+              <span class="m-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M9.8 12h5.4M9.8 15.5h5.4" /></svg></span>
+              <h3>FD Legal</h3>
+              <p>Legal services for founders and early-stage companies.</p>
+              <span class="m-svc-go">Explore<span class="arr" aria-hidden="true">→</span></span>
+            </a>
+            <a class="m-svc" href="#fd-consult" data-svc="fd-consult" data-needs="talk">
+              <span class="m-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5h15v10.5H11l-4.5 3.5V16h-2z" /></svg></span>
+              <h3>FD Consult</h3>
+              <p>Legal consults for founders and startups.</p>
+              <span class="m-svc-go">Explore<span class="arr" aria-hidden="true">→</span></span>
+            </a>
+            <a class="m-svc" href="#fd-cosec" data-svc="fd-cosec" data-needs="company">
+              <span class="m-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5V4.5h10v16M14.5 9.5h5v11M2.5 20.5h19M8 8h3M8 11.5h3M8 15h3" /></svg></span>
+              <h3>FD Cosec</h3>
+              <p>All your CoSec needs, sorted.</p>
+              <span class="m-svc-go">Explore<span class="arr" aria-hidden="true">→</span></span>
+            </a>
+            <a class="m-svc" href="#fd-esop" data-svc="fd-esop" data-needs="team">
+              <span class="m-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9c4.1 0 7.5-1.3 7.5-3S16.1 3 12 3 4.5 4.3 4.5 6s3.4 3 7.5 3zM4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6" /></svg></span>
+              <h3>FD ESOP <em>Beta</em></h3>
+              <p>Employee share plans, made founder-friendly.</p>
+              <span class="m-svc-go">Explore<span class="arr" aria-hidden="true">→</span></span>
+            </a>
+            <a class="m-svc" href="#fd-sign" data-svc="fd-sign" data-needs="sign">
+              <span class="m-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L9 19H5v-4zM4 21.5h16" /></svg></span>
+              <h3>FD Sign</h3>
+              <p>All your legal signing needs, handled.</p>
+              <span class="m-svc-go">Explore<span class="arr" aria-hidden="true">→</span></span>
+            </a>
+          </div>
         </div>
-      </nav>
-      <!-- ===== services ===== -->
-      <section class="row-sec m-sec" id="services">
+      </section>
+      <!-- ===== the service you opened ===== -->
+      <section class="m-stagewrap" id="stage" aria-label="Service details">
         <div class="wrap">
-          <div class="lbl" data-rv><span class="head-sig" aria-hidden="true"></span><h2>Our services</h2><p class="sub">Everything Founders Doc offers, with prices, in one place.</p></div>
-          <div class="m-body">
-            <div class="m-cards">
-              <article class="m-card" data-rv>
-                <h3>FD AI <em>New</em></h3>
-                <p>AI-drafted. Lawyer-backed. Draft, check, sign and manage your legal documents with AI built by lawyers. A real lawyer is one click away.</p>
-                <div class="m-card-act"><a class="m-link" href="#fd-ai">See the menu<span class="arr" aria-hidden="true">→</span></a><a class="m-link soft" href="/draft">Launch FD AI<span class="arr" aria-hidden="true">→</span></a></div>
-              </article>
-              <article class="m-card" data-rv>
-                <h3>FD Legal</h3>
+          <article class="m-stage" id="fd-ai" data-stage>
+            <div class="m-stage-h">
+              <span class="m-ico lg"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.6 4.9L18.5 10.5l-4.9 1.6L12 17l-1.6-4.9L5.5 10.5l4.9-1.6zM18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></svg></span>
+              <div>
+                <h2>FD AI <em class="m-tag">New</em></h2>
+                <p>Draft, check, sign and manage your legal documents with AI built by lawyers. A real lawyer is one click away.</p>
+              </div>
+              <div class="m-stage-act"><a class="btn btn-gold" href="/draft">Launch FD AI<span class="arr" aria-hidden="true">→</span></a><button type="button" class="btn btn-white m-seeprice" data-tab="prices">See prices<span class="arr" aria-hidden="true">→</span></button></div>
+            </div>
+            <div class="m-tabs" role="tablist" aria-label="FD AI"><button type="button" role="tab" data-tab="what" aria-selected="true">What you can do</button><button type="button" role="tab" data-tab="prices" aria-selected="false">Prices</button></div>
+            <div class="m-panel" role="tabpanel" data-panel="what">
+              <h3 class="m-ph">What you can do</h3>
+              <div class="m-cards two"><article class="m-card"><h3>Draft and Review</h3><p>Describe what you need and FD AI drafts it on our lawyers’ templates, clause by clause — then review, e-sign and go.</p><div class="m-card-act"><a class="m-link" href="/draft">Launch FD AI<span class="arr" aria-hidden="true">→</span></a></div></article><article class="m-card"><h3>Templates</h3><p>Plain-English guides and templates for the documents founders and businesses need most, by country. Open one in FD AI and it is drafted for you in minutes.</p><div class="m-card-act"><a class="m-link" href="/templates">Browse templates<span class="arr" aria-hidden="true">→</span></a></div></article><article class="m-card"><h3>FD Sign</h3><p>Send a PDF, a Word file or your FD AI draft. Signers confirm a code from their email and sign right on the box, on any phone. Every signed copy carries an audit trail.</p><div class="m-card-act"><a class="m-link" href="/e-signature">Try FD Sign free<span class="arr" aria-hidden="true">→</span></a></div></article><article class="m-card"><h3>ESOP dashboard</h3><p>One register for every holder and vesting. Approvals by email, Option Certificates made from each Letter of Grant and signed online, and a page for each holder.</p><div class="m-card-act"><a class="m-link" href="/esop-software">See the ESOP dashboard<span class="arr" aria-hidden="true">→</span></a></div></article></div>
+            </div>
+            <div class="m-panel" role="tabpanel" data-panel="prices">
+              <h3 class="m-ph">Prices</h3>
+              <div class="m-info"><h4>Plans and prices</h4><p>Plans and prices for FD AI are on the <a href="/pricing">Pricing page</a>.</p><div class="m-card-act"><a class="btn btn-white" href="/pricing">See FD AI pricing<span class="arr" aria-hidden="true">→</span></a></div></div>
+            </div>
+            <div class="m-stage-nav">
+              <a href="#fd-sign" data-svc="fd-sign"><span aria-hidden="true">←</span> FD Sign</a>
+              <a href="#services" data-all>All services</a>
+              <a href="#fd-legal" data-svc="fd-legal">FD Legal <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="m-stage" id="fd-legal" data-stage>
+            <div class="m-stage-h">
+              <span class="m-ico lg"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M9.8 12h5.4M9.8 15.5h5.4" /></svg></span>
+              <div>
+                <h2>FD Legal</h2>
                 <p><b>Legal services for founders and early-stage companies</b>, supporting business growth with legal work ranging from routine matters to complex issues.</p>
-                <div class="m-card-act"><a class="m-link" href="#fd-legal">See the menu<span class="arr" aria-hidden="true">→</span></a></div>
-              </article>
-              <article class="m-card" data-rv>
-                <h3>FD Consult</h3>
+              </div>
+              <div class="m-stage-act"><a class="btn btn-gold" href="#contact">Contact us<span class="arr" aria-hidden="true">→</span></a><button type="button" class="btn btn-white m-seeprice" data-tab="prices">See prices<span class="arr" aria-hidden="true">→</span></button></div>
+            </div>
+            <div class="m-tabs" role="tablist" aria-label="FD Legal"><button type="button" role="tab" data-tab="what" aria-selected="true">What we cover</button><button type="button" role="tab" data-tab="how" aria-selected="false">How it works</button><button type="button" role="tab" data-tab="prices" aria-selected="false">Prices</button></div>
+            <div class="m-panel" role="tabpanel" data-panel="what">
+              <h3 class="m-ph">What we cover</h3>
+              <div class="m-cards two"><article class="m-card"><h3>Fundraising &amp; investments</h3><p>Legal documents for <b>raising capital</b> and <b>bringing investors on board</b>, from <b>early-stage</b> to <b>growth rounds</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>term sheets;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>SAFEs;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>convertible loan notes; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>share subscription agreements.</span></li></ul></article><article class="m-card"><h3>Hiring &amp; employee equity</h3><p>Legal documents for <b>hiring</b>, <b>engaging advisors</b>, <b>implementing equity plans</b>, and <b>protecting IP</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>employment agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>advisor agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>IP assignment agreements; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>ESOP-related documents.</span></li></ul></article><article class="m-card"><h3>Company setup &amp; governance</h3><p>Foundational legal documents for <b>ownership</b>, <b>founder agreements</b>, and <b>company governance</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>founders’ agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>shareholders’ agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>constitution; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>investment agreements.</span></li></ul></article><article class="m-card"><h3>Commercial &amp; operations</h3><p>Contracts for <b>customers</b>, <b>partners</b>, <b>platforms</b>, and <b>day-to-day business operations</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>website terms and conditions;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>privacy policies;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>collaboration agreements; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>distributorship agreements.</span></li></ul></article><article class="m-card"><h3>Mergers &amp; acquisitions (M&amp;A) and special transactions</h3><p>Legal documents for <b>acquisitions</b>, <b>business sales</b>, <b>restructurings</b>, and <b>strategic corporate transactions</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>acquisition and joint venture agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>disclosure letters;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>assignment agreements; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>novation agreements.</span></li></ul></article><article class="m-card"><h3>General &amp; bespoke</h3><p>Standalone documents and legal support for <b>one-off arrangements, based on your specific business needs</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>NDAs;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>confidentiality agreements; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>other bespoke arrangements.</span></li></ul></article></div><aside class="m-partner"><b>Partner law firm</b><p>We refer our clients to our trusted partner, Eugene Thuraisingam Asia LLC (Corporate Practice led by Rachel Wong), for complex M&amp;A and corporate disputes.</p></aside>
+            </div>
+            <div class="m-panel" role="tabpanel" data-panel="how">
+              <h3 class="m-ph">How it works</h3>
+              <div class="m-two" id="fd-legal-timeline"><div class="m-steps"><h4>FD Legal timeline: document production / review</h4><ol><li><i aria-hidden="true">1</i><div><b>Enquiry</b><span>Contact us and tell us what you need.</span></div></li><li><i aria-hidden="true">2</i><div><b>Confirmation</b><span>If it’s a fit, we will send a letter of engagement and the invoice for our deposit.</span></div></li><li><i aria-hidden="true">3</i><div><b>Document production</b><span>Kindly wait around 3-5 business days as we tailor or review a document for you.</span></div></li><li><i aria-hidden="true">4</i><div><b>Amendments</b><span>We will facilitate 1 round of feedback. Prices for subsequent or additional changes are to be discussed.</span></div></li><li><i aria-hidden="true">5</i><div><b>Completion</b><span>The final invoice will be issued to you and we hope that you are happy with our services.</span></div></li></ol></div><div class="m-steps"><h4>FD Legal timeline: fundraising</h4><ol><li><i aria-hidden="true">1</i><div><b>Enquiry</b><span>Contact us so we can understand the nature of your fundraise.</span></div></li><li><i aria-hidden="true">2</i><div><b>Confirmation</b><span>Depending on the type of fundraise, we will discuss our level of engagement and send an invoice.</span></div></li><li><i aria-hidden="true">3</i><div><b>Document production</b><span>Kindly wait around 3-5 business days as we tailor a document for you.</span></div></li><li><i aria-hidden="true">4</i><div><b>Amendments</b><span>Some rounds of negotiations are normal and to be expected. Sometimes, side documents may be required.</span></div></li><li><i aria-hidden="true">5</i><div><b>Completion</b><span>After the investment gets wired in, the final invoice will be issued to you and we hope that you are happy with our services.</span></div></li></ol></div></div>
+            </div>
+            <div class="m-panel" role="tabpanel" data-panel="prices">
+              <h3 class="m-ph">Prices</h3>
+              <p class="m-note" id="fd-legal-prices">Please contact us for a more accurate quotation. Quotes are only for Singapore Documents. <b>*Bespoke services also available upon enquiry.</b></p>
+<div class="m-two"><div class="m-price"><div class="m-price-h"><h4>Focused review</h4><span class="m-chip">Price per turn</span></div><ul><li><span><b>Simple Doc</b><small>(&lt;7 pages)</small></span><strong>S$1.4k</strong></li><li><span><b>Complex Doc</b><small>(7-14 pages)</small></span><strong>S$2.4k</strong></li><li><span><b>Transaction Doc</b><small>(&gt;14 pages)</small></span><strong>S$3.4k</strong></li></ul></div><div class="m-price"><div class="m-price-h"><h4>Preparation</h4><span class="m-chip">Incl. 1 round of changes</span></div><ul><li><span><b>Simple Doc</b><small>(&lt;7 pages)</small></span><strong>S$2.8k</strong></li><li><span><b>Complex Doc</b><small>(7-14 pages)</small></span><strong>S$4.8k</strong></li><li><span><b>Transaction Doc</b><small>(&gt;14 pages)</small></span><strong>&gt;S$6.8k</strong></li></ul></div></div>
+            </div>
+            <div class="m-stage-nav">
+              <a href="#fd-ai" data-svc="fd-ai"><span aria-hidden="true">←</span> FD AI</a>
+              <a href="#services" data-all>All services</a>
+              <a href="#fd-consult" data-svc="fd-consult">FD Consult <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="m-stage" id="fd-consult" data-stage>
+            <div class="m-stage-h">
+              <span class="m-ico lg"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.5h15v10.5H11l-4.5 3.5V16h-2z" /></svg></span>
+              <div>
+                <h2>FD Consult</h2>
                 <p><b>Legal consults for founders and startups.</b> We answer your legal queries and review documents live — so you can move forward with clarity.</p>
-                <div class="m-card-act"><a class="m-link" href="#fd-consult">See the menu<span class="arr" aria-hidden="true">→</span></a><a class="m-link soft" href="/fd-consult">FD Consult page<span class="arr" aria-hidden="true">→</span></a></div>
-              </article>
-              <article class="m-card" data-rv>
-                <h3>FD Cosec</h3>
-                <p><b>FD Corporate Secretarial Assistant</b> — all your CoSec needs, sorted. Delivered in collaboration with licensed corporate secretarial partners.</p>
-                <div class="m-card-act"><a class="m-link" href="#fd-cosec">See the menu<span class="arr" aria-hidden="true">→</span></a></div>
-              </article>
-              <article class="m-card" data-rv>
-                <h3>FD ESOP <em>Beta</em></h3>
-                <p><b>Employee share plans, made founder-friendly.</b> Implementation now, aftercare later — all in one place.</p>
-                <div class="m-card-act"><a class="m-link" href="#fd-esop">See the menu<span class="arr" aria-hidden="true">→</span></a><a class="m-link soft" href="/esop-software">ESOP dashboard<span class="arr" aria-hidden="true">→</span></a></div>
-              </article>
-              <article class="m-card" data-rv>
-                <h3>FD Sign</h3>
-                <p><b>All your legal signing needs, handled.</b> From DocuSign preparation to signature tracking, reminders and completion.</p>
-                <div class="m-card-act"><a class="m-link" href="#fd-sign">See the menu<span class="arr" aria-hidden="true">→</span></a><a class="m-link soft" href="/e-signature">Try FD Sign<span class="arr" aria-hidden="true">→</span></a></div>
-              </article>
+              </div>
+              <div class="m-stage-act"><a class="btn btn-gold" href="/fd-consult">More about FD Consult<span class="arr" aria-hidden="true">→</span></a><button type="button" class="btn btn-white m-seeprice" data-tab="prices">See prices<span class="arr" aria-hidden="true">→</span></button></div>
             </div>
-            <aside class="m-partner" data-rv><b>Partner law firm</b><p>We refer our clients to our trusted partner, Eugene Thuraisingam Asia LLC (Corporate Practice led by Rachel Wong), for complex M&amp;A and corporate disputes.</p></aside>
-          </div>
-        </div>
-      </section>
-      <!-- ===== fd-ai ===== -->
-      <section class="row-sec grey m-sec" id="fd-ai">
-        <div class="wrap">
-          <div class="lbl" data-rv><span class="head-sig" aria-hidden="true"></span><h2>FD AI</h2><p class="sub">Draft, check, sign and manage your legal documents with AI built by lawyers.</p><a class="btn btn-gold" href="/draft">Launch FD AI<span class="arr" aria-hidden="true">→</span></a></div>
-          <div class="m-body">
-            <div class="m-cards two">
-              <article class="m-card" data-rv><h3>Draft and Review</h3><p>Describe what you need and FD AI drafts it on our lawyers’ templates, clause by clause — then review, e-sign and go.</p><div class="m-card-act"><a class="m-link" href="/draft">Launch FD AI<span class="arr" aria-hidden="true">→</span></a></div></article>
-              <article class="m-card" data-rv><h3>Templates</h3><p>Plain-English guides and templates for the documents founders and businesses need most, by country. Open one in FD AI and it is drafted for you in minutes.</p><div class="m-card-act"><a class="m-link" href="/templates">Browse templates<span class="arr" aria-hidden="true">→</span></a></div></article>
-              <article class="m-card" data-rv><h3>FD Sign</h3><p>Send a PDF, a Word file or your FD AI draft. Signers confirm a code from their email and sign right on the box, on any phone. Every signed copy carries an audit trail.</p><div class="m-card-act"><a class="m-link" href="/e-signature">Try FD Sign free<span class="arr" aria-hidden="true">→</span></a></div></article>
-              <article class="m-card" data-rv><h3>ESOP dashboard</h3><p>One register for every holder and vesting. Approvals by email, Option Certificates made from each Letter of Grant and signed online, and a page for each holder.</p><div class="m-card-act"><a class="m-link" href="/esop-software">See the ESOP dashboard<span class="arr" aria-hidden="true">→</span></a></div></article>
+            <div class="m-tabs" role="tablist" aria-label="FD Consult"><button type="button" role="tab" data-tab="what" aria-selected="true">What to expect</button><button type="button" role="tab" data-tab="prices" aria-selected="false">Calls and prices</button></div>
+            <div class="m-panel" role="tabpanel" data-panel="what">
+              <h3 class="m-ph">What to expect</h3>
+              <div class="m-two">
+<div class="m-info"><h4>Scope / expectation</h4><p>Unless otherwise agreed, this <b>does not include</b>:</p><ul class="m-no"><li>Document edits</li><li>Third-party/external counsel correspondence</li><li>Written email advice or post-call queries</li><li>Pre-/post-call preparatory work</li></ul></div>
+<div class="m-info"><h4>Pre-call information</h4><p>Please send the documents and the specific queries at least 12 hours in advance.</p><p>If parties wish to reschedule the call, please inform us at least 1 Business Day in advance, failing which the booking will be cancelled and is non-refundable.</p></div>
+</div>
+<p class="m-note">Have questions? Contact us at: <a href="mailto:fd.admin@foundersdoc.com">fd.admin@foundersdoc.com</a></p>
             </div>
-            <p class="m-note" data-rv>Plans and prices for FD AI are on the <a href="/pricing">Pricing page</a>.</p>
-          </div>
-        </div>
-      </section>
-      <!-- ===== fd-legal ===== -->
-      <section class="row-sec m-sec" id="fd-legal">
-        <div class="wrap">
-          <div class="lbl" data-rv><span class="head-sig" aria-hidden="true"></span><h2>FD Legal</h2><p class="sub">Legal services for founders and early-stage companies, from routine matters to complex issues.</p><a class="btn btn-white" href="#contact">Contact us<span class="arr" aria-hidden="true">→</span></a></div>
-          <div class="m-body">
-            <div class="m-cards two">
-              <article class="m-card" data-rv><h3>Fundraising &amp; investments</h3><p>Legal documents for <b>raising capital</b> and <b>bringing investors on board</b>, from <b>early-stage</b> to <b>growth rounds</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>term sheets;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>SAFEs;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>convertible loan notes; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>share subscription agreements.</span></li></ul></article>
-              <article class="m-card" data-rv><h3>Hiring &amp; employee equity</h3><p>Legal documents for <b>hiring</b>, <b>engaging advisors</b>, <b>implementing equity plans</b>, and <b>protecting IP</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>employment agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>advisor agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>IP assignment agreements; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>ESOP-related documents.</span></li></ul></article>
-              <article class="m-card" data-rv><h3>Company setup &amp; governance</h3><p>Foundational legal documents for <b>ownership</b>, <b>founder agreements</b>, and <b>company governance</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>founders’ agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>shareholders’ agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>constitution; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>investment agreements.</span></li></ul></article>
-              <article class="m-card" data-rv><h3>Commercial &amp; operations</h3><p>Contracts for <b>customers</b>, <b>partners</b>, <b>platforms</b>, and <b>day-to-day business operations</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>website terms and conditions;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>privacy policies;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>collaboration agreements; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>distributorship agreements.</span></li></ul></article>
-              <article class="m-card" data-rv><h3>Mergers &amp; acquisitions (M&amp;A) and special transactions</h3><p>Legal documents for <b>acquisitions</b>, <b>business sales</b>, <b>restructurings</b>, and <b>strategic corporate transactions</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>acquisition and joint venture agreements;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>disclosure letters;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>assignment agreements; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>novation agreements.</span></li></ul></article>
-              <article class="m-card" data-rv><h3>General &amp; bespoke</h3><p>Standalone documents and legal support for <b>one-off arrangements, based on your specific business needs</b>.</p><p class="m-eg">Examples include:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>NDAs;</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>confidentiality agreements; and</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>other bespoke arrangements.</span></li></ul></article>
-            </div>
-            <h3 class="m-h3">How it works</h3>
-            <div class="m-two" id="fd-legal-timeline">
-              <div class="m-steps" data-rv><h4>FD Legal timeline: document production / review</h4><ol><li><i aria-hidden="true">1</i><div><b>Enquiry</b><span>Contact us and tell us what you need.</span></div></li><li><i aria-hidden="true">2</i><div><b>Confirmation</b><span>If it’s a fit, we will send a letter of engagement and the invoice for our deposit.</span></div></li><li><i aria-hidden="true">3</i><div><b>Document production</b><span>Kindly wait around 3-5 business days as we tailor or review a document for you.</span></div></li><li><i aria-hidden="true">4</i><div><b>Amendments</b><span>We will facilitate 1 round of feedback. Prices for subsequent or additional changes are to be discussed.</span></div></li><li><i aria-hidden="true">5</i><div><b>Completion</b><span>The final invoice will be issued to you and we hope that you are happy with our services.</span></div></li></ol></div>
-              <div class="m-steps" data-rv><h4>FD Legal timeline: fundraising</h4><ol><li><i aria-hidden="true">1</i><div><b>Enquiry</b><span>Contact us so we can understand the nature of your fundraise.</span></div></li><li><i aria-hidden="true">2</i><div><b>Confirmation</b><span>Depending on the type of fundraise, we will discuss our level of engagement and send an invoice.</span></div></li><li><i aria-hidden="true">3</i><div><b>Document production</b><span>Kindly wait around 3-5 business days as we tailor a document for you.</span></div></li><li><i aria-hidden="true">4</i><div><b>Amendments</b><span>Some rounds of negotiations are normal and to be expected. Sometimes, side documents may be required.</span></div></li><li><i aria-hidden="true">5</i><div><b>Completion</b><span>After the investment gets wired in, the final invoice will be issued to you and we hope that you are happy with our services.</span></div></li></ol></div>
-            </div>
-            <h3 class="m-h3">Prices</h3>
-            <p class="m-note" id="fd-legal-prices" data-rv>Please contact us for a more accurate quotation. Quotes are only for Singapore Documents. <b>*Bespoke services also available upon enquiry.</b></p>
-            <div class="m-two">
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Focused review</h4><span class="m-chip">Price per turn</span></div><ul><li><span><b>Simple Doc</b><small>(&lt;7 pages)</small></span><strong>S$1.4k</strong></li><li><span><b>Complex Doc</b><small>(7-14 pages)</small></span><strong>S$2.4k</strong></li><li><span><b>Transaction Doc</b><small>(&gt;14 pages)</small></span><strong>S$3.4k</strong></li></ul></div>
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Preparation</h4><span class="m-chip">Incl. 1 round of changes</span></div><ul><li><span><b>Simple Doc</b><small>(&lt;7 pages)</small></span><strong>S$2.8k</strong></li><li><span><b>Complex Doc</b><small>(7-14 pages)</small></span><strong>S$4.8k</strong></li><li><span><b>Transaction Doc</b><small>(&gt;14 pages)</small></span><strong>&gt;S$6.8k</strong></li></ul></div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <!-- ===== fd-consult ===== -->
-      <section class="row-sec grey m-sec" id="fd-consult">
-        <div class="wrap">
-          <div class="lbl" data-rv><span class="head-sig" aria-hidden="true"></span><h2>FD Consult</h2><p class="sub">Select the consultation call based on your needs.</p><a class="btn btn-white" href="/fd-consult">More about FD Consult<span class="arr" aria-hidden="true">→</span></a></div>
-          <div class="m-body">
-            <div class="ucards m-ucards">
-              <div class="ucard" data-rv>
+            <div class="m-panel" role="tabpanel" data-panel="prices">
+              <h3 class="m-ph">Calls and prices</h3>
+              <p class="m-note">Select the consultation call based on your needs.</p>
+<div class="ucards m-ucards">
+              <div class="ucard">
                 <h3>30 min consult</h3>
                 <div class="price"><b>US$300</b></div>
                 <ul>
@@ -862,7 +955,7 @@
                 </ul>
                 <a class="btn btn-gold" href="https://calendly.com/fd-meetings/fdconsult-30min-zoom" target="_blank" rel="noopener">Book now<span class="arr" aria-hidden="true">→</span></a>
               </div>
-              <div class="ucard" data-rv>
+              <div class="ucard">
                 <h3>45 min consult</h3>
                 <div class="price"><b>US$380</b></div>
                 <ul>
@@ -872,7 +965,7 @@
                 </ul>
                 <a class="btn btn-gold" href="https://calendly.com/fd-meetings/fdconsult-45min-zoom" target="_blank" rel="noopener">Book now<span class="arr" aria-hidden="true">→</span></a>
               </div>
-              <div class="ucard" data-rv>
+              <div class="ucard">
                 <h3>60 min consult</h3>
                 <div class="price"><b>US$493</b></div>
                 <ul>
@@ -881,12 +974,11 @@
                   <li><span><b>In-depth guidance</b> – ideal for complex matters</span></li>
                 </ul>
                 <a class="btn btn-gold" href="https://calendly.com/fd-meetings/fdconsult-60min-zoom" target="_blank" rel="noopener">Book now<span class="arr" aria-hidden="true">→</span></a>
-              </div>
-            </div>
-            <h3 class="m-h3">FD Urgent Consult</h3>
-            <p class="m-note" id="fd-urgent-consult" data-rv>In a rush? Book an urgent consult here:</p>
-            <div class="ucards m-ucards">
-              <div class="ucard" data-rv>
+              </div></div>
+<h3 class="m-h3" id="fd-urgent-consult">FD Urgent Consult</h3>
+<p class="m-note">In a rush? Book an urgent consult here:</p>
+<div class="ucards m-ucards">
+              <div class="ucard">
                 <h3>15 min consult</h3>
                 <div class="price"><b>US$80</b></div>
                 <ul>
@@ -896,7 +988,7 @@
                 </ul>
                 <a class="btn btn-gold" href="https://calendly.com/fd-meetings/fdconsultug-15min-zoom" target="_blank" rel="noopener">Book now<span class="arr" aria-hidden="true">→</span></a>
               </div>
-              <div class="ucard" data-rv>
+              <div class="ucard">
                 <h3>30 min consult</h3>
                 <div class="price"><b>US$380</b></div>
                 <ul>
@@ -906,7 +998,7 @@
                 </ul>
                 <a class="btn btn-gold" href="https://calendly.com/fd-meetings/fdconsultug-30min-zoom" target="_blank" rel="noopener">Book now<span class="arr" aria-hidden="true">→</span></a>
               </div>
-              <div class="ucard" data-rv>
+              <div class="ucard">
                 <h3>60 min consult</h3>
                 <div class="price"><b>US$600</b></div>
                 <ul>
@@ -915,90 +1007,102 @@
                   <li><span><b>In-depth guidance</b> – ideal for complex matters</span></li>
                 </ul>
                 <a class="btn btn-gold" href="https://calendly.com/fd-meetings/fd-consult-urgent-60min-zoom" target="_blank" rel="noopener">Book now<span class="arr" aria-hidden="true">→</span></a>
+              </div></div>
+            </div>
+            <div class="m-stage-nav">
+              <a href="#fd-legal" data-svc="fd-legal"><span aria-hidden="true">←</span> FD Legal</a>
+              <a href="#services" data-all>All services</a>
+              <a href="#fd-cosec" data-svc="fd-cosec">FD Cosec <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <article class="m-stage" id="fd-cosec" data-stage>
+            <div class="m-stage-h">
+              <span class="m-ico lg"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 20.5V4.5h10v16M14.5 9.5h5v11M2.5 20.5h19M8 8h3M8 11.5h3M8 15h3" /></svg></span>
+              <div>
+                <h2>FD Cosec</h2>
+                <p><b>FD Corporate Secretarial Assistant</b> — all your CoSec needs, sorted. Comprehensively manage company compliance with our range of corporate secretarial services, delivered in collaboration with licensed corporate secretarial partners.</p>
               </div>
+              <div class="m-stage-act"><a class="btn btn-gold" href="#contact">Contact us<span class="arr" aria-hidden="true">→</span></a><button type="button" class="btn btn-white m-seeprice" data-tab="prices">See prices<span class="arr" aria-hidden="true">→</span></button></div>
             </div>
-            <div class="m-two">
-              <div class="m-info" data-rv><h4>Scope / expectation</h4><p>Unless otherwise agreed, this <b>does not include</b>:</p><ul class="m-no"><li>Document edits</li><li>Third-party/external counsel correspondence</li><li>Written email advice or post-call queries</li><li>Pre-/post-call preparatory work</li></ul></div>
-              <div class="m-info" data-rv><h4>Pre-call information</h4><p>Please send the documents and the specific queries at least 12 hours in advance.</p><p>If parties wish to reschedule the call, please inform us at least 1 Business Day in advance, failing which the booking will be cancelled and is non-refundable.</p></div>
+            <div class="m-tabs" role="tablist" aria-label="FD Cosec"><button type="button" role="tab" data-tab="what" aria-selected="true">What we do</button><button type="button" role="tab" data-tab="prices" aria-selected="false">Prices</button></div>
+            <div class="m-panel" role="tabpanel" data-panel="what">
+              <h3 class="m-ph">What we do</h3>
+              <div class="m-cards three"><article class="m-card"><h3>Essential annual retainer</h3><p class="m-lead">Annual retainer package for regular compliance:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Preparation of AGM filings</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Preparation and filing of Annual Return</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Holding of AGM</span></li></ul></article><article class="m-card"><h3>Incorporation package</h3><p class="m-lead">What’s included:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Company name search and reservation</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Company structure</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Adoption of Model Constitution</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>And more.</span></li></ul></article><article class="m-card"><h3>Additional transactions</h3><p class="m-lead">What we can help with:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Allotment / transfer of shares</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Incorporation of ESOP SPV</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>ACRA fines management</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>And more.</span></li></ul></article></div>
             </div>
-            <p class="m-note" data-rv>Have questions? Contact us at: <a href="mailto:fd.admin@foundersdoc.com">fd.admin@foundersdoc.com</a></p>
-          </div>
-        </div>
-      </section>
-      <!-- ===== fd-cosec ===== -->
-      <section class="row-sec m-sec" id="fd-cosec">
-        <div class="wrap">
-          <div class="lbl" data-rv><span class="head-sig" aria-hidden="true"></span><h2>FD Cosec</h2><p class="sub">Comprehensively manage company compliance with our range of corporate secretarial services, delivered in collaboration with licensed corporate secretarial partners.</p><a class="btn btn-white" href="#contact">Contact us<span class="arr" aria-hidden="true">→</span></a></div>
-          <div class="m-body">
-            <div class="m-cards three">
-              <article class="m-card" data-rv><h3>Essential annual retainer</h3><span class="m-from">From S$980/year</span><p class="m-lead">Annual retainer package for regular compliance:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Preparation of AGM filings</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Preparation and filing of Annual Return</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Holding of AGM</span></li></ul></article>
-              <article class="m-card" data-rv><h3>Incorporation package</h3><span class="m-from">From S$1,280</span><p class="m-lead">What’s included:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Company name search and reservation</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Company structure</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Adoption of Model Constitution</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>And more.</span></li></ul></article>
-              <article class="m-card" data-rv><h3>Additional transactions</h3><span class="m-from">From S$150</span><p class="m-lead">What we can help with:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Allotment / transfer of shares</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Incorporation of ESOP SPV</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>ACRA fines management</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>And more.</span></li></ul></article>
+            <div class="m-panel" role="tabpanel" data-panel="prices">
+              <h3 class="m-ph">Prices</h3>
+              <details class="m-acc" id="fd-cosec-incorporation" open><summary><span>Incorporation packages</span><svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 1v10M1 6h10" /></svg></summary><div class="m-acc-b"><div class="m-price"><div class="m-price-h"><h4>Basic Package</h4><em>S$1,280</em></div><p class="m-price-for">for 1 local shareholder + 1 local director</p><p class="m-eg">What’s included</p><div class="m-ticks-2"><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Company name search and reservation</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Company structure</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Adoption of Model Constitution</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Minutes and resolution of First Director’s Meeting</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Share certificates issuance</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Form 45 and Form 45B</span></li></ul></div></div>
+<p class="m-eg">Add-ons</p>
+<div class="m-tblwrap"><table class="m-tbl last-num"><thead><tr><th scope="col">Add-on component</th><th scope="col">Description</th><th scope="col">Add-on fee (SGD)</th></tr></thead><tbody><tr><td>Extra local shareholder / director</td><td>Covers KYC verification of each additional local individual</td><td>+ S$80 per pax</td></tr><tr><td>Foreign shareholder</td><td>Covers foreign ID verification, KYC, and communication</td><td>+ S$120 per pax</td></tr><tr><td>Corporate shareholder</td><td>Covers entity KYC, certificate validation, and UBO documentation</td><td>+ S$180 per entity</td></tr></tbody></table></div>
+<p class="m-note">Note: Add-on fees apply to cover the additional KYC processes required.</p>
+<p class="m-eg">Example scenarios</p>
+<div class="m-tblwrap"><table class="m-tbl last-num"><thead><tr><th scope="col">Scenario</th><th scope="col">Company structure</th><th scope="col">Calculation breakdown</th><th scope="col">Total (SGD)</th></tr></thead><tbody><tr><td>1. Local SME Setup</td><td>5 local shareholders, 2 local directors</td><td>Base (1 + 1 covered) → 4 extra shareholders + 1 extra director = 5 × S$80 = S$400</td><td>S$1,680</td></tr><tr><td>2. Mixed Founders Setup</td><td>2 local shareholders, 1 foreign shareholder, 1 local director</td><td>Base (1 + 1 covered) → 1 extra local × S$80 + 1 foreign × S$120 = S$200</td><td>S$1,480</td></tr><tr><td>3. HoldCo Structure</td><td>1 corporate shareholder, 1 local shareholder, 2 local directors</td><td>Base (1 + 1 covered) → 1 extra director × S$80 + 1 corporate × S$180 = S$260</td><td>S$1,540</td></tr><tr><td>4. Foreign-Heavy Startup</td><td>2 foreign shareholders, 1 corporate director, 1 local director</td><td>Base (1 + 1 covered) → 2 foreign × S$120 + 1 corporate × S$180 = S$420</td><td>S$1,700</td></tr><tr><td>5. Complex Cap Table</td><td>10 local shareholders, 2 local directors</td><td>Base (1 + 1 covered) → 9 extra shareholders + 1 extra director = 10 × S$80 = S$800</td><td>S$2,080</td></tr></tbody></table></div></div></details><details class="m-acc" id="fd-cosec-retainer"><summary><span>Annual retainer services</span><svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 1v10M1 6h10" /></svg></summary><div class="m-acc-b"><div class="m-two">
+<div class="m-price"><div class="m-price-h"><h4>Essential</h4><em>S$980/year</em></div><p class="m-price-for">Corporate secretary service with essential features.</p><p class="m-eg">What’s included</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Preparation of AGM filings</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Preparation and filing of Annual Return</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Holding of AGM</span></li></ul><p class="m-eg">What’s not included</p><p class="m-small">For matters beyond the scope set out above, please refer to the <a href="#fd-cosec-transactions" data-open="fd-cosec-transactions">Additional Transactions Services</a> category.</p></div>
+<div class="m-price"><div class="m-price-h"><h4>XBRL AGM Support</h4><em>S$1,200-1,800/year</em></div><p class="m-price-for">Additional top up. Need XBRL support?</p><p class="m-small">Applies if your company files financial statements in XBRL format with ACRA — usually for companies with audited or unaudited accounts.</p><p class="m-eg">Additional services</p><p class="m-small">See our <a href="#fd-cosec-transactions" data-open="fd-cosec-transactions">Additional Transactions Services</a>.</p></div>
+</div></div></details><details class="m-acc" id="fd-cosec-transactions"><summary><span>Additional transactions services</span><svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 1v10M1 6h10" /></svg></summary><div class="m-acc-b"><div class="m-tblwrap"><table class="m-tbl last-num"><thead><tr><th scope="col">Category / transaction</th><th scope="col">Prices</th></tr></thead><tbody><tr class="grp"><th scope="colgroup" colspan="2">Company information</th></tr><tr><td>Change of company name</td><td>&gt; S$150</td></tr><tr><td>Change of registered office address</td><td>&gt; S$150</td></tr><tr class="grp"><th scope="colgroup" colspan="2">Directors / officers</th></tr><tr><td>Appointment of new director</td><td>&gt; S$150</td></tr><tr><td>Cessation / resignation of director</td><td>&gt; S$150</td></tr><tr><td>Change in director particulars</td><td>&gt; S$150</td></tr><tr class="grp"><th scope="colgroup" colspan="2">Share capital &amp; shareholders</th></tr><tr><td>Allotment of new shares</td><td>&gt; S$360</td></tr><tr><td>Transfer of shares</td><td>&gt; S$360</td></tr><tr class="grp"><th scope="colgroup" colspan="2">ACRA fines management</th></tr><tr><td>Handling late filings and penalty mitigation</td><td>&gt; S$500</td></tr><tr class="grp"><th scope="colgroup" colspan="2">ESOP syndicate vehicle</th></tr><tr><td>Creating an Employee Stock Ownership Plan (ESOP) syndicate vehicle</td><td>Price available upon request</td></tr><tr class="grp"><th scope="colgroup" colspan="2">Additional transactions</th></tr><tr><td>Other matters not specified in this table.</td><td>Price available upon request</td></tr></tbody></table></div></div></details>
             </div>
-
-            <h3 class="m-h3">Incorporation packages</h3>
-            <div class="m-price" id="fd-cosec-incorporation" data-rv><div class="m-price-h"><h4>Basic Package</h4><em>S$1,280</em></div><p class="m-price-for">for 1 local shareholder + 1 local director</p><p class="m-eg">What’s included</p><div class="m-ticks-2"><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Company name search and reservation</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Company structure</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Adoption of Model Constitution</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Minutes and resolution of First Director’s Meeting</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Share certificates issuance</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Form 45 and Form 45B</span></li></ul></div></div>
-            <p class="m-eg" data-rv>Add-ons</p>
-            <div class="m-tblwrap" data-rv><table class="m-tbl last-num"><thead><tr><th scope="col">Add-on component</th><th scope="col">Description</th><th scope="col">Add-on fee (SGD)</th></tr></thead><tbody><tr><td>Extra local shareholder / director</td><td>Covers KYC verification of each additional local individual</td><td>+ S$80 per pax</td></tr><tr><td>Foreign shareholder</td><td>Covers foreign ID verification, KYC, and communication</td><td>+ S$120 per pax</td></tr><tr><td>Corporate shareholder</td><td>Covers entity KYC, certificate validation, and UBO documentation</td><td>+ S$180 per entity</td></tr></tbody></table></div>
-            <p class="m-note" data-rv>Note: Add-on fees apply to cover the additional KYC processes required.</p>
-            <p class="m-eg" data-rv>Example scenarios</p>
-            <div class="m-tblwrap" data-rv><table class="m-tbl last-num"><thead><tr><th scope="col">Scenario</th><th scope="col">Company structure</th><th scope="col">Calculation breakdown</th><th scope="col">Total (SGD)</th></tr></thead><tbody><tr><td>1. Local SME Setup</td><td>5 local shareholders, 2 local directors</td><td>Base (1 + 1 covered) → 4 extra shareholders + 1 extra director = 5 × S$80 = S$400</td><td>S$1,680</td></tr><tr><td>2. Mixed Founders Setup</td><td>2 local shareholders, 1 foreign shareholder, 1 local director</td><td>Base (1 + 1 covered) → 1 extra local × S$80 + 1 foreign × S$120 = S$200</td><td>S$1,480</td></tr><tr><td>3. HoldCo Structure</td><td>1 corporate shareholder, 1 local shareholder, 2 local directors</td><td>Base (1 + 1 covered) → 1 extra director × S$80 + 1 corporate × S$180 = S$260</td><td>S$1,540</td></tr><tr><td>4. Foreign-Heavy Startup</td><td>2 foreign shareholders, 1 corporate director, 1 local director</td><td>Base (1 + 1 covered) → 2 foreign × S$120 + 1 corporate × S$180 = S$420</td><td>S$1,700</td></tr><tr><td>5. Complex Cap Table</td><td>10 local shareholders, 2 local directors</td><td>Base (1 + 1 covered) → 9 extra shareholders + 1 extra director = 10 × S$80 = S$800</td><td>S$2,080</td></tr></tbody></table></div>
-
-            <h3 class="m-h3">Annual retainer services</h3>
-            <div class="m-two" id="fd-cosec-retainer">
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Essential</h4><em>S$980/year</em></div><p class="m-price-for">Corporate secretary service with essential features.</p><p class="m-eg">What’s included</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Preparation of AGM filings</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Preparation and filing of Annual Return</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Holding of AGM</span></li></ul><p class="m-eg">What’s not included</p><p class="m-small">For matters beyond the scope set out above, please refer to the <a href="#fd-cosec-transactions">Additional Transactions Services</a> category.</p></div>
-              <div class="m-price" data-rv><div class="m-price-h"><h4>XBRL AGM Support</h4><em>S$1,200-1,800/year</em></div><p class="m-price-for">Additional top up. Need XBRL support?</p><p class="m-small">Applies if your company files financial statements in XBRL format with ACRA — usually for companies with audited or unaudited accounts.</p><p class="m-eg">Additional services</p><p class="m-small">See our <a href="#fd-cosec-transactions">Additional Transactions Services</a>.</p></div>
+            <div class="m-stage-nav">
+              <a href="#fd-consult" data-svc="fd-consult"><span aria-hidden="true">←</span> FD Consult</a>
+              <a href="#services" data-all>All services</a>
+              <a href="#fd-esop" data-svc="fd-esop">FD ESOP <span aria-hidden="true">→</span></a>
             </div>
-
-            <h3 class="m-h3">Additional transactions services</h3>
-            <div id="fd-cosec-transactions">
-            <div class="m-tblwrap" data-rv><table class="m-tbl last-num"><thead><tr><th scope="col">Category / transaction</th><th scope="col">Prices</th></tr></thead><tbody><tr class="grp"><th scope="colgroup" colspan="2">Company information</th></tr><tr><td>Change of company name</td><td>&gt; S$150</td></tr><tr><td>Change of registered office address</td><td>&gt; S$150</td></tr><tr class="grp"><th scope="colgroup" colspan="2">Directors / officers</th></tr><tr><td>Appointment of new director</td><td>&gt; S$150</td></tr><tr><td>Cessation / resignation of director</td><td>&gt; S$150</td></tr><tr><td>Change in director particulars</td><td>&gt; S$150</td></tr><tr class="grp"><th scope="colgroup" colspan="2">Share capital &amp; shareholders</th></tr><tr><td>Allotment of new shares</td><td>&gt; S$360</td></tr><tr><td>Transfer of shares</td><td>&gt; S$360</td></tr><tr class="grp"><th scope="colgroup" colspan="2">ACRA fines management</th></tr><tr><td>Handling late filings and penalty mitigation</td><td>&gt; S$500</td></tr><tr class="grp"><th scope="colgroup" colspan="2">ESOP syndicate vehicle</th></tr><tr><td>Creating an Employee Stock Ownership Plan (ESOP) syndicate vehicle</td><td>Price available upon request</td></tr><tr class="grp"><th scope="colgroup" colspan="2">Additional transactions</th></tr><tr><td>Other matters not specified in this table.</td><td>Price available upon request</td></tr></tbody></table></div>
+          </article>
+          <article class="m-stage" id="fd-esop" data-stage>
+            <div class="m-stage-h">
+              <span class="m-ico lg"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9c4.1 0 7.5-1.3 7.5-3S16.1 3 12 3 4.5 4.3 4.5 6s3.4 3 7.5 3zM4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6" /></svg></span>
+              <div>
+                <h2>FD ESOP <em class="m-tag">Beta</em></h2>
+                <p><b>Employee share plans, made founder-friendly.</b> Implementation now, aftercare later — all in one place.</p>
+              </div>
+              <div class="m-stage-act"><a class="btn btn-gold" href="/esop-software">See the ESOP dashboard<span class="arr" aria-hidden="true">→</span></a><button type="button" class="btn btn-white m-seeprice" data-tab="prices">See prices<span class="arr" aria-hidden="true">→</span></button></div>
             </div>
-          </div>
-        </div>
-      </section>
-      <!-- ===== fd-esop ===== -->
-      <section class="row-sec grey m-sec" id="fd-esop">
-        <div class="wrap">
-          <div class="lbl" data-rv><span class="head-sig" aria-hidden="true"></span><h2>FD ESOP <em class="m-tag">Beta</em></h2><p class="sub">Employee share plans, made founder-friendly. Implementation now, aftercare later — all in one place.</p><a class="btn btn-white" href="/esop-software">See the ESOP dashboard<span class="arr" aria-hidden="true">→</span></a></div>
-          <div class="m-body">
-            <h3 class="m-h3">FD ESOP Implementation</h3>
-            <p class="m-eg" data-rv>Scope of work</p>
-            <ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Establish ESOP Plan + Issue Letter of Grant</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Amendment of Constitution</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Passing of Resolution</span></li></ul>
-            <p class="m-eg" data-rv>Pricing packages</p>
-            <div class="m-cards three">
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Basic</h4><em>S$2.8K</em></div><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Ordinary voting shares only</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>No amendments to the Constitution</span></li></ul></div>
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Complex</h4><em>S$3.8K</em></div><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Voting and non-voting shares</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Amendments to the Constitution</span></li></ul></div>
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Complex + POA</h4><em>S$4.2K</em></div><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Voting and non-voting ESOP shares</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Amendments to the Constitution</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Incorporation of POA</span></li></ul></div>
+            <div class="m-tabs" role="tablist" aria-label="FD ESOP"><button type="button" role="tab" data-tab="what" aria-selected="true">What we do</button><button type="button" role="tab" data-tab="prices" aria-selected="false">Prices</button></div>
+            <div class="m-panel" role="tabpanel" data-panel="what">
+              <h3 class="m-ph">What we do</h3>
+              <div class="m-cards three m-flow">
+<article class="m-card"><span class="m-step">1</span><h3>FD ESOP Implementation</h3><p class="m-eg">Scope of work</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Establish ESOP Plan + Issue Letter of Grant</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Amendment of Constitution</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Passing of Resolution</span></li></ul></article>
+<article class="m-card"><span class="m-step">2</span><h3>FD ESOP Aftercare</h3><ul class="m-list"><li><b>Letter of Grant</b><span>Assist in the circulation of the Letter of Grant to the Option holders on DocuSign.</span></li><li><b>Exercise Notice</b><span>Assist grantees in exercising their options into shares by circulating the Exercise Notice via DocuSign.</span></li><li><b>Cosec matters</b><span>Assist in liaising with the Company Secretary to issue shares following the signed Exercise Notice.</span></li></ul></article>
+<article class="m-card"><span class="m-step">3</span><h3>Add-on services</h3><ul class="m-list"><li><b>Option Certificate</b><span>Assist in preparing a template Option Certificate for issuance to Option holders.</span></li><li><b>Liaison with option holders</b><span>Assist in issuing Option Certificates and sending one email notice. Excludes follow-up queries from Option holders, to be handled by the Company.</span></li></ul></article>
+</div>
             </div>
-            <div class="m-info" data-rv><h4>Additional fees: +S$880 (w/o SHA) / +S$1.6K (w/ SHA)</h4><p>Prep. of Resolutions or Waivers. Price depends on breadth of existing agreements.</p></div>
-
-            <h3 class="m-h3">FD ESOP Aftercare</h3>
-            <div class="m-cards three">
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Letter of Grant</h4><em>S$200/option holder</em></div><p class="m-small">Assist in the circulation of the Letter of Grant to the Option holders on DocuSign.</p><p class="m-fine">There is a one-time payment of S$200/option holder.</p></div>
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Exercise Notice</h4><em>S$100</em></div><p class="m-small">Assist grantees in exercising their options into shares by circulating the Exercise Notice via DocuSign.</p><p class="m-fine">*(S$100/Exercise Notice per option holder per year)</p></div>
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Cosec matters</h4><em>S$100</em></div><p class="m-small">Assist in liaising with the Company Secretary to issue shares following the signed Exercise Notice.</p><p class="m-fine">*(S$100/Liaison with Cosec per option holder per year)</p></div>
+            <div class="m-panel" role="tabpanel" data-panel="prices">
+              <h3 class="m-ph">Prices</h3>
+              <details class="m-acc" id="fd-esop-implementation" open><summary><span>FD ESOP Implementation</span><svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 1v10M1 6h10" /></svg></summary><div class="m-acc-b"><p class="m-eg">Pricing packages</p><div class="m-cards three"><div class="m-price"><div class="m-price-h"><h4>Basic</h4><em>S$2.8K</em></div><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Ordinary voting shares only</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>No amendments to the Constitution</span></li></ul></div><div class="m-price"><div class="m-price-h"><h4>Complex</h4><em>S$3.8K</em></div><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Voting and non-voting shares</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Amendments to the Constitution</span></li></ul></div><div class="m-price"><div class="m-price-h"><h4>Complex + POA</h4><em>S$4.2K</em></div><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Voting and non-voting ESOP shares</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Amendments to the Constitution</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Incorporation of POA</span></li></ul></div></div>
+<div class="m-info"><h4>Additional fees: +S$880 (w/o SHA) / +S$1.6K (w/ SHA)</h4><p>Prep. of Resolutions or Waivers. Price depends on breadth of existing agreements.</p></div></div></details><details class="m-acc" id="fd-esop-aftercare"><summary><span>FD ESOP Aftercare</span><svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 1v10M1 6h10" /></svg></summary><div class="m-acc-b"><div class="m-cards three"><div class="m-price"><div class="m-price-h"><h4>Letter of Grant</h4><em>S$200/option holder</em></div><p class="m-small">Assist in the circulation of the Letter of Grant to the Option holders on DocuSign.</p><p class="m-fine">There is a one-time payment of S$200/option holder.</p></div><div class="m-price"><div class="m-price-h"><h4>Exercise Notice</h4><em>S$100</em></div><p class="m-small">Assist grantees in exercising their options into shares by circulating the Exercise Notice via DocuSign.</p><p class="m-fine">*(S$100/Exercise Notice per option holder per year)</p></div><div class="m-price"><div class="m-price-h"><h4>Cosec matters</h4><em>S$100</em></div><p class="m-small">Assist in liaising with the Company Secretary to issue shares following the signed Exercise Notice.</p><p class="m-fine">*(S$100/Liaison with Cosec per option holder per year)</p></div></div></div></details><details class="m-acc" id="fd-esop-addons"><summary><span>Add-on services</span><svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 1v10M1 6h10" /></svg></summary><div class="m-acc-b"><div class="m-two"><div class="m-price"><div class="m-price-h"><h4>Option Certificate</h4><em>S$1.8K</em></div><p class="m-small">Assist in preparing a template Option Certificate for issuance to Option holders.</p></div><div class="m-price"><div class="m-price-h"><h4>Liaison with option holders</h4><em>S$180</em></div><p class="m-small">Assist in issuing Option Certificates and sending one email notice. Excludes follow-up queries from Option holders, to be handled by the Company.</p><p class="m-fine">*(S$180 per option holder)</p></div></div></div></details><p class="m-note">*Please contact us for a more accurate quotation. Quotes are only for Singapore Documents.</p>
             </div>
-
-            <h3 class="m-h3">Add-on services</h3>
-            <div class="m-two">
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Option Certificate</h4><em>S$1.8K</em></div><p class="m-small">Assist in preparing a template Option Certificate for issuance to Option holders.</p></div>
-              <div class="m-price" data-rv><div class="m-price-h"><h4>Liaison with option holders</h4><em>S$180</em></div><p class="m-small">Assist in issuing Option Certificates and sending one email notice. Excludes follow-up queries from Option holders, to be handled by the Company.</p><p class="m-fine">*(S$180 per option holder)</p></div>
+            <div class="m-stage-nav">
+              <a href="#fd-cosec" data-svc="fd-cosec"><span aria-hidden="true">←</span> FD Cosec</a>
+              <a href="#services" data-all>All services</a>
+              <a href="#fd-sign" data-svc="fd-sign">FD Sign <span aria-hidden="true">→</span></a>
             </div>
-            <p class="m-note" data-rv>*Please contact us for a more accurate quotation. Quotes are only for Singapore Documents.</p>
-          </div>
-        </div>
-      </section>
-      <!-- ===== fd-sign ===== -->
-      <section class="row-sec m-sec" id="fd-sign">
-        <div class="wrap">
-          <div class="lbl" data-rv><span class="head-sig" aria-hidden="true"></span><h2>FD Sign</h2><p class="sub">Support for seamless contract signing.</p><a class="btn btn-white" href="/e-signature">Try FD Sign<span class="arr" aria-hidden="true">→</span></a></div>
-          <div class="m-body">
-            <div class="m-two">
-              <div class="m-price" data-rv><div class="m-price-h"><h4>FD Sign Essential Package</h4><em>S$48 / signatory</em></div><p class="m-price-for">Service window is 2 weeks. Signing beyond this timeframe may incur additional fees.</p><p class="m-eg">What’s included:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Making the document DocuSign ready</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Arranging for the document to be signed, e.g. populating the signing fields and signatory details</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>E-Witness signatory feature</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Providing regular DocuSign status updates</span></li></ul><p class="m-fine">Note: Prices indicated include charges for setting up the document and populating the signing fields. Terms and conditions apply.</p></div>
-              <div class="m-info" data-rv><h4>Our assumptions and limitations</h4><ul class="m-plain"><li>You are expected to provide accurate and complete document and signatory details.</li><li>Additional services outside your plan may incur extra fees.</li><li>Changes after document preparation may result in extra charges and delayed completion.</li><li>E-Witness features and supplementary documents depend on availability and legal compliance in your jurisdiction.</li></ul></div>
+          </article>
+          <article class="m-stage" id="fd-sign" data-stage>
+            <div class="m-stage-h">
+              <span class="m-ico lg"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 4.5l4 4L9 19H5v-4zM4 21.5h16" /></svg></span>
+              <div>
+                <h2>FD Sign</h2>
+                <p><b>All your legal signing needs, handled.</b> From DocuSign preparation to signature tracking, reminders and completion. Support for seamless contract signing.</p>
+              </div>
+              <div class="m-stage-act"><a class="btn btn-gold" href="/e-signature">Try FD Sign<span class="arr" aria-hidden="true">→</span></a><button type="button" class="btn btn-white m-seeprice" data-tab="prices">See prices<span class="arr" aria-hidden="true">→</span></button></div>
             </div>
-          </div>
+            <div class="m-tabs" role="tablist" aria-label="FD Sign"><button type="button" role="tab" data-tab="what" aria-selected="true">What’s included</button><button type="button" role="tab" data-tab="prices" aria-selected="false">Prices</button></div>
+            <div class="m-panel" role="tabpanel" data-panel="what">
+              <h3 class="m-ph">What’s included</h3>
+              <div class="m-two">
+<div class="m-card"><h3>FD Sign Essential Package</h3><p class="m-eg">What’s included:</p><ul class="m-ticks"><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Making the document DocuSign ready</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Arranging for the document to be signed, e.g. populating the signing fields and signatory details</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>E-Witness signatory feature</span></li><li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg><span>Providing regular DocuSign status updates</span></li></ul></div>
+<div class="m-info"><h4>Our assumptions and limitations</h4><ul class="m-plain"><li>You are expected to provide accurate and complete document and signatory details.</li><li>Additional services outside your plan may incur extra fees.</li><li>Changes after document preparation may result in extra charges and delayed completion.</li><li>E-Witness features and supplementary documents depend on availability and legal compliance in your jurisdiction.</li></ul></div>
+</div>
+            </div>
+            <div class="m-panel" role="tabpanel" data-panel="prices">
+              <h3 class="m-ph">Prices</h3>
+              <div class="m-price m-price-solo"><div class="m-price-h"><h4>FD Sign Essential Package</h4><em>S$48 / signatory</em></div><p class="m-price-for">Service window is 2 weeks. Signing beyond this timeframe may incur additional fees.</p><p class="m-fine">Note: Prices indicated include charges for setting up the document and populating the signing fields. Terms and conditions apply.</p></div>
+            </div>
+            <div class="m-stage-nav">
+              <a href="#fd-esop" data-svc="fd-esop"><span aria-hidden="true">←</span> FD ESOP</a>
+              <a href="#services" data-all>All services</a>
+              <a href="#fd-ai" data-svc="fd-ai">FD AI <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
         </div>
       </section>
       <!-- ===== about ===== -->
@@ -1022,10 +1126,10 @@
           <div class="lbl" data-rv><span class="head-sig" aria-hidden="true"></span><h2>Contact us</h2><p class="sub">We would love to be of service to you. Let us know how we can assist you!</p><a class="btn btn-gold" href="/contact">Send us a message<span class="arr" aria-hidden="true">→</span></a></div>
           <div class="m-body">
             <div class="m-cards two">
-              <a class="m-card m-contact" data-rv href="https://wa.me/6594617390" target="_blank" rel="noopener"><h3>WhatsApp</h3><p>+65 9461 7390 (WhatsApp only)</p></a>
-              <a class="m-card m-contact" data-rv href="mailto:administrator@foundersdoc.com"><h3>Email</h3><p>administrator@foundersdoc.com</p></a>
-              <a class="m-card m-contact" data-rv href="/"><h3>Website</h3><p>www.foundersdoc.com</p></a>
-              <div class="m-card m-contact" data-rv><h3>Location</h3><p>Singapore</p></div>
+              <a class="m-card m-contact" data-rv href="https://wa.me/6594617390" target="_blank" rel="noopener"><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 19zM9 8.8c0 3 3.2 6.2 6.200 6.200l1.300-1.600-2.100-1-.900 .900c-.900-.300-2.400-1.800-2.700-2.700l.900-.900-1-2.100z" /></svg></span><div><h3>WhatsApp</h3><p>+65 9461 7390 (WhatsApp only)</p></div></a>
+              <a class="m-card m-contact" data-rv href="mailto:administrator@foundersdoc.com"><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17v12.5h-17zM3.5 7.2l8.5 6.3 8.5-6.3" /></svg></span><div><h3>Email</h3><p>administrator@foundersdoc.com</p></div></a>
+              <a class="m-card m-contact" data-rv href="/"><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM3.500 12h17M12 3.500c2.300 2.300 3.500 5.200 3.500 8.500s-1.200 6.200-3.500 8.500c-2.300-2.300-3.500-5.200-3.500-8.500s1.200-6.200 3.500-8.500z" /></svg></span><div><h3>Website</h3><p>www.foundersdoc.com</p></div></a>
+              <div class="m-card m-contact" data-rv><span class="m-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.500-5.600 6.500-10.500a6.500 6.500 0 1 0-13 0C5.500 15.400 12 21 12 21zM12 13a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z" /></svg></span><div><h3>Location</h3><p>Singapore</p></div></div>
             </div>
             <p class="m-note" data-rv>For more information, please refer to our <a href="/community-guidelines">Community Guidelines</a>, <a href="/terms-of-service">Terms &amp; Conditions</a>, and <a href="/privacy-policy">Privacy Policy</a>.</p>
           </div>
@@ -1349,5 +1453,105 @@
     </script>
   <script defer src="/fd-track.js"></script>
   <script defer src="/fd-subscribe.js"></script>
-</body>
+
+    <script>
+      /* FD Menu: pick a need, open a service, move between its tabs. Without scripts every part is simply on the page. */
+      (function () {
+        var wrap = document.getElementById("stage");
+        if (!wrap) return;
+        var cards = [].slice.call(document.querySelectorAll(".m-svc"));
+        var stages = [].slice.call(wrap.querySelectorAll("[data-stage]"));
+        var needs = [].slice.call(document.querySelectorAll(".m-need"));
+        var answer = document.getElementById("m-ask-a");
+        var idle = answer ? answer.innerHTML : "";
+        /* an older link to a part of a service opens that service on the right tab */
+        var PART = { "fd-legal-timeline": ["fd-legal", "how"], "fd-legal-prices": ["fd-legal", "prices"], "fd-urgent-consult": ["fd-consult", "prices"], "fd-cosec-incorporation": ["fd-cosec", "prices"], "fd-cosec-retainer": ["fd-cosec", "prices"], "fd-cosec-transactions": ["fd-cosec", "prices"], "fd-esop-implementation": ["fd-esop", "prices"], "fd-esop-aftercare": ["fd-esop", "prices"], "fd-esop-addons": ["fd-esop", "prices"] };
+        function byId(id) { for (var i = 0; i < stages.length; i++) if (stages[i].id === id) return stages[i]; return null; }
+        function tab(stage, key) {
+          var tabs = stage.querySelectorAll("[role=tab]"), panels = stage.querySelectorAll("[data-panel]"), found = false, i;
+          for (i = 0; i < panels.length; i++) if (panels[i].getAttribute("data-panel") === key) found = true;
+          if (!found) key = panels[0].getAttribute("data-panel");
+          for (i = 0; i < tabs.length; i++) tabs[i].setAttribute("aria-selected", tabs[i].getAttribute("data-tab") === key ? "true" : "false");
+          for (i = 0; i < panels.length; i++) panels[i].hidden = panels[i].getAttribute("data-panel") !== key;
+          var see = stage.querySelector(".m-seeprice");
+          if (see) see.hidden = key === "prices";
+        }
+        function show(id, key, part, move) {
+          var stage = byId(id);
+          if (!stage) return false;
+          wrap.hidden = false;
+          for (var i = 0; i < stages.length; i++) stages[i].hidden = stages[i] !== stage;
+          for (var j = 0; j < cards.length; j++) cards[j].classList.toggle("is-open", cards[j].getAttribute("data-svc") === id);
+          tab(stage, key || "what");
+          var target = stage;
+          if (part) { var el = document.getElementById(part); if (el) { if (el.tagName === "DETAILS") el.open = true; target = el; } }
+          if (move) target.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+          return true;
+        }
+        function closeAll() {
+          wrap.hidden = true;
+          for (var j = 0; j < cards.length; j++) cards[j].classList.remove("is-open");
+        }
+        function fromHash(move) {
+          var h = decodeURIComponent(location.hash.slice(1));
+          if (PART[h]) return show(PART[h][0], PART[h][1], h, move);
+          return show(h, null, null, move);
+        }
+        function go(id, key, part) {
+          if (show(id, key, part, true)) try { history.replaceState(null, "", "#" + (part || id)); } catch (e) {}
+        }
+        closeAll();
+        fromHash(true);
+        window.addEventListener("hashchange", function () { fromHash(true); });
+
+        document.addEventListener("click", function (e) {
+          var t = e.target.closest ? e.target : e.target.parentNode;
+          var el = t.closest("[data-svc]");
+          if (el && el.tagName === "A") { e.preventDefault(); go(el.getAttribute("data-svc")); return; }
+          el = t.closest(".m-stage [data-tab]");
+          if (el) { var st = el.closest("[data-stage]"); tab(st, el.getAttribute("data-tab")); if (el.classList.contains("m-seeprice")) st.querySelector(".m-tabs").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+          el = t.closest("[data-open]");
+          if (el) { e.preventDefault(); var d = document.getElementById(el.getAttribute("data-open")); if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } return; }
+          el = t.closest("[data-all]");
+          if (el) { e.preventDefault(); closeAll(); try { history.replaceState(null, "", "#services"); } catch (x) {} document.getElementById("services").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+          el = t.closest(".m-need");
+          if (el) {
+            var on = el.getAttribute("aria-pressed") !== "true", need = el.getAttribute("data-need"), hits = [];
+            for (var i = 0; i < needs.length; i++) needs[i].setAttribute("aria-pressed", needs[i] === el && on ? "true" : "false");
+            for (var j = 0; j < cards.length; j++) {
+              var hit = on && (" " + cards[j].getAttribute("data-needs") + " ").indexOf(" " + need + " ") > -1;
+              cards[j].classList.toggle("is-hit", hit);
+              cards[j].classList.toggle("is-dim", on && !hit);
+              if (hit) hits.push(cards[j]);
+            }
+            if (answer) {
+              if (!on) answer.innerHTML = idle;
+              else {
+                answer.textContent = hits.length > 1 ? "Two of our services can help: " : "This is the one for you: ";
+                hits.forEach(function (c, n) {
+                  if (n) answer.appendChild(document.createTextNode(" or "));
+                  var a = document.createElement("a");
+                  a.href = "#" + c.getAttribute("data-svc");
+                  a.setAttribute("data-svc", c.getAttribute("data-svc"));
+                  a.textContent = c.querySelector("h3").firstChild.textContent.trim();
+                  answer.appendChild(a);
+                });
+                answer.appendChild(document.createTextNode("."));
+              }
+            }
+          }
+        });
+        /* left and right arrows move between a service's tabs */
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          var b = document.activeElement;
+          if (!b || b.getAttribute("role") !== "tab") return;
+          var all = [].slice.call(b.parentNode.querySelectorAll("[role=tab]")), n = all.indexOf(b) + (e.key === "ArrowRight" ? 1 : -1);
+          var next = all[(n + all.length) % all.length];
+          next.focus();
+          tab(next.closest("[data-stage]"), next.getAttribute("data-tab"));
+        });
+      })();
+    </script>
+  </body>
 </html>
