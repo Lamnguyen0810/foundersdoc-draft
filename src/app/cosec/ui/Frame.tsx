@@ -8,21 +8,26 @@ import Icon from "./Icon";
 /**
  * The cosec pages' frame (0368): the dark side rail and the main column.
  * 0371: the rail folds down to its icons (and remembers it on this browser),
- * to leave more room for the tables. 0383: it starts folded; the button at the
- * top opens it, and that choice is remembered on this browser.
+ * to leave more room for the tables. 0383: it started folded.
+ * 0389: the ESOP dashboard's look, so the two dashboards read as one product:
+ * the white bar on top with the Founders Doc mark, and the black menu with a
+ * picture and the words for every page. The menu starts open; it can still be
+ * folded to its pictures, and that choice is remembered on this browser.
  */
 
-const KEY = "fd-cosec-rail";
+/* 0389: a new key, so a browser that had the folded menu starts open like everyone else */
+const KEY = "fd-cosec-menu";
+export const HEAD_SLOT = "cs-headslot";
 
-export default function Frame({ groups, foot, top, children }: { groups: NavGroup[]; foot: ReactNode; top?: ReactNode; children: ReactNode }) {
-  /* 0383: folded to its icons unless this browser was told to keep it open */
-  const [mini, setMini] = useState(true);
+export default function Frame({ groups, foot, top, who, children }: { groups: NavGroup[]; foot: ReactNode; top?: ReactNode; /** two letters for the round badge on the top bar */ who?: string; children: ReactNode }) {
+  /* 0389: open, with the words, unless this browser was told to fold it */
+  const [mini, setMini] = useState(false);
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after mount: the saved choice lives only in this browser
-      if (window.localStorage.getItem(KEY) === "full") setMini(false);
+      if (window.localStorage.getItem(KEY) === "mini") setMini(true);
     } catch {
-      /* private window: stay folded */
+      /* private window: stay open */
     }
   }, []);
   function toggle() {
@@ -47,14 +52,24 @@ export default function Frame({ groups, foot, top, children }: { groups: NavGrou
   }
   return (
     <div className={`cs${mini ? " mini" : ""}`}>
-      <aside className="cs-side">
-        <div className="cs-railtop">
-          <div className="cs-brand">{mini ? "FD" : "FOUNDERS DOC"}</div>
-          <button type="button" className="cs-railbtn" onClick={toggle} aria-pressed={mini} aria-label={mini ? "Open the menu" : "Fold the menu to icons"} title={mini ? "Open the menu" : "Fold the menu"}>
-            <Icon name="panel" />
-          </button>
+      <header className="cs-head">
+        <div className="cs-headbrand">
+          <span className="cs-fd">Founders Doc</span>
+          <span className="cs-vr" aria-hidden="true" />
+          <b>Company secretarial</b>
         </div>
-        <p className="cs-app">Cosec dashboard</p>
+        {/* a file's search bar is put here by its own page (TopBar) */}
+        <div className="cs-headslot" id={HEAD_SLOT} />
+        <div className="cs-headme">
+          <a href="mailto:fd.legal@foundersdoc.com?subject=Company%20secretarial%20dashboard">Help</a>
+          {who && (
+            <span className="cs-headav" aria-hidden="true">
+              {who}
+            </span>
+          )}
+        </div>
+      </header>
+      <aside className="cs-side">
         {top}
         <SideNav groups={groups} />
         <p className="cs-foot">{foot}</p>
@@ -63,6 +78,9 @@ export default function Frame({ groups, foot, top, children }: { groups: NavGrou
           <Link href="/draft" title="Back to FD AI">
             <Icon name="back" /> <span>FD AI</span>
           </Link>
+          <button type="button" className="cs-fold" onClick={toggle} aria-pressed={mini} aria-label={mini ? "Open the menu" : "Fold the menu to pictures"} title={mini ? "Open the menu" : "Fold the menu"}>
+            <Icon name="panel" />
+          </button>
           <button type="button" onClick={theme} title="Light or dark" aria-label="Switch between light and dark">
             <Icon name="moon" />
           </button>

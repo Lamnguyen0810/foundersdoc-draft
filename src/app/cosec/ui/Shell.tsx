@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Frame from "./Frame";
 import type { NavGroup } from "./SideNav";
 
-/** The cosec pages' frame (0368): the dark side rail and the main column. */
+/** The cosec pages' frame (0368): the side menu and the main column. 0389: `who` is the badge on the top bar. */
 
 export const TEAM_NAV: NavGroup = {
   title: "FD team",
@@ -13,9 +13,9 @@ export const TEAM_NAV: NavGroup = {
   ],
 };
 
-export default function Shell({ groups, foot, top, children }: { groups: NavGroup[]; foot?: ReactNode; top?: ReactNode; children: ReactNode }) {
+export default function Shell({ groups, foot, top, who, children }: { groups: NavGroup[]; foot?: ReactNode; top?: ReactNode; who?: string; children: ReactNode }) {
   return (
-    <Frame groups={groups} top={top} foot={foot ?? "Deadlines are worked out from each company's financial year end and confirmed by the team."}>
+    <Frame groups={groups} top={top} who={who} foot={foot ?? "Deadlines are worked out from each company's financial year end and confirmed by the team."}>
       {children}
     </Frame>
   );
