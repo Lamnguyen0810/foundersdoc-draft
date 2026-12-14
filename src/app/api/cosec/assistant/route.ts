@@ -13,10 +13,10 @@ import { NextRequest } from "next/server";
 import { generateDraft } from "@/lib/ai/provider";
 import { PAID_BENCHMARK, costUsd, priceFor } from "@/lib/ai/pricing";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { createClient, getUser } from "@/lib/supabase/server";
+import { createClient, getUser, isAdmin } from "@/lib/supabase/server";
 import { ASSISTANT_SYSTEM, assistantUser, builtInAnswer, type Answer } from "@/lib/cosec/assistant";
 import { DEMO_COSEC } from "@/lib/cosec/demo";
-import { demoClient } from "@/lib/cosec/demo-store";
+import { demoClient, previewAsClient } from "@/lib/cosec/demo-store";
 import { loadCompany } from "@/lib/cosec/load";
 
 export const runtime = "nodejs";
@@ -54,7 +54,9 @@ export async function POST(req: NextRequest) {
   if (!company) return Response.json({ error: "That file could not be opened." }, { status: 404 });
 
   const today = todaySg();
-  const fallback = builtInAnswer(question, company, today);
+  /* 0383: a client reading their own file is spoken to as "you" */
+  const forClient = company.managed !== "self" && (live ? slug !== "demo" && !(await isAdmin().catch(() => false)) : previewAsClient());
+  const fallback = builtInAnswer(question, company, today, forClient);
   /* The public sample file never goes to the AI; nor does anything once the hourly limit is reached. */
   if (!aiOn() || (live && slug === "demo") || (user && !allowed(user.id))) return Response.json({ answer: fallback });
 

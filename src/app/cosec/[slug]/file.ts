@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getUser, isAdmin } from "@/lib/supabase/server";
 import { DEMO_COSEC } from "@/lib/cosec/demo";
-import { demoClient, previewAsOwner } from "@/lib/cosec/demo-store";
+import { demoClient, previewAsClient, previewAsOwner } from "@/lib/cosec/demo-store";
 import { loadCompany } from "@/lib/cosec/load";
 import { actorOf } from "@/lib/cosec/edit";
 import type { CosecCompany } from "@/lib/cosec/types";
@@ -31,6 +31,8 @@ export const clientFile = cache(async (slug: string, path = ""): Promise<ClientF
     const company = demoClient(slug);
     const self = company.managed === "self";
     const owner = previewAsOwner();
+    /* 0383: COSEC_PREVIEW_AS=client shows the file as a client's own login sees it: no team pages, nothing to edit */
+    if (previewAsClient() && !self) return { company, team: false, edit: false, self: false, preview: true, today, actor: "Client" };
     return { company, team: !owner, edit: !owner || self, self, preview: true, today, actor: owner ? "Owner" : "FD" };
   }
   if (slug === "demo") {

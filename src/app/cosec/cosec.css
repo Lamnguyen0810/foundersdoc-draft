@@ -48,7 +48,7 @@ html[data-theme=dark] .cs,html[data-theme=dark] .cs-overlay,html[data-theme=dark
 .cs-top-t{min-width:0;flex:1}
 .cs-top h1{font-size:24px;line-height:1.2;margin:0;font-weight:700;letter-spacing:-.015em}
 .cs-meta{margin:6px 0 0;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 0}
-.cs-meta span+span::before{content:"·";margin:0 8px;color:var(--faint)}
+.cs-meta span:not(:last-child)::after{content:"·";margin:0 8px;color:var(--faint)}
 .cs-top-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .cs-view{background:var(--ink);color:var(--card);border-radius:8px;padding:6px 11px;font-size:12px;font-weight:600;white-space:nowrap}
 .cs-av{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--gold-bg);color:var(--gold-ink);font-weight:700;font-size:16px;letter-spacing:.02em}
@@ -300,7 +300,7 @@ html[data-theme=dark] .cs,html[data-theme=dark] .cs-overlay,html[data-theme=dark
 .cs-req-act{margin-left:auto}
 .cs-req-t{margin:8px 0 2px;font-size:15px;font-weight:700;letter-spacing:-.005em}
 .cs-req-f{display:flex;flex-wrap:wrap;gap:4px 0;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line2);font-size:12.5px;color:var(--mute)}
-.cs-req-f span+span::before{content:"·";margin:0 8px;color:var(--faint)}
+.cs-req-f span:not(:last-child)::after{content:"·";margin:0 8px;color:var(--faint)}
 .cs-steps{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .cs-steps li{position:relative;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--faint);padding-right:10px;min-width:0}
 .cs-steps li::after{content:"";flex:1;height:2px;background:var(--line);min-width:8px}
@@ -463,9 +463,9 @@ i.over{background:var(--viz-crit)}
 .cs-split .due{background:var(--viz-idle)}
 .cs-split .over{background:var(--viz-crit)}
 .cs-split .none{background:var(--mute-bg)}
-.cs-keys{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:12.5px;color:var(--mute)}
-.cs-keys li{display:flex;align-items:center;gap:7px}
-.cs-keys b{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+.cs-keys{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;font-size:12.5px;color:var(--mute)}
+.cs-keys li{display:flex;align-items:center;gap:7px;min-width:0}
+.cs-keys b{margin-left:auto;flex:none;padding-left:6px;color:var(--ink);font-variant-numeric:tabular-nums}
 
 /* 0373: a light side menu with the client at its top; softer cards; charts on a client's Overview */
 .cs{--rail:#ffffff;--rail2:#f4f3ee;--rail-ink:#45464c;--rail-strong:#141416;--rail-line:#e6e6e1;--rail-mute:#8b8c92;
@@ -718,3 +718,39 @@ body:has(.cs) .cs-side{height:100vh}
 /* 0377: "Remove this email?" asked in place, beside the button. */
 .cs-ask-rm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:var(--bad-bg);color:var(--bad);font-size:13px;line-height:1.45;flex:1 1 100%}
 .cs-ask-rm>span{flex:1 1 260px;min-width:0}
+
+/* 0383: Settings → Client access */
+.cs-acc{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cs-acc li{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line)}
+.cs-acc li:first-child{border-top:0}
+.cs-acc-who{display:grid;gap:1px;min-width:0}
+.cs-acc-who b{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.cs-acc-who small{font-size:12px;opacity:.65}
+.cs-acc-act{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cs-acc-ask{font-size:12.5px;opacity:.8}
+.cs-acc-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cs-acc-add input{flex:1 1 220px;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:var(--card,#fff);color:inherit}
+.cs-acc-ok{display:flex;align-items:center;gap:6px;color:var(--ok);background:var(--ok-bg);border-radius:8px;padding:8px 10px;font-size:13px;margin:12px 0 0}
+
+/* 0383: on a phone the menu is a bar of tabs whether or not it is folded, so nothing of the folded rail applies */
+@media (max-width:900px){
+  /* the bar keeps its own height on a short page, instead of sharing the spare room with the page */
+  .cs,.cs.mini{grid-template-rows:auto 1fr}
+  .cs.mini .cs-side{align-items:center}
+  .cs.mini .cs-side nav a,.cs.mini .cs-navmore{justify-content:flex-start}
+  .cs.mini .cs-side nav a[aria-current=page]::before{left:10px}
+  .cs.mini .cs-railfoot{flex-direction:row}
+  .cs.mini .cs-railclient{padding:6px}
+  /* an invoice row keeps its columns and the table slides sideways, instead of one word a line */
+  .cs-inv table{min-width:620px}
+}
+/* 0383: on a phone a document's name gets the whole line; its labels and date sit under it */
+@media (max-width:600px){
+  .cs-docs li{flex-wrap:wrap;gap:6px 8px;padding:10px 14px}
+  .cs-docs li.old{padding-left:30px}
+  .cs-docs .cs-doc-t{flex:1 1 calc(100% - 42px)}
+  .cs-docs .cs-doc-t+*{margin-left:42px}
+  .cs-docs li.old .cs-doc-t+*{margin-left:36px}
+  .cs-docs .cs-doc-x{display:none}
+  .cs-docs .cs-rowact{margin-left:auto}
+}

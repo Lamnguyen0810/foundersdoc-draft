@@ -103,7 +103,7 @@ export default function ClientCharts() {
             </Ring>
             <ul className="cs-keys">
               {slices.map((s, i) => (
-                <li key={s.name} title={`${s.shares.toLocaleString("en-SG")} shares`}>
+                <li key={s.name} title={`${s.name}: ${s.shares.toLocaleString("en-SG")} shares`}>
                   <i className={s.other ? "due" : `s${i + 1}`} />
                   <span className="nm">{s.name}</span> <b>{s.pct}%</b>
                 </li>

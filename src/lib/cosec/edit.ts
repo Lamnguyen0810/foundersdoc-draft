@@ -160,6 +160,15 @@ export function setEsopCard(c: C, on: boolean): C {
   return { ...c, data: { ...c.data, esopCard: on || undefined } };
 }
 
+/** 0383: the short name the client is known by, used in email subjects ("FD x Acme Cosec"). */
+export function setShortName(c: C, name: string): C {
+  const v = clean(name);
+  need(!v || v.length <= 40, "Keep the short name to 40 characters.");
+  const { shortName: _was, ...data } = c.data;
+  void _was;
+  return log({ ...c, data: v ? { ...data, shortName: v } : data }, v ? `Short name for emails set: ${v}` : "Short name for emails cleared");
+}
+
 /** 0376: "More from Founders Doc" on the Overview. On unless switched off, so only "off" is kept on the file. */
 export function setPromos(c: C, on: boolean): C {
   const { promos: _was, ...data } = c.data;

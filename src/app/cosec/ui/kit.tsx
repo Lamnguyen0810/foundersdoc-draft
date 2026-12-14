@@ -230,6 +230,7 @@ export function ActionButton({
   variant = "gold",
   small,
   teamOnly,
+  anyone,
   render,
 }: {
   label: string;
@@ -237,12 +238,14 @@ export function ActionButton({
   variant?: "gold" | "plain";
   small?: boolean;
   teamOnly?: boolean;
+  /** 0383: also for a client's own login, which may change nothing else (sending a request). The server allows only that. */
+  anyone?: boolean;
   render: (close: () => void) => ReactNode;
 }) {
   const { team, edit } = useFile();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  if (!(teamOnly ? team : edit)) return null;
+  if (!(teamOnly ? team : edit || anyone)) return null;
   return (
     <>
       <button
@@ -274,10 +277,13 @@ export function RowMenu({
   items,
   primary,
   teamOnly,
+  anyone,
 }: {
   items: MenuItem[];
   primary?: MenuItem;
   teamOnly?: boolean;
+  /** 0383: also for a client's own login (cancelling their own open request). */
+  anyone?: boolean;
 }) {
   const { team, edit } = useFile();
   /* The menu is drawn in <body> at the button's position, so a table or a
@@ -327,7 +333,7 @@ export function RowMenu({
     };
   }, [menu, place]);
 
-  if (!(teamOnly ? team : edit) || (!items.length && !primary)) return null;
+  if (!(teamOnly ? team : edit || anyone) || (!items.length && !primary)) return null;
   return (
     <div className="cs-rowact" ref={wrap} onClick={(e) => e.stopPropagation()}>
       {primary && (

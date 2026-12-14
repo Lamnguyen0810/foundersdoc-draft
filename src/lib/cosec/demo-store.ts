@@ -27,6 +27,8 @@ export const saveDemoSelf = (c: CosecCompany): boolean => {
 };
 /** The preview can be looked at as an owner would see it: COSEC_PREVIEW_AS=owner. */
 export const previewAsOwner = () => process.env.COSEC_PREVIEW_AS === "owner";
+/** …or as a client of Founders Doc sees their file (0383): COSEC_PREVIEW_AS=client. */
+export const previewAsClient = () => process.env.COSEC_PREVIEW_AS === "client";
 
 /** The preview's sample clients: the one that can be edited, and two that are read-only. */
 export const demoClients = (): CosecCompany[] => [getDemo(), ...DEMO_OTHERS, ...demoSelf()];

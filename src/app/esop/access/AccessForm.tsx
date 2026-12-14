@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-/** /esop/access (0266): email → 6-digit code → the dashboard. */
-export default function AccessForm({ initial }: { initial: string }) {
+/** /esop/access (0266): email → 6-digit code → the dashboard. 0383: /cosec/access uses the same form with its own `api`. */
+export default function AccessForm({ initial, api = "/api/esop/access", home = "/esop/access" }: { initial: string; api?: string; home?: string }) {
   const [email, setEmail] = useState(initial);
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -22,7 +22,7 @@ export default function AccessForm({ initial }: { initial: string }) {
     setErr("");
     setBusy(true);
     try {
-      const r = await post("/api/esop/access", { email });
+      const r = await post(api, { email });
       if (!r.ok) return setErr(r.error || "Something went wrong. Please try again.");
       setNote(r.message || "Check your inbox.");
       setStep("code");
@@ -38,9 +38,9 @@ export default function AccessForm({ initial }: { initial: string }) {
     setErr("");
     setBusy(true);
     try {
-      const r = await post("/api/esop/access/verify", { email, code });
+      const r = await post(`${api}/verify`, { email, code });
       if (!r.ok) return setErr(r.error || "That code did not work.");
-      window.location.assign(r.next || "/esop/access");
+      window.location.assign(r.next || home);
     } catch {
       setErr("Something went wrong. Please try again.");
     } finally {

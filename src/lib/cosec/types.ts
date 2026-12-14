@@ -144,6 +144,8 @@ export type CosecData = {
   clientEmails?: string[];
   /** Show the "run your ESOP with us" card on the Overview (0374). */
   esopCard?: boolean;
+  /** 0383: the name the client is known by ("Acme"), for email subjects: "FD x Acme Cosec". The registered name stays in `name`. */
+  shortName?: string;
   /** 0376: "More from Founders Doc" (FD Sign, FD ESOP, FD AI, FD Consult) on the Overview. Shown unless this is false. */
   promos?: boolean;
   controllers?: CosecController[];

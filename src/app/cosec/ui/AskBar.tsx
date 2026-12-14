@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SUGGESTED } from "@/lib/cosec/assistant";
+import { SUGGESTED, SUGGESTED_CLIENT } from "@/lib/cosec/assistant";
 import Icon from "./Icon";
 import { askAssistant } from "./ask";
 import { useFile } from "./kit";
@@ -15,7 +15,7 @@ export default function AskBar() {
   const { self, team } = useFile();
   const [q, setQ] = useState("");
   /* 0375: on a dashboard its owner keeps, only the questions that fit. */
-  const chips = self && !team ? [SUGGESTED[0], SUGGESTED[1], "When is the AGM due?", "Any open requests?"] : SUGGESTED;
+  const chips = self && !team ? [SUGGESTED[0], SUGGESTED[1], "When is the AGM due?", "Any open requests?"] : team ? SUGGESTED : SUGGESTED_CLIENT;
   return (
     <section className="cs-ask" aria-label="Ask about this file">
       <form

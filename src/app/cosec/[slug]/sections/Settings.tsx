@@ -1,18 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { setArchived, setClientEmails, setEsopCard, setPromos, setRules, updateDetails, type Details } from "@/lib/cosec/edit";
+import { setArchived, setClientEmails, setEsopCard, setPromos, setRules, setShortName, updateDetails, type Details } from "@/lib/cosec/edit";
+import { cosecTag } from "@/lib/cosec/access-email";
 import type { CosecCompany } from "@/lib/cosec/types";
 import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
 import { Empty, Field, FormModal, Select, TextArea, str, useFile } from "../../ui/kit";
 import { MONTH_NAMES, day, fyeLabel } from "../../ui/format";
+import ClientAccess from "./ClientAccess";
 
 /**
  * Settings (0368, team only): the company's details and FYE, the retainer,
- * the client's email addresses and the ESOP card (0374), the client's access,
- * and archiving. Client login stays off until it is
- * approved; this page only says so.
+ * the client's email addresses and the ESOP card (0374), the client's access
+ * (0383: who can log in, and the access email), and archiving. A client can log
+ * in only once an address is added under Client access.
  */
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -28,7 +30,7 @@ function Row({ k, v }: { k: string; v?: string }) {
   );
 }
 
-type Panel = "company" | "fye" | "rules" | "retainer" | "emails" | "esop" | "promos" | "archive" | null;
+type Panel = "company" | "fye" | "rules" | "retainer" | "emails" | "esop" | "promos" | "short" | "archive" | null;
 
 export default function Settings() {
   const { company: c, team, edit, self } = useFile();
@@ -165,12 +167,21 @@ export default function Settings() {
           <p className="cs-note">FD Sign, FD ESOP, FD AI and FD Consult: a line each and a link to its page, and a “sign it with FD Sign” link on Documents. No prices are shown.</p>
         </section>
 
+        <ClientAccess slug={c.slug} />
+
         <section className="cs-box">
           <div className="cs-box-h">
-            <h3>Client access</h3>
-            <span className="cs-pill mute">Off</span>
+            <h3>Name in email subjects</h3>
+            <button type="button" className="cs-btn sm" onClick={() => setPanel("short")}>
+              <Icon name="edit" /> {c.data.shortName ? "Change" : "Set"}
+            </button>
           </div>
-          <p className="cs-note">Only the Founders Doc team can open this dashboard for now. Client login (a one-time code by email, as for the ESOP dashboard) is switched on after it is approved.</p>
+          <p className="cs-big" style={{ fontSize: 15 }}>
+            {cosecTag(c.data.shortName)}
+          </p>
+          <p className="cs-note" style={{ marginTop: 10 }}>
+            The name the client is known by, for the subject of the access email, e.g. “{cosecTag(c.data.shortName)}: Your Dashboard Access”. The registered name is used inside the email.
+          </p>
         </section>
 
         <section className="cs-box danger-zone">
@@ -273,6 +284,11 @@ export default function Settings() {
           change={(f) => (x) => setClientEmails(x, str(f, "emails").split(/[\n,;]+/))}
         >
           <TextArea label="Addresses or domains" name="emails" value={(c.data.clientEmails ?? []).join("\n")} placeholder={"@client.com\nfounder@gmail.com"} />
+        </FormModal>
+      )}
+      {panel === "short" && (
+        <FormModal title="Name in email subjects" intro="The short name the client is known by. Leave it empty to use “Founders Doc Cosec”." onClose={close} change={(f) => (x) => setShortName(x, str(f, "shortName"))}>
+          <Field label="Short name" name="shortName" value={c.data.shortName} placeholder="e.g. Acme" full />
         </FormModal>
       )}
       {panel === "esop" && (

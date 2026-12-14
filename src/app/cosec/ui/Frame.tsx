@@ -8,19 +8,21 @@ import Icon from "./Icon";
 /**
  * The cosec pages' frame (0368): the dark side rail and the main column.
  * 0371: the rail folds down to its icons (and remembers it on this browser),
- * to leave more room for the tables.
+ * to leave more room for the tables. 0383: it starts folded; the button at the
+ * top opens it, and that choice is remembered on this browser.
  */
 
 const KEY = "fd-cosec-rail";
 
 export default function Frame({ groups, foot, top, children }: { groups: NavGroup[]; foot: ReactNode; top?: ReactNode; children: ReactNode }) {
-  const [mini, setMini] = useState(false);
+  /* 0383: folded to its icons unless this browser was told to keep it open */
+  const [mini, setMini] = useState(true);
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- read once after mount: the saved choice lives only in this browser
-      if (window.localStorage.getItem(KEY) === "mini") setMini(true);
+      if (window.localStorage.getItem(KEY) === "full") setMini(false);
     } catch {
-      /* private window: stay open */
+      /* private window: stay folded */
     }
   }, []);
   function toggle() {
