@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { COSEC_ACCESS_PAGES, COSEC_ACCESS_STEPS, COSEC_CODE_MINUTES, cosecAccessEmail, cosecCodeEmail, cosecTag } from "./access-email";
+import { COSEC_ACCESS_PAGES, COSEC_ACCESS_STEPS, COSEC_CODE_MINUTES, COSEC_GO, COSEC_HERO, cosecAccessEmail, cosecCodeEmail, cosecSection, cosecTag } from "./access-email";
 import { addRequest, setShortName } from "./edit";
 import { memberChange } from "./member";
 import { ownData } from "./start";
@@ -23,6 +23,7 @@ test("access email: the subject uses the short name; the registered name is insi
 test("access email: it signs nobody in; the button opens the sign-in page with the email filled in", () => {
   const m = cosecAccessEmail({ company: "Sample Pte. Ltd.", email: "jane.tan+x@client.example", origin: "https://example.test" });
   assert.match(m.html, /href="https:\/\/example\.test\/cosec\/access\?email=jane\.tan%2Bx%40client\.example"/);
+  assert.match(m.html, /href="https:\/\/example\.test\/cosec\/access\?email=jane\.tan%2Bx%40client\.example&amp;go=documents"/, "a tile opens its own page after sign-in");
   assert.match(m.html, /href="https:\/\/example\.test\/cosec\/access"/, "the plain address for next time");
   assert.doesNotMatch(m.html + m.text, /token|otp|magic/i, "no sign-in link or code in the invitation");
 });
@@ -31,17 +32,40 @@ test("access email: the steps, the pages and the notes are all there, in the HTM
   const m = cosecAccessEmail({ company: "Sample Pte. Ltd.", email: "a@b.example", name: "Jane" });
   assert.match(m.html, /Dear Jane,/);
   assert.match(cosecAccessEmail({ company: "Sample Pte. Ltd.", email: "a@b.example" }).html, /Dear Client,/);
-  assert.equal(COSEC_ACCESS_STEPS.length, 4);
+  assert.equal(COSEC_ACCESS_STEPS.length, 3);
+  assert.match(m.html, /About one minute\. No password is needed\./);
+  assert.match(m.text, /follow steps 2 and 3/);
   for (const [t] of COSEC_ACCESS_STEPS) assert.ok(m.html.includes(t.replace(/"/g, "&quot;")), t);
   for (const [t, d] of COSEC_ACCESS_PAGES) {
     assert.ok(m.html.includes(t) && m.text.includes(`- ${t}: ${d}`), t);
     assert.ok(d.length <= 110 && /\.$/.test(d), `one short line: ${t}`);
   }
-  for (const s of ["HOW TO LOG IN", "WHAT YOU WILL FIND", "GOOD TO KNOW"]) assert.ok(m.html.includes(s) && m.text.includes(s), s);
+  for (const s of ["LOG IN, IN THREE STEPS", "INSIDE YOUR DASHBOARD", "GOOD TO KNOW"]) assert.ok(m.html.includes(s) && m.text.includes(s), s);
   assert.match(m.text, new RegExp(`expires after ${COSEC_CODE_MINUTES} minutes`));
   assert.match(m.html, /Kind regards,/);
   assert.doesNotMatch(m.html, /text-transform/, "headings are typed in capitals: Outlook ignores text-transform");
   assert.doesNotMatch(m.html + m.text, /undefined|null|\{\{/);
+});
+
+test("access email: a picture on top, the button as step 1, tiles that are links, and nothing in a loose coloured box", () => {
+  const m = cosecAccessEmail({ company: "Sample Pte. Ltd.", email: "a@b.example" });
+  assert.ok(m.html.startsWith("<!DOCTYPE html>") && m.html.includes(`src="${COSEC_HERO}"`), "the picture on top");
+  assert.equal(cosecAccessEmail({ company: "S", email: "a@b.example", heroSrc: "cid:hero" }).html.includes('src="cid:hero"'), true, "or carried inside a draft sent by hand");
+  assert.equal(m.html.split(">Open the dashboard &rarr;</a>").length - 1, 2, "the button at step 1, and once more at the end");
+  const at = (x: string) => m.html.indexOf(x);
+  assert.ok(at("Open the sign-in page") < at(">Open the dashboard &rarr;</a>") && at(">Open the dashboard &rarr;</a>") < at("Ask for your code") && at("Ask for your code") < at("Enter the 6 digits"), "the button is step 1 itself, before steps 2 and 3");
+  assert.ok(at("Enter the 6 digits") < at("INSIDE YOUR DASHBOARD") && at("INSIDE YOUR DASHBOARD") < at("GOOD TO KNOW"));
+  assert.equal((m.html.match(/<img /g) ?? []).length, 6, "logo, picture, three numbered discs, website button");
+  for (const img of m.html.match(/<img [^>]*>/g) ?? []) assert.match(img, / alt="[^"]+"/, "every picture says what it is when pictures are off");
+  assert.deepEqual(COSEC_GO, ["deadlines", "people", "registers", "documents", "emails", "requests", "billing"]);
+  for (const [t, , go] of COSEC_ACCESS_PAGES) assert.ok(m.html.includes(`${go ? `&amp;go=${go}` : "a%40b.example"}" style="color:#161616;text-decoration:none;">${t}&nbsp;`), `the ${t} tile is a link`);
+  assert.doesNotMatch(m.html, /<col[ >]|table-layout:fixed/, "tile widths are on the cells: some mail apps drop an empty <col> and the columns slip");
+  assert.equal((m.html.match(/class="t" width="49%"/g) ?? []).length, COSEC_ACCESS_PAGES.length, "every tile has its width on it");
+  assert.doesNotMatch(m.html, /#fff8e1|#fdf3d8/i, "no yellow note box");
+  assert.match(m.html, /Confidentiality notice:/);
+  const withNotes = cosecAccessEmail({ company: "Sample Pte. Ltd.", email: "a@b.example", after: cosecSection("Notes for your review", [["Status", "Draft"]]) });
+  assert.ok(withNotes.html.indexOf("NOTES FOR YOUR REVIEW") > withNotes.html.indexOf("Kind regards,"), "review notes come after the sign-off");
+  assert.doesNotMatch(m.html, /NOTES FOR YOUR REVIEW/, "and are never in a client's email");
 });
 
 test("access email: words are escaped", () => {
