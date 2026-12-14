@@ -1112,6 +1112,21 @@
         transform: none;
         pointer-events: auto;
       }
+      /* a testimonial given in full: smaller type on a wider measure, so it stays a comfortable block */
+      .quote {
+        align-self: center;
+      }
+      .quote.long blockquote {
+        font-family: inherit;
+        font-weight: 400;
+        letter-spacing: 0;
+        font-size: clamp(15px, 1.25vw, 18px);
+        line-height: 1.6;
+        max-width: 68ch;
+      }
+      .quote.long blockquote p + p {
+        margin-top: 0.85em;
+      }
       .q-dots {
         display: flex;
         justify-content: center;
@@ -3262,6 +3277,26 @@
               </blockquote>
               <figcaption class="by">Dharma Sadasivan, Chief Strategy Officer and General Counsel</figcaption>
             </figure>
+            <figure class="quote long" aria-hidden="true">
+              <blockquote>
+                <p>I've been using Jessica and am genuinely impressed.</p>
+                <p>I had already run the same legal/privacy documents through Claude and ChatGPT using their strongest models, including multiple rounds of adversarial review, but Jessica still picked up important points they both missed.</p>
+                <p>I even fed Jessica's feedback back into ChatGPT, and its response was: &ldquo;This is actually better legally than the earlier version I did.&rdquo;</p>
+                <p>So well done &ndash; it's one of the few AI products I've used recently that actually adds value. Keep it up.</p>
+              </blockquote>
+              <figcaption class="by">Daniel Avnon</figcaption>
+            </figure>
+            <figure class="quote long" aria-hidden="true">
+              <blockquote>
+                <p>In my years of working with corporate lawyers, I've rarely met one who is truly founder-friendly and understands the resource constraints early-stage startups face. Rachel and the team at Founders Doc made efficient use of our time, stayed focused on the documents I needed help with, and their fees were fair and clear for the advice I received. I highly recommend them to any early-stage founder looking to start up in Singapore!</p>
+              </blockquote>
+              <figcaption class="by">Stanley, serial entrepreneur and Founder of The Infinity Lab</figcaption>
+            </figure>
+          </div>
+          <div class="q-dots" role="group" aria-label="Choose a testimonial">
+            <button type="button" class="on" aria-label="Testimonial 1 of 3"></button>
+            <button type="button" aria-label="Testimonial 2 of 3"></button>
+            <button type="button" aria-label="Testimonial 3 of 3"></button>
           </div>
         </div>
       </section>
@@ -4047,13 +4082,17 @@
           }
           function qStart() {
             if (quotes.length < 2 || reduce || qPaused || !qVisible || qTimer !== null) return;
-            qTimer = setInterval(function () {
+            // a longer testimonial stays up long enough to be read
+            var words = (quotes[qi].textContent || "").trim().split(/\s+/).length;
+            qTimer = setTimeout(function () {
+              qTimer = null;
               qShow(qi + 1);
-            }, 6000);
+              qStart();
+            }, Math.max(6000, words * 320));
           }
           function qStop() {
             if (qTimer !== null) {
-              clearInterval(qTimer);
+              clearTimeout(qTimer);
               qTimer = null;
             }
           }
