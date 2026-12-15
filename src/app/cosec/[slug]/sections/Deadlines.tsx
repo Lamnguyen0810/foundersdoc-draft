@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { daysUntil, deadlinesFor, type Deadline } from "@/lib/cosec/deadlines";
+import { daysUntil, deadlinesFor, forViewer, type Deadline } from "@/lib/cosec/deadlines";
 import { markFilingDone, markNotRequired, reopenFiling, setExtension, setToConfirm, setWaitingOn } from "@/lib/cosec/edit";
 import { deadlinesIcs } from "@/lib/cosec/ics";
 import { PageHead } from "../../ui/Shell";
@@ -15,8 +15,9 @@ import Who from "../../ui/Who";
 type Filter = "open" | "done" | "all";
 
 export default function Deadlines() {
-  const { company: c, today, self, edit } = useFile();
-  const all = useMemo(() => deadlinesFor(c, today), [c, today]);
+  const { company: c, today, team, self, edit } = useFile();
+  /* 0394: a client never sees the team's "to confirm" notes */
+  const all = useMemo(() => forViewer(deadlinesFor(c, today), team || self), [c, today, team, self]);
   const [filter, setFilter] = useState<Filter>("open");
   const shown = all.filter((d) => (filter === "open" ? d.status !== "done" : filter === "done" ? d.status === "done" : true));
   const years = Array.from(new Set(shown.map((d) => d.fye))).sort();

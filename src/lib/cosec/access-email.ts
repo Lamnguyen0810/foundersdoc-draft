@@ -149,7 +149,8 @@ export function cosecAccessEmail(p: { company: string; shortName?: string | null
   const dear = `Dear ${plain(p.name) || "Client"},`;
   const intro = `We have set up a company secretarial dashboard for ${company}${/\.$/.test(company) ? "" : "."} It brings the company’s filing deadlines, statutory records, documents and our correspondence with you together in one secure place, and is kept up to date by our team.`;
   const notes: Array<[string, string]> = [
-    ["Your code", `It works once and expires after ${COSEC_CODE_MINUTES} minutes. We will never ask you for it, so please do not share it.`],
+    /* 0394 (Rachel: "we ask them for the code"): the code is typed on our sign-in page, so the warning is about anyone asking for it elsewhere */
+    ["Your code", `Enter it on the sign-in page. It works once and expires after ${COSEC_CODE_MINUTES} minutes. Founders Doc staff will never ask you for it by phone, email or message, so please keep it to yourself.`],
     ["Coming back", `Go to ${shown} and follow steps 2 and 3.`],
     ["Who can log in", "Only the email addresses we have invited. If a colleague needs access, reply to this email and we will add them."],
     ["Making changes", "You can view and download everything. To change a record, send us a request from the dashboard or reply to this email."],
@@ -250,7 +251,7 @@ export function cosecCodeEmail(p: { company: string; shortName?: string | null; 
     "20px 22px",
   )}</td></tr>
 <tr><td class="px" style="padding:16px 32px 0 32px;font-family:${FONT};font-size:14px;line-height:21px;color:#666666;">
-<p style="margin:0;">The code works once and expires after ${COSEC_CODE_MINUTES} minutes. Please do not share it with anyone; we will never ask you for it.</p>
+<p style="margin:0;">Enter it on the sign-in page. It works once and expires after ${COSEC_CODE_MINUTES} minutes. Founders Doc staff will never ask you for it by phone, email or message, so please keep it to yourself.</p>
 <p style="margin:10px 0 0 0;">If you did not ask for a code, you can ignore this email: nobody can sign in without it.</p></td></tr>`;
   const html = cosecFrame({ title: subject, preheader: `Your sign-in code is ${p.code}.`, eyebrow: "Company secretarial dashboard", hero: "Your sign-in code", sub: company, body });
   const text = [
@@ -258,7 +259,7 @@ export function cosecCodeEmail(p: { company: string; shortName?: string | null; 
     "",
     `Enter it on the sign-in page to open the company secretarial dashboard for ${company}${/\.$/.test(company) ? "" : "."} The code works once and expires after ${COSEC_CODE_MINUTES} minutes.`,
     "",
-    "Please do not share the code with anyone; we will never ask you for it. If you did not ask for a code, you can ignore this email.",
+    "Founders Doc staff will never ask you for the code by phone, email or message, so please keep it to yourself. If you did not ask for a code, you can ignore this email.",
     "",
     "Should you have any questions, please reply to this email.",
     "",

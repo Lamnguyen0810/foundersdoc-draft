@@ -85,7 +85,9 @@ test("code email: the code is in the subject and the body, and it says how long 
   assert.match(m.html, />482913</);
   assert.match(m.text, /^Your sign-in code: 482913/);
   assert.match(m.html, new RegExp(`expires after ${COSEC_CODE_MINUTES} minutes`));
-  assert.match(m.html, /we will never ask you for it/);
+  assert.match(m.html, /Enter it on the sign-in page/);
+  assert.match(m.html, /never ask you for it by phone, email or message/);
+  assert.doesNotMatch(m.html + m.text, /we will never ask you for it/);
 });
 
 test("short name: set, cleared, capped, kept by a save, and never taken from a sign-up", () => {

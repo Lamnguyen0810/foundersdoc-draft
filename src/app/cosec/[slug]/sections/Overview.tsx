@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { daysUntil, deadlinesFor, invoiceStatus, yearTimeline } from "@/lib/cosec/deadlines";
+import { daysUntil, deadlinesFor, forViewer, invoiceStatus, yearTimeline } from "@/lib/cosec/deadlines";
 import { openRequests, requestAge } from "@/lib/cosec/requests";
 import { officerChecks } from "@/lib/cosec/checks";
 import { promosFor } from "@/lib/cosec/promo";
@@ -38,7 +38,8 @@ type Attention = { tone: "bad" | "warn" | "info"; icon: IconName; text: string; 
 export default function Overview() {
   const { company: c, today, team, edit, self } = useFile();
   const base = `/cosec/${c.slug}`;
-  const deadlines = deadlinesFor(c, today);
+  /* 0394: the team's "to confirm" notes are not the client's to-dos, nor their next deadline */
+  const deadlines = forViewer(deadlinesFor(c, today), team || self);
   const invoices = c.data.invoices ?? [];
   const open = invoices.filter((i) => invoiceStatus(i, today) !== "paid");
   const line = yearTimeline(deadlines, today);

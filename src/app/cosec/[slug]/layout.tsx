@@ -30,7 +30,8 @@ export default async function ClientLayout({ params, children }: { params: Promi
   const base = `/cosec/${c.slug}`;
   const d = deadlinesFor(c, today);
   const late = d.filter((x) => x.status === "overdue").length;
-  const soon = d.filter((x) => x.status === "soon" || x.status === "check").length;
+  /* 0394: "to confirm" counts for the team (and a self-kept file) only */
+  const soon = d.filter((x) => x.status === "soon" || (x.status === "check" && (team || self))).length;
   const officerIssues = officerChecks(c).filter((x) => x.ok === false).length;
   const open = (c.data.invoices ?? []).filter((i) => invoiceStatus(i, today) !== "paid");
   const lateInv = open.some((i) => invoiceStatus(i, today) === "overdue");

@@ -1,4 +1,4 @@
-import { deadlinesFor } from "./deadlines";
+import { deadlinesFor, forViewer } from "./deadlines";
 import type { CosecCompany } from "./types";
 
 /**
@@ -23,7 +23,7 @@ const PAGES: [string, string, string][] = [
   ["Settings", "/settings", "company details fye financial year end retainer archive"],
 ];
 
-export function searchFile(c: CosecCompany, query: string, today: string, opts: { team?: boolean; others?: OtherClient[]; limit?: number } = {}): Hit[] {
+export function searchFile(c: CosecCompany, query: string, today: string, opts: { team?: boolean; self?: boolean; others?: OtherClient[]; limit?: number } = {}): Hit[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const has = (...text: (string | undefined)[]) => {
@@ -38,7 +38,7 @@ export function searchFile(c: CosecCompany, query: string, today: string, opts: 
   for (const d of c.data.documents ?? []) if (has(d.title, d.folder)) out.push({ group: "Documents", label: d.title, sub: d.folder, href: d.href && /^https:\/\//.test(d.href) ? d.href : `${base}/documents` });
   for (const r of c.data.requests ?? []) if (has(r.id, r.title, r.kind, r.detail)) out.push({ group: "Requests", label: `${r.id} · ${r.title}`, sub: r.status.replace("_", " "), href: `${base}/requests` });
   for (const i of c.data.invoices ?? []) if (has(i.number, i.description, "invoice")) out.push({ group: "Invoices", label: i.number, sub: i.description, href: `${base}/billing` });
-  for (const d of deadlinesFor(c, today)) if (has(d.title, d.note, d.status)) out.push({ group: "Filings", label: d.title, sub: `Due ${d.due}${d.status === "done" ? " · done" : ""}`, href: `${base}/deadlines` });
+  for (const d of forViewer(deadlinesFor(c, today), !!opts.team || !!opts.self)) if (has(d.title, d.note, d.status)) out.push({ group: "Filings", label: d.title, sub: `Due ${d.due}${d.status === "done" ? " · done" : ""}`, href: `${base}/deadlines` });
   for (const o of opts.others ?? []) if (o.slug !== c.slug && has(o.name, o.uen)) out.push({ group: "Clients", label: o.name, sub: o.uen ? `UEN ${o.uen}` : undefined, href: `/cosec/${o.slug}` });
   return out.slice(0, opts.limit ?? 24);
 }

@@ -102,6 +102,14 @@ export function deadlinesFor(c: CosecCompany, today: string, soonDays = 30): Dea
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 
+/**
+ * 0394 (Rachel, 15 Dec 2026: a client's dashboard must be factually correct). "To confirm" is the team's own
+ * note that we do not yet know whether a filing was made. A client never sees it: not as a to-do, not as the
+ * next deadline, not in a count or a search. What is not proven is left out, never guessed. The team, and the
+ * owner of a dashboard they keep themselves (who sets the flag), still see it.
+ */
+export const forViewer = (list: Deadline[], seesChecks: boolean): Deadline[] => (seesChecks ? list : list.filter((d) => d.status !== "check"));
+
 /** The next deadline not yet done. */
 export const nextDeadline = (list: Deadline[]) => list.find((d) => d.status !== "done" && d.status !== "check");
 
