@@ -1,4 +1,4 @@
-import type { CosecCompany, CosecPerson, CosecShareholder } from "./types";
+import type { CosecCompany, CosecPerson, CosecShareholder, ShareClass } from "./types";
 
 /**
  * An ACRA Business Profile (Bizfile) → a new cosec client's file (0366).
@@ -37,7 +37,7 @@ export function tidyName(s: string, company = false): string {
   const orig = s.split(/\s+/);
   return t
     .split(/\s+/)
-    .map((w, k) => (/^[A-Z]{1,4}$/.test(orig[k] ?? "") && !/^(PTE|LTD)\.?$/.test(orig[k]) ? orig[k] : w))
+    .map((w, k) => (/^\(?[A-Z]{1,4}\)?$/.test(orig[k] ?? "") && !/^(PTE|LTD)\.?$/.test(orig[k]) ? orig[k] : w))
     .join(" ");
 }
 
@@ -52,6 +52,15 @@ export const slugFor = (name: string) =>
 const POSITIONS = ["MANAGING DIRECTOR", "ALTERNATE DIRECTOR", "NOMINEE DIRECTOR", "CHIEF EXECUTIVE OFFICER", "DIRECTOR", "SECRETARY", "AUDITOR", "CEO"];
 const pos = (p: string) => (p === "CEO" ? "Chief executive officer" : p.charAt(0) + p.slice(1).toLowerCase());
 
+/** "UNITED STATES OF AMERICA DOLLAR" → "USD". Others keep ACRA's words. */
+const CURRENCIES: Record<string, string> = { "SINGAPORE DOLLAR": "SGD", "UNITED STATES OF AMERICA DOLLAR": "USD", "EURO": "EUR", "POUND STERLING": "GBP", "HONG KONG DOLLAR": "HKD", "MALAYSIAN RINGGIT": "MYR", "AUSTRALIAN DOLLAR": "AUD", "CHINESE YUAN": "CNY", "JAPANESE YEN": "JPY" };
+const currencyCode = (s: string) => {
+  const t = s.replace(/\s+/g, " ").trim();
+  return CURRENCIES[t] ?? (/SINGAPORE DOLLAR/.test(t) ? "SGD" : t);
+};
+/** The last word(s) of a country, when the Bizfile wraps "UNITED ARAB" / "EMIRATES" onto two lines. */
+const COUNTRY_ENDS = /^(EMIRATES|ISLANDS|KINGDOM|STATES|ZEALAND|AFRICA|KONG|ARABIA|REPUBLIC|AMERICA|KOREA|LANKA|RICA|LEONE|MARINO|GUINEA)$/;
+
 /** The words before the first one that holds a digit: the person's name, without their ID. */
 const nameBeforeId = (s: string) => {
   const words = s.split(/\s+/);
@@ -63,7 +72,7 @@ export type BizfileResult = {
   company: Omit<CosecCompany, "fye" | "data" | "slug"> & { fye?: string; slug: string };
   people: CosecPerson[];
   shareholders: CosecShareholder[];
-  shares?: { issued: number; amount?: number; currency?: string; class?: string };
+  shares?: { issued: number; amount?: number; currency?: string; class?: string; classes?: ShareClass[]; treasury?: number };
   lastAgm?: string;
   lastAr?: string;
   /** The FYE the last annual return was for ("2026-06-30"). */
@@ -93,22 +102,30 @@ export function parseBizfile(linesIn: string[]): BizfileResult {
   if (act && lines[act.at + 1] && !/:/.test(lines[act.at + 1]) && !/^Page \d/.test(lines[act.at + 1])) activity += ` ${lines[act.at + 1]}`;
   const asAt = acraDate(lines.find((l) => /^\(.*\)\s*Date:/.test(l) || /^Date:/.test(l))?.split("Date:")[1]);
 
-  /* Share capital: the first row under "Issued Share Capital" */
+  /* Share capital: every row under "Issued Share Capital", up to "Paid-Up Capital" (0395: Tapmad has ordinary and
+     preference rows, and a currency that runs onto a second line: "UNITED STATES OF" / "AMERICA DOLLAR"). */
   let shares: BizfileResult["shares"];
   const sc = lines.findIndex((l) => /^Issued Share Capital/i.test(l));
   if (sc >= 0) {
-    for (const l of lines.slice(sc + 1, sc + 8)) {
+    const end = lines.findIndex((l, k) => k > sc && /^Paid-Up Capital/i.test(l));
+    const block = lines.slice(sc + 1, end < 0 ? sc + 12 : end);
+    const classes: ShareClass[] = [];
+    block.forEach((l, k) => {
       const m = /^([\d,.]+)\s+([\d,]+)\s+([A-Z ]+?)\s+(ORDINARY|PREFERENCE|OTHERS?)$/.exec(l);
-      if (m) {
-        shares = {
-          amount: Number(m[1].replace(/,/g, "")),
-          issued: Number(m[2].replace(/,/g, "")),
-          currency: /SINGAPORE DOLLAR/.test(m[3]) ? "SGD" : m[3].trim(),
-          class: m[4].charAt(0) + m[4].slice(1).toLowerCase(),
-        };
-        break;
-      }
+      if (!m) return;
+      const more = block[k + 1] && /^[A-Z ]+$/.test(block[k + 1]) && !/^(ORDINARY|PREFERENCE|OTHERS?)$/.test(block[k + 1]) ? ` ${block[k + 1]}` : "";
+      classes.push({ class: m[4].charAt(0) + m[4].slice(1).toLowerCase(), issued: Number(m[2].replace(/,/g, "")), amount: Number(m[1].replace(/,/g, "")), currency: currencyCode(`${m[3]}${more}`) });
+    });
+    if (classes.length === 1) shares = { amount: classes[0].amount, issued: classes[0].issued, currency: classes[0].currency, class: classes[0].class };
+    else if (classes.length > 1) {
+      const one = classes.every((x) => x.currency === classes[0].currency);
+      shares = { issued: classes.reduce((t, x) => t + x.issued, 0), ...(one ? { amount: classes.reduce((t, x) => t + (x.amount ?? 0), 0), currency: classes[0].currency } : {}), classes };
     }
+    /* "Company has the following Ordinary Shares held as Treasury Shares" / "Number of Shares Currency" / "120,000 …" */
+    const tr = lines.findIndex((l) => /held as Treasury Shares/i.test(l));
+    const row = tr >= 0 ? lines.slice(tr + 1, tr + 4).find((l) => /^[\d,]+\s+[A-Z]/.test(l)) : undefined;
+    const treasury = row ? Number(row.split(/\s+/)[0].replace(/,/g, "")) : 0;
+    if (shares && treasury > 0) shares.treasury = treasury;
   }
 
   /* Officers: "NAME ID NATIONALITY POSITION 13 NOV 2025" */
@@ -125,17 +142,23 @@ export function parseBizfile(linesIn: string[]): BizfileResult {
     }
   }
 
-  /* Shareholders: "NAME ID NATIONALITY 2,666,667" then "(ORDINARY)" */
+  /* Shareholders: "NAME ID NATIONALITY 2,666,667" then "(ORDINARY)". 0395: the row can end with the date the
+     address changed ("560,000 17 FEB 2022"), and the class can come after the rest of a long name or country
+     ("U.A. (PREFERENCE)", "EMIRATES (PREFERENCE)"). */
   const shareholders: CosecShareholder[] = [];
   const sStart = oEnd >= 0 ? oEnd : lines.findIndex((l) => /^Shareholder\(s\)/i.test(l));
   if (sStart >= 0) {
     for (let k = sStart + 1; k < lines.length; k++) {
       if (/^Abbreviation|^Notes$/i.test(lines[k])) break;
-      const m = /^(.*?)\s+([\d,]{1,15})$/.exec(lines[k]);
-      const cls = /^\((ORDINARY|PREFERENCE|OTHERS?)\)/.exec(lines[k + 1] ?? "");
+      const row = lines[k].replace(/\s+\d{1,2} [A-Z]{3} \d{4}$/, "");
+      const m = /^(.*?)\s+([\d,]{1,15})$/.exec(row);
+      const cls = /^(.*?)\s*\((ORDINARY|PREFERENCE|OTHERS?)\)$/.exec(lines[k + 1] ?? "");
       if (!m || !cls) continue;
-      const n = nameBeforeId(m[1]);
-      if (n) shareholders.push({ name: tidyName(n, /\b(PTE|LTD|LIMITED|LLC|INC)\b/.test(n)), shares: Number(m[2].replace(/,/g, "")), class: cls[1].charAt(0) + cls[1].slice(1).toLowerCase() });
+      let n = nameBeforeId(m[1]);
+      /* what is left of the name runs onto the next line; the end of a country name does not */
+      const rest = cls[1].trim();
+      if (rest && !COUNTRY_ENDS.test(rest)) n = `${n} ${rest}`;
+      if (n) shareholders.push({ name: tidyName(n, /\b(PTE|LTD|LIMITED|LLC|INC|U\.A\.|B\.V\.|PSC|N\.V\.)/.test(n)), shares: Number(m[2].replace(/,/g, "")), class: cls[2].charAt(0) + cls[2].slice(1).toLowerCase() });
     }
   }
 

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { officerChecks } from "@/lib/cosec/checks";
+import { heldBase, sharesText } from "@/lib/cosec/shares";
 import { addPerson, addShareholder, ceasePerson, removePerson, removeShareholder, updatePerson, updateShareholder } from "@/lib/cosec/edit";
 import type { CosecCompany, CosecPerson, CosecShareholder } from "@/lib/cosec/types";
 import { PageHead } from "../../ui/Shell";
@@ -56,7 +57,8 @@ export default function People() {
   const now = people.filter(({ p }) => !p.ceased);
   const former = people.filter(({ p }) => p.ceased);
   const holders = c.data.shareholders ?? [];
-  const issued = c.data.shares?.issued ?? holders.reduce((n, h) => n + h.shares, 0);
+  /* 0395: each holding as a share of what members hold (treasury shares left out) */
+  const issued = heldBase(c);
   const checks = officerChecks(c);
   /* What the company would be left without if this officer goes (Osome stops the request; we warn the team). */
   const leaves = (p: CosecPerson, i: number): string | null => {
@@ -190,7 +192,7 @@ export default function People() {
         <div className="cs-box-h">
           <h3>Shareholders</h3>
           <span className="cs-note">
-            {c.data.shares ? `${c.data.shares.issued.toLocaleString("en-SG")} ${(c.data.shares.class ?? "ordinary").toLowerCase()} shares issued` : "Share capital not recorded"}
+            {c.data.shares ? `${sharesText(c.data.shares)} issued` : "Share capital not recorded"}
           </span>
         </div>
         {holders.length ? (

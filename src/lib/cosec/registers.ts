@@ -1,4 +1,5 @@
 import { current } from "./checks";
+import { heldBase } from "./shares";
 import type { CosecCompany } from "./types";
 
 /**
@@ -25,7 +26,7 @@ export function registersOf(c: CosecCompany): Register[] {
   const people = c.data.people ?? [];
   const officers = (re: RegExp) =>
     [...current(people), ...people.filter((p) => p.ceased)].filter((p) => re.test(p.role)).map((p) => [p.name, p.role, p.nationality ?? "", d(p.appointed), d(p.ceased), status(p.ceased)]);
-  const issued = c.data.shares?.issued ?? (c.data.shareholders ?? []).reduce((n, h) => n + h.shares, 0);
+  const issued = heldBase(c);
   return [
     { key: "directors", title: "Register of directors", columns: ["Name", "Position", "Nationality", "Appointed", "Ceased", "Status"], rows: officers(/director/i), editable: false, empty: "No directors on the file." },
     { key: "secretaries", title: "Register of secretaries", columns: ["Name", "Position", "Nationality", "Appointed", "Ceased", "Status"], rows: officers(/secretary/i), editable: false, empty: "No secretary on the file." },

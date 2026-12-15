@@ -293,7 +293,7 @@ test("assistant (built in): answers from the file, with a link to the page", () 
   assert.doesNotMatch(ask("Who are the directors?").text, /Secretary/);
   assert.match(ask("Any unpaid invoices?").text, /INV-0001 – S\$980\.00, due 8 Oct 2026 \(overdue\)/);
   assert.match(ask("What is waiting on the client?").text, /ECI\) – FY2027[^\n]*Management accounts[^\n]*\n• R-0002 Appoint Sample Director Three/);
-  assert.match(ask("who owns the shares").text, /2,000,000 shares issued[\s\S]*Registrable controller: Sample Director One/);
+  assert.match(ask("who owns the shares").text, /2,000,000 ordinary shares issued[\s\S]*Registrable controller: Sample Director One/);
   assert.equal(ask("What is due next?").links?.[0].href, "/cosec/demo/deadlines");
   assert.equal(ask("What is due next?").source, "file");
   assert.match(ask("what's the weather").text, /I can answer from this file/);
@@ -415,4 +415,78 @@ test("to confirm: the team sees it; a client never does, in the list, the next d
   for (const q of ["What is due next?", "ECI", "Form C-S tax"]) assert.doesNotMatch(builtInAnswer(q, c, today, true).text, /to confirm/i, q);
   assert.match(builtInAnswer("ECI", c, today, false).text, /to confirm/i);
   assert.doesNotMatch(assistantUser(c, today, "What is due?", true), /To confirm/);
+});
+
+/* 0395: a Bizfile with ordinary and preference shares, treasury shares, a currency on two lines, an address-change
+   date after the share count, and a name or country that runs onto the class line (sample names only). */
+const SAMPLE_BIZFILE_CLASSES = `Business Profile (Company) of SAMPLE MEDIA HOLDINGS PTE. LTD.
+(201899999K) Date: 13 Jan 2026
+Name of Company : SAMPLE MEDIA HOLDINGS PTE. LTD.
+UEN : 201899999K
+Incorporation Date : 08 OCT 2018
+FYE As At Date of Last AR : 30 JUN 2022
+Issued Share Capital
+1
+Amount Number of Shares Currency Share Type
+3,000 1,800,000 UNITED STATES OF ORDINARY
+AMERICA DOLLAR
+7,150,000 1,910,623 UNITED STATES OF PREFERENCE
+AMERICA DOLLAR
+1
+Number of Shares includes number of Treasury Shares
+Paid-Up Capital
+Amount Number of Shares Currency Share Type
+3,000 1,800,000 UNITED STATES OF ORDINARY
+AMERICA DOLLAR
+Company has the following Ordinary Shares held as Treasury Shares
+Number of Shares Currency
+120,000 UNITED STATES OF AMERICA DOLLAR
+Officer(s)
+JANE SAMPLE S0000001A SINGAPORE CITIZEN DIRECTOR 10 AUG 2023
+Shareholder(s)
+SAMPLE VENTURES COOPERATIEF T23UF0000A NETHERLANDS 122,745
+U.A. (PREFERENCE)
+JOHN SAMPLE K0000001 BRITISH 560,000 17 FEB 2022
+(ORDINARY)
+SAMPLE INVESTMENTS (PSC) T19UF0000B UNITED ARAB 720,000
+EMIRATES (PREFERENCE)
+SAMPLE VENTURES LIMITED T17UF0000C BRITISH VIRGIN 1,067,878
+ISLANDS (PREFERENCE)
+MARY SAMPLE K0000002 BRITISH 560,000 08 JAN 2026
+(ORDINARY)
+PAUL SAMPLE K0000003 BRITISH 560,000 05 MAY 2022
+(ORDINARY)
+Abbreviation`;
+
+test("Bizfile with two share classes and treasury shares: every class, every holder, nothing mis-read", async () => {
+  const { parseBizfile, companyFromBizfile } = await import("./bizfile");
+  const { sharesText, heldBase } = await import("./shares");
+  const b = parseBizfile(SAMPLE_BIZFILE_CLASSES.split("\n"));
+  assert.deepEqual(b.shares, {
+    issued: 3710623,
+    amount: 7153000,
+    currency: "USD",
+    classes: [
+      { class: "Ordinary", issued: 1800000, amount: 3000, currency: "USD" },
+      { class: "Preference", issued: 1910623, amount: 7150000, currency: "USD" },
+    ],
+    treasury: 120000,
+  });
+  assert.deepEqual(b.shareholders, [
+    { name: "Sample Ventures Cooperatief U.A.", shares: 122745, class: "Preference" },
+    { name: "John Sample", shares: 560000, class: "Ordinary" },
+    { name: "Sample Investments (PSC)", shares: 720000, class: "Preference" },
+    { name: "Sample Ventures Limited", shares: 1067878, class: "Preference" },
+    { name: "Mary Sample", shares: 560000, class: "Ordinary" },
+    { name: "Paul Sample", shares: 560000, class: "Ordinary" },
+  ]);
+  assert.doesNotMatch(JSON.stringify(b), /T23UF0000A|K0000001|S0000001A/, "no identification numbers kept");
+  const c = companyFromBizfile(b, "06-30");
+  assert.equal(sharesText(c.data.shares), "1,800,000 ordinary and 1,910,623 preference shares (120,000 ordinary held as treasury shares)");
+  assert.equal(sharesText(c.data.shares, true), "1,800,000 ordinary (US$3,000) and 1,910,623 preference (US$7,150,000) shares (120,000 ordinary held as treasury shares)");
+  assert.equal(heldBase(c), 3590623);
+  assert.equal(officerChecks(c).find((k) => /add up/.test(k.label))?.ok, true, "held + treasury = issued");
+  assert.equal(registersOf(c).find((r) => r.key === "members")?.rows[1][3], 15.6, "John Sample: 560,000 of 3,590,623 held");
+  /* the single-class wording is unchanged */
+  assert.equal(sharesText({ issued: 2000000, amount: 1, currency: "SGD", class: "Ordinary" }, true), "2,000,000 ordinary (S$1) shares");
 });

@@ -1,4 +1,5 @@
 import { invoiceStatus, type Deadline } from "./deadlines";
+import { heldBase } from "./shares";
 import type { CosecCompany } from "./types";
 
 /**
@@ -25,7 +26,7 @@ export type Slice = { name: string; shares: number; pct: number; other?: boolean
 /** Shareholders, largest first: the top `keep`, then everyone else as "Others". Percentages of the issued shares. */
 export function ownership(c: CosecCompany, keep = 5): Slice[] {
   const holders = [...(c.data.shareholders ?? [])].sort((a, b) => b.shares - a.shares);
-  const total = c.data.shares?.issued || holders.reduce((n, h) => n + h.shares, 0);
+  const total = heldBase(c) || holders.reduce((n, h) => n + h.shares, 0);
   if (!holders.length || !total) return [];
   const pct = (n: number) => Math.round((n / total) * 1000) / 10;
   const top = holders.slice(0, keep).map((h) => ({ name: h.name, shares: h.shares, pct: pct(h.shares) }));

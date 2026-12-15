@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { companyFromBizfile, slugFor, type BizfileResult } from "@/lib/cosec/bizfile";
+import { sharesText } from "@/lib/cosec/shares";
 
 /**
  * Add a cosec client from their ACRA Business Profile (0366): upload the PDF,
@@ -103,7 +104,7 @@ export default function NewClient({ preview }: { preview: boolean }) {
             <div><dt>Incorporated</dt><dd>{nice(b.company.incorporated)}</dd></div>
             <div><dt>Company type</dt><dd>{b.company.companyType ?? "—"}</dd></div>
             <div><dt>Registered office</dt><dd>{b.company.registeredOffice ?? "—"}</dd></div>
-            <div><dt>Share capital</dt><dd>{b.shares ? `${b.shares.issued.toLocaleString("en-SG")} ${b.shares.class ?? ""} shares` : "—"}</dd></div>
+            <div><dt>Share capital</dt><dd>{b.shares ? sharesText(b.shares, true) : "—"}</dd></div>
             <div><dt>Last AGM / annual return</dt><dd>{nice(b.lastAgm)} / {nice(b.lastAr)}</dd></div>
             <div><dt>Officers</dt><dd>{b.people.map((p) => `${p.name} (${p.role})`).join(", ") || "—"}</dd></div>
             <div><dt>Shareholders</dt><dd>{b.shareholders.map((s) => `${s.name} (${s.shares.toLocaleString("en-SG")})`).join(", ") || "—"}</dd></div>

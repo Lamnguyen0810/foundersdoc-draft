@@ -1,6 +1,7 @@
 import { current, officerChecks } from "./checks";
 import { daysUntil, deadlinesFor, forViewer, invoiceStatus, nextDeadline, type Deadline } from "./deadlines";
 import { REQUEST_STEPS, openRequests, stepOf } from "./requests";
+import { sharesText } from "./shares";
 import type { CosecCompany } from "./types";
 
 /**
@@ -81,7 +82,7 @@ export function builtInAnswer(question: string, c: CosecCompany, today: string, 
   if (/shareholder|shares|member|\bowns?\b|\bowners?\b|cap table|capital|controller/.test(q)) {
     const rows = (c.data.shareholders ?? []).map((h) => `${h.name} – ${h.shares.toLocaleString("en-SG")} ${(h.class ?? "ordinary").toLowerCase()} shares`);
     const ctrl = (c.data.controllers ?? []).filter((x) => !x.ceased).map((x) => x.name);
-    return a([c.data.shares ? `${c.data.shares.issued.toLocaleString("en-SG")} shares issued.` : "", rows.length ? list(rows) : "No shareholders on the file.", ctrl.length ? `Registrable controller${ctrl.length === 1 ? "" : "s"}: ${ctrl.join(", ")}.` : ""].filter(Boolean).join("\n"), [...page("People and shares", "/people"), ...page("Registers", "/registers")]);
+    return a([c.data.shares ? `${sharesText(c.data.shares)} issued.` : "", rows.length ? list(rows) : "No shareholders on the file.", ctrl.length ? `Registrable controller${ctrl.length === 1 ? "" : "s"}: ${ctrl.join(", ")}.` : ""].filter(Boolean).join("\n"), [...page("People and shares", "/people"), ...page("Registers", "/registers")]);
   }
   if (/invoice|unpaid|outstanding|paid|bill|owe|fee|retainer/.test(q)) {
     const unpaid = (c.data.invoices ?? []).filter((i) => invoiceStatus(i, today) !== "paid");
@@ -110,7 +111,7 @@ export function fileFacts(c: CosecCompany, today: string, forClient = false): st
     `Today: ${today}`,
     `Company: ${c.name}${c.uen ? `, UEN ${c.uen}` : ""}; FYE (MM-DD) ${c.fye}${c.incorporated ? `; incorporated ${c.incorporated}` : ""}${c.companyType ? `; ${c.companyType}` : ""}`,
     c.registeredOffice ? `Registered office: ${c.registeredOffice}` : "",
-    c.data.shares ? `Share capital: ${c.data.shares.issued} ${c.data.shares.class ?? "ordinary"} shares issued` : "",
+    c.data.shares ? `Share capital: ${sharesText(c.data.shares, true)} issued` : "",
     "Officers:",
     ...(c.data.people ?? []).map((p) => `- ${p.name}, ${p.role}${p.appointed ? `, appointed ${p.appointed}` : ""}${p.ceased ? `, ceased ${p.ceased}` : ""}`),
     "Shareholders:",
