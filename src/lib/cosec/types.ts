@@ -16,6 +16,8 @@ export type CosecPerson = {
   resident?: boolean;
 };
 
+export type ShareClass = { class: string; issued: number; amount?: number; currency?: string };
+
 export type CosecShareholder = { name: string; shares: number; class?: string };
 
 /** A filing or task done (or in hand) for a financial year. */
@@ -125,7 +127,10 @@ export type CosecNomineeDirector = { director: string; nominator: string; since?
 export type CosecNomineeShareholder = { shareholder: string; nominator: string; shares?: number; since?: string; ceased?: string };
 
 export type CosecData = {
-  shares?: { issued: number; paidUp?: number; currency?: string; class?: string; amount?: number };
+  /** Share capital. 0395: with more than one class, `issued` is the total, `class` is left out and
+   *  `classes` holds each one; `treasury` is the ordinary shares the company holds itself (they count in
+   *  `issued`, as on the Bizfile, but nobody holds them on the register of members). */
+  shares?: { issued: number; paidUp?: number; currency?: string; class?: string; amount?: number; classes?: ShareClass[]; treasury?: number };
   people?: CosecPerson[];
   shareholders?: CosecShareholder[];
   filings?: CosecFiling[];

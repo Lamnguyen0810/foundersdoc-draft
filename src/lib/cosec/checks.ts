@@ -46,13 +46,17 @@ export function officerChecks(c: CosecCompany): Check[] {
   }
 
   const issued = c.data.shares?.issued;
+  const treasury = c.data.shares?.treasury ?? 0;
   const held = (c.data.shareholders ?? []).reduce((n, h) => n + h.shares, 0);
   if (issued !== undefined) {
+    /* 0395: treasury shares count in the issued number but nobody holds them */
+    const ok = held + treasury === issued;
+    const tr = treasury ? ` + ${treasury.toLocaleString("en-SG")} treasury` : "";
     out.push({
-      ok: held === issued,
+      ok,
       label: "Shareholdings add up to the issued shares",
       rule: "Register of members",
-      detail: held === issued ? `${held.toLocaleString("en-SG")} shares` : `${held.toLocaleString("en-SG")} held against ${issued.toLocaleString("en-SG")} issued`,
+      detail: ok ? `${held.toLocaleString("en-SG")} shares${tr}` : `${held.toLocaleString("en-SG")} held${tr} against ${issued.toLocaleString("en-SG")} issued`,
     });
   }
   return out;

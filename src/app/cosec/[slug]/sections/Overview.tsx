@@ -9,6 +9,7 @@ import Icon, { type IconName } from "../../ui/Icon";
 import { useFile } from "../../ui/kit";
 import { day, fyeLabel, money, relDays } from "../../ui/format";
 import Who from "../../ui/Who";
+import { sharesText } from "@/lib/cosec/shares";
 import { billing, currentYear, filingProgress } from "@/lib/cosec/charts";
 
 /**
@@ -266,7 +267,7 @@ export default function Overview() {
           </div>
           <div>
             <dt>Share capital</dt>
-            <dd>{c.data.shares ? `${c.data.shares.issued.toLocaleString("en-SG")} ${(c.data.shares.class ?? "ordinary").toLowerCase()} shares${c.data.shares.amount !== undefined ? ` · ${money(c.data.shares.amount, c.data.shares.currency)}` : ""}` : "—"}</dd>
+            <dd>{c.data.shares ? sharesText(c.data.shares, true) : "—"}</dd>
           </div>
           <div className="full">
             <dt>Registered office</dt>
