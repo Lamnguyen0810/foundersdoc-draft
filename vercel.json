@@ -28,6 +28,10 @@
     {
       "path": "/api/esop/weekly",
       "schedule": "0 4 * * 5"
+    },
+    {
+      "path": "/api/booking/cron",
+      "schedule": "5 * * * *"
     }
   ]
 }
