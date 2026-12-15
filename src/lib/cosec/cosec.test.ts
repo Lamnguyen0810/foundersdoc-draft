@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deadlinesFor, fyes, invoiceStatus, nextDeadline, yearTimeline } from "./deadlines";
+import { deadlinesFor, forViewer, fyes, invoiceStatus, nextDeadline, yearTimeline } from "./deadlines";
 import { DEMO_COSEC, DEMO_OTHERS } from "./demo";
 import { addDocument, addInvoice, addNote, addPerson, addRequest, advanceRequest, cancelRequest, ceasePerson, markFilingDone, markInvoicePaid, markNotRequired, removeRegisterEntry, reopenFiling, removeDocument, saveController, saveNomineeDirector, saveNomineeShareholder, setArchived, setExtension, setRules, setToConfirm, setWaitingOn, actorOf, signNew, updateDetails, updateShareholder } from "./edit";
 import { nextStepLabel, openRequests, requestAge } from "./requests";
@@ -386,4 +386,33 @@ test("a client's charts: filings per year, ownership (top holders, then Others),
   assert.deepEqual([o[5].name, o[5].shares, o[5].other], ["Others (2)", 200, true]);
   assert.deepEqual(ownership({ ...DEMO_COSEC, data: {} }), []);
   assert.deepEqual(billing(DEMO_COSEC, "2026-12-10"), { year: "2026", paidYear: 0, due: 0, overdue: 980, open: 1 });
+});
+
+/* 0394 (Rachel, 15 Dec 2026): Clouted's client view listed the team's "to confirm" notes as things needing the client's attention. */
+test("to confirm: the team sees it; a client never does, in the list, the next deadline, the year shown, the search or the assistant", () => {
+  const filings = [
+    { fye: "2026-06-30", kind: "agm" as const, done: "2026-09-23" },
+    { fye: "2026-06-30", kind: "ar" as const, done: "2026-09-23" },
+    { fye: "2026-06-30", kind: "eci" as const, check: true, note: "ECI filed or not required? To confirm" },
+    { fye: "2026-06-30", kind: "tax" as const, check: true, note: "Form C-S filed? To confirm" },
+  ];
+  const c = { ...DEMO_COSEC, data: { ...DEMO_COSEC.data, filings } };
+  const today = "2026-12-15";
+  const all = deadlinesFor(c, today);
+  assert.equal(forViewer(all, true).filter((d) => d.status === "check").length, 2, "the team keeps both");
+  const client = forViewer(all, false);
+  assert.equal(client.filter((d) => d.status === "check").length, 0);
+  assert.ok(client.every((d) => d.status !== "overdue"), "nothing overdue for the client");
+  /* the year shown moves on to FY2027, and its first deadline is the next one: ECI by 30 Sep 2027 */
+  const year = currentYear(filingProgress(client));
+  assert.equal(year?.label, "FY2027");
+  assert.deepEqual([year?.next?.kind, year?.next?.due], ["eci", "2027-09-30"]);
+  assert.equal(yearTimeline(client, today)?.fye, "2027-06-30");
+  assert.equal(yearTimeline(all, today)?.fye, "2026-06-30", "the team still sees FY2026 open");
+  /* search and the assistant */
+  assert.equal(searchFile(c, "confirm", today, {}).length, 0);
+  assert.ok(searchFile(c, "confirm", today, { team: true }).length > 0);
+  for (const q of ["What is due next?", "ECI", "Form C-S tax"]) assert.doesNotMatch(builtInAnswer(q, c, today, true).text, /to confirm/i, q);
+  assert.match(builtInAnswer("ECI", c, today, false).text, /to confirm/i);
+  assert.doesNotMatch(assistantUser(c, today, "What is due?", true), /To confirm/);
 });

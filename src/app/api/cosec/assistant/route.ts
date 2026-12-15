@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
   if (!aiOn() || (live && slug === "demo") || (user && !allowed(user.id))) return Response.json({ answer: fallback });
 
   try {
-    const out = await generateDraft({ system: ASSISTANT_SYSTEM, user: assistantUser(company, today, question), maxTokens: 400, temperature: 0.2, signal: AbortSignal.timeout(20_000) });
+    const out = await generateDraft({ system: ASSISTANT_SYSTEM, user: assistantUser(company, today, question, forClient), maxTokens: 400, temperature: 0.2, signal: AbortSignal.timeout(20_000) });
     const text = out.text.trim().slice(0, 2000);
     if (!text) return Response.json({ answer: fallback });
     if (user && live) {

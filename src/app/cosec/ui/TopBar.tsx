@@ -19,14 +19,14 @@ import { HEAD_SLOT } from "./Frame";
 export type SwitchClient = OtherClient & { badge: number };
 
 function Search({ others }: { others: SwitchClient[] }) {
-  const { company, today, team } = useFile();
+  const { company, today, team, self } = useFile();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const hits = useMemo(() => searchFile(company, q, today, { team, others }), [company, q, today, team, others]);
+  const hits = useMemo(() => searchFile(company, q, today, { team, self, others }), [company, q, today, team, self, others]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
