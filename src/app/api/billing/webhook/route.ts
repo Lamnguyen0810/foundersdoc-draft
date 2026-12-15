@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { isStripeConfigured, stripe, webhookSecret } from "@/lib/billing/stripe";
+import { isStripeConfigured, siteUrl, stripe, webhookSecret } from "@/lib/billing/stripe";
 import { isAdminClientConfigured, supabaseAdmin } from "@/lib/supabase/admin";
 import { isSignTier } from "@/lib/billing/sign-plans";
 
@@ -218,6 +218,14 @@ export async function POST(req: NextRequest) {
 
         // An unpaid session (bank transfer still pending) is not a purchase yet.
         if (session.payment_status !== "paid") return ok("session not paid yet");
+
+        /* 0393: a paid FD Booking call is not FD AI credit: confirm the booking and stop here. The booker's
+           return to /book/done confirms it too; both are safe to repeat. */
+        if (session.metadata?.product === "fd_booking") {
+          const { confirmSession } = await import("@/lib/booking/server");
+          const b = await confirmSession(session.id, siteUrl(req.nextUrl.origin));
+          return ok(b ? `booking ${b.id} ${b.status}` : "booking not found");
+        }
 
         const userId = session.metadata?.supabase_user_id;
         if (!userId) {
