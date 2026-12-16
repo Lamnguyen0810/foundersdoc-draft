@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ENVELOPE_TEXT } from "@/lib/billing/sign-plans";
 import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import {
   BOTH,
@@ -50,7 +51,7 @@ export default function AlternativesPage() {
           <h1>{COMPARE.h1}</h1>
           <p className="tpl-lead">{COMPARE.lead}</p>
           <div className="tpl-hero-actions">
-            <TemplateCta href="/fd-sign/new" label={cta} source="compare:alternatives" />
+            <TemplateCta href="/fd-sign" label={cta} source="compare:alternatives" />
             <a className="tpl-link" href="#prices">
               See the prices ›
             </a>
@@ -188,11 +189,11 @@ export default function AlternativesPage() {
         <section className="tpl-band" aria-label={cta}>
           <h2>Send your next contract with FD Sign</h2>
           <p>
-            {SIGN_LIVE ? "Half DocuSign's price, per account." : "Free with an FD AI account."} A Founders Doc lawyer is one click away if you want the
+            {SIGN_LIVE ? `${ENVELOPE_TEXT}, no monthly fee.` : "Free with an FD AI account."} A Founders Doc lawyer is one click away if you want the
             document checked first.
           </p>
           <div className="tpl-band-actions">
-            <TemplateCta href="/fd-sign/new" label={cta} source="compare:alternatives:end" />
+            <TemplateCta href="/fd-sign" label={cta} source="compare:alternatives:end" />
             <Link className="tpl-link" href="/fd-consult">
               Talk to a lawyer ›
             </Link>

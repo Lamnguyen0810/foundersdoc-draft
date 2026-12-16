@@ -24,13 +24,14 @@ export default async function BillingPage({
     resumed?: string;
     changed?: string;
     signplan?: string;
+    envelopes?: string;
   }>;
 }) {
   if (!isSupabaseConfigured()) redirect("/draft");
   const user = await getUser();
   if (!user) redirect("/login?next=%2Fbilling");
 
-  const { paid, cancelled, joined, resumed, changed, signplan } = await searchParams;
+  const { paid, cancelled, joined, resumed, changed, signplan, envelopes } = await searchParams;
   const wallet = await getWallet();
   const catalogue = await pricedCatalogue();
 
@@ -97,7 +98,7 @@ export default async function BillingPage({
       signTier={signTier}
       codeChannels={phoneChannels()}
       signPreview={!signPricingLive() && (await isAdmin())}
-      notices={{ paid, cancelled, joined, resumed, changed, signplan }}
+      notices={{ paid, cancelled, joined, resumed, changed, signplan, envelopes }}
       invoices={invoices}
     />
   );

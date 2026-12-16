@@ -58,7 +58,7 @@ export default async function GuidePage({ params }: { params: Promise<{ guide: s
           <h1>{g.h1}</h1>
           <p className="tpl-lead">{g.lead}</p>
           <div className="tpl-hero-actions">
-            <TemplateCta href="/fd-sign/new" label={cta} source={source} />
+            <TemplateCta href="/fd-sign" label={cta} source={source} />
             <a className="tpl-link" href={`#${g.sections[0].id}`}>
               {g.sections[0].h2} ›
             </a>
@@ -156,7 +156,7 @@ export default async function GuidePage({ params }: { params: Promise<{ guide: s
           <h2>{g.band.title}</h2>
           <p>{g.band.text}</p>
           <div className="tpl-band-actions">
-            <TemplateCta href="/fd-sign/new" label={cta} source={`${source}:end`} />
+            <TemplateCta href="/fd-sign" label={cta} source={`${source}:end`} />
             <Link className="tpl-link" href="/fd-consult">
               Talk to a lawyer ›
             </Link>

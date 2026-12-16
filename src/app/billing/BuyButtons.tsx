@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { PricedMembership, PricedPack, PricedSign } from "@/lib/billing/prices";
+import type { PricedEnvelopes, PricedMembership, PricedPack, PricedSign } from "@/lib/billing/prices";
 
 /**
  * The buy button, in the pricing design's own card.
@@ -12,7 +12,7 @@ import type { PricedMembership, PricedPack, PricedSign } from "@/lib/billing/pri
  * here can be edited by whoever is looking at the page.
  */
 
-type Item = PricedPack | PricedMembership | PricedSign;
+type Item = PricedPack | PricedMembership | PricedSign | PricedEnvelopes;
 
 function isMembership(item: Item): item is PricedMembership {
   return item.kind === "membership";

@@ -822,9 +822,9 @@ export default function Wizard({
             {noneLeft && allow && <SignCredits a={allow} newTab />}
             {phoneLocked && (
               <p className="fds-lock">
-                <Ic n="shield" s={13} w={2} /> Signing codes by WhatsApp come with Sign Standard and up.{" "}
+                <Ic n="shield" s={13} w={2} /> Signing codes by WhatsApp come with envelope top-ups.{" "}
                 <a href="/billing#fd-sign" target="_blank" rel="noopener">
-                  See plans ›
+                  Top up ›
                 </a>
               </p>
             )}

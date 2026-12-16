@@ -21,7 +21,7 @@ import {
   type CreditPack,
   type Membership,
 } from "./plans";
-import { SIGN_PRODUCTS, signPricingOn, type SignProduct } from "./sign-plans";
+import { ENVELOPE_PACKS, SIGN_PRODUCTS, signPricingOn, type EnvelopePack, type SignProduct } from "./sign-plans";
 
 export interface Priced {
   lookupKey: string;
@@ -43,6 +43,8 @@ export type PricedPack = CreditPack & Priced;
 export type PricedMembership = Membership & Priced;
 /** 0225: an FD Sign plan, checked against Stripe like the rest */
 export type PricedSign = SignProduct & Priced;
+/** 0399: an FD Sign envelope top-up (one-off) */
+export type PricedEnvelopes = EnvelopePack & Priced;
 
 export interface Catalogue {
   packs: PricedPack[];
@@ -50,6 +52,8 @@ export interface Catalogue {
   topups: PricedPack[];
   /** 0225: FD Sign's own plans (shown once FD_SIGN_PRICING=on) */
   signPlans: PricedSign[];
+  /** 0399: FD Sign envelope top-ups (what FD Sign is sold as now) */
+  envelopePacks: PricedEnvelopes[];
   /** True when at least one product has not been created in Stripe yet. */
   anyMissing: boolean;
   /** True when any live price is denominated in something other than SGD. */
@@ -69,7 +73,7 @@ function fallback<T extends { lookupKey: string; amountCents: number }>(item: T,
 }
 
 export async function pricedCatalogue(): Promise<Catalogue> {
-  const all = [...PACKS, ...MEMBERSHIPS, ...TOPUPS, ...SIGN_PRODUCTS];
+  const all = [...PACKS, ...MEMBERSHIPS, ...TOPUPS, ...SIGN_PRODUCTS, ...ENVELOPE_PACKS];
 
   if (!isStripeConfigured()) {
     return {
@@ -77,6 +81,7 @@ export async function pricedCatalogue(): Promise<Catalogue> {
       memberships: MEMBERSHIPS.map((m) => fallback(m, false)),
       topups: TOPUPS.map((t) => fallback(t, false)),
       signPlans: SIGN_PRODUCTS.map((p) => fallback(p, false)),
+      envelopePacks: ENVELOPE_PACKS.map((p) => fallback(p, false)),
       anyMissing: false,
       anyWrongCurrency: false,
     };
@@ -103,6 +108,7 @@ export async function pricedCatalogue(): Promise<Catalogue> {
       memberships: MEMBERSHIPS.map((m) => fallback(m, false)),
       topups: TOPUPS.map((t) => fallback(t, false)),
       signPlans: SIGN_PRODUCTS.map((p) => fallback(p, false)),
+      envelopePacks: ENVELOPE_PACKS.map((p) => fallback(p, false)),
       anyMissing: false,
       anyWrongCurrency: false,
     };
@@ -147,16 +153,19 @@ export async function pricedCatalogue(): Promise<Catalogue> {
   const memberships = MEMBERSHIPS.map(price);
   const topups = TOPUPS.map(price);
   const signPlans = SIGN_PRODUCTS.map(price);
+  const envelopePacks = ENVELOPE_PACKS.map(price);
 
   /* FD Sign's plans count towards "missing" only once they are on sale: until FD_SIGN_PRICING=on their
      Stripe products may not exist yet, and nobody should see a warning about it. */
-  const all_ = [...packs, ...memberships, ...topups, ...(signPricingOn() ? signPlans : [])];
+  /* 0399: the monthly FD Sign plans are no longer sold, so only the envelope top-ups count. */
+  const all_ = [...packs, ...memberships, ...topups, ...(signPricingOn() ? envelopePacks : [])];
 
   return {
     packs,
     memberships,
     topups,
     signPlans,
+    envelopePacks,
     anyMissing: all_.some((p) => p.missing),
     anyWrongCurrency: all_.some((p) => p.wrongCurrency),
   };

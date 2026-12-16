@@ -21,7 +21,7 @@
  */
 import Stripe from "stripe";
 import { PACKS, MEMBERSHIPS, TOPUPS, money } from "../src/lib/billing/plans.ts";
-import { SIGN_PRODUCTS } from "../src/lib/billing/sign-plans.ts";
+import { ENVELOPE_PACKS, SIGN_PRODUCTS } from "../src/lib/billing/sign-plans.ts";
 
 /* PowerShell and copy-paste both like to bring friends: a trailing space, a
    pair of quotes, an invisible newline. None of those are part of the key, and
@@ -129,6 +129,15 @@ const ITEMS = [
     amountCents: p.amountCents,
     recurring: true,
     metadata: { tier: p.tier, monthly_credits: "0", kind: "fd_sign" },
+  })),
+  /* 0399: FD Sign is paid per envelope: one-off top-ups (S$1.80 an envelope), envelopes never expire. */
+  ...ENVELOPE_PACKS.map((p) => ({
+    lookupKey: p.lookupKey,
+    name: `FD Sign — ${p.label}`,
+    description: `${p.envelopes} FD Sign envelopes (one document sent for signing each). Never expire. ${p.blurb}`,
+    amountCents: p.amountCents,
+    recurring: false,
+    metadata: { envelopes: String(p.envelopes), kind: "fd_sign_envelopes" },
   })),
   ...TOPUPS.map((t) => ({
     lookupKey: t.lookupKey,
