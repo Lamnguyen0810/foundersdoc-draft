@@ -160,9 +160,16 @@ const PUBLIC_PREFIXES = ["/resources", "/templates", "/e-signature", "/esop-soft
  */
 const OPEN_DOOR = "/draft";
 
+/**
+ * 0402: other single pages a visitor may open signed out, each by its exact address only.
+ * /fd-sign shows FD Sign's front door when nobody is signed in (app/fd-sign/page.tsx);
+ * everything under it (/fd-sign/new, /fd-sign/d/…) still needs an account.
+ */
+const OPEN_DOORS = ["/fd-sign"];
+
 function isPublic(pathname: string): boolean {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-  if (path === OPEN_DOOR) return true;
+  if (path === OPEN_DOOR || OPEN_DOORS.includes(path)) return true;
   if (SITE_PAGES.includes(path)) return true;
   if (PUBLIC_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) return true;
   // The rewrite target, in case anyone reaches the file directly.

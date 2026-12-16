@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { FREE_SIGN } from "@/lib/billing/sign-plans";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/config";
 import { getUser } from "@/lib/supabase/server";
 import { TRIAL } from "@/lib/billing/plans";
@@ -56,11 +57,13 @@ export default async function SignupPage({
   const fromPricing = from === "pricing";
   /* `from=cosec` (0375): they came to make their own company dashboard, so a new account lands back on that page. */
   const fromCosec = from === "cosec";
+  /* 0402: from FD Sign's front door (/fd-sign): back to FD Sign once the account exists */
+  const fromSign = from === "fdsign";
   const url = supabaseUrl();
   const key = supabasePublishableKey();
   if (!url || !key) redirect("/login");
   // Someone already signed in has no business on a sign-up screen.
-  if (await getUser()) redirect(fromCosec ? "/cosec/start" : "/draft");
+  if (await getUser()) redirect(fromCosec ? "/cosec/start" : fromSign ? "/fd-sign" : "/draft");
 
   const open = await registrationOpen();
   const google = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "1";
@@ -73,7 +76,7 @@ export default async function SignupPage({
       <div className="login-modal" role="dialog" aria-modal="true" aria-labelledby="signup-title">
         <p className="kicker">FD AI</p>
         <h1 id="signup-title">
-          {open ? (fromDraft ? "One step before your draft" : fromCosec ? "One step before your dashboard" : "Start drafting free") : "New accounts are paused"}
+          {open ? (fromDraft ? "One step before your draft" : fromCosec ? "One step before your dashboard" : fromSign ? "One step before FD Sign" : "Start drafting free") : "New accounts are paused"}
         </h1>
         <p className="sub">
           {open && fromDraft ? (
@@ -84,6 +87,8 @@ export default async function SignupPage({
             </>
           ) : open && fromCosec ? (
             <>Create your Founders Doc account, then set up your company dashboard on the next screen.</>
+          ) : open && fromSign ? (
+            <>Create your free Founders Doc account, then send your first document for signing. Your first week is free, up to {FREE_SIGN} signing requests.</>
           ) : open ? (
             <>
               Your account opens with {TRIAL.credits} documents to use over the next {TRIAL.days}{" "}
@@ -97,7 +102,7 @@ export default async function SignupPage({
           )}
         </p>
 
-        {open && <RegisterForm supabaseUrl={url} supabaseKey={key} google={google} next={fromCosec ? "/cosec/start" : "/draft"} />}
+        {open && <RegisterForm supabaseUrl={url} supabaseKey={key} google={google} next={fromCosec ? "/cosec/start" : fromSign ? "/fd-sign" : "/draft"} />}
 
         <p className="login-note">
           <b>Need something drafted now?</b> You do not have to wait for the software —{" "}
@@ -106,7 +111,7 @@ export default async function SignupPage({
 
         <p className="login-note" style={{ borderTop: "none", paddingTop: 0, marginTop: 10 }}>
           Already have an account?{" "}
-          <Link href={fromDraft ? "/login?next=%2Fdraft&from=draft" : fromPricing ? "/login?next=%2Fbilling" : fromCosec ? "/login?next=%2Fcosec%2Fstart" : "/login"}>Sign in</Link>.
+          <Link href={fromDraft ? "/login?next=%2Fdraft&from=draft" : fromPricing ? "/login?next=%2Fbilling" : fromCosec ? "/login?next=%2Fcosec%2Fstart" : fromSign ? "/login?next=%2Ffd-sign" : "/login"}>Sign in</Link>.
         </p>
       </div>
     </div>

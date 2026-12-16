@@ -85,8 +85,8 @@ export default function RegisterForm({
 }: {
   supabaseUrl: string;
   supabaseKey: string;
-  /** Where a new account lands. "/draft" unless they came to make a company dashboard (0375: "/cosec/start"). */
-  next?: "/draft" | "/cosec/start";
+  /** Where a new account lands. "/draft" unless they came to make a company dashboard (0375: "/cosec/start") or from FD Sign (0402: "/fd-sign"). */
+  next?: "/draft" | "/cosec/start" | "/fd-sign";
   /** Google sign-in is only offered where FD has configured the provider. */
   google: boolean;
 }) {
