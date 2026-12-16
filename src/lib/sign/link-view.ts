@@ -35,3 +35,13 @@ export function viewSecret(): string {
   if (base) return createHmac("sha256", base).update("fd-sign-link-view-secret").digest("hex");
   return (g.__fdLinkViewKey ??= createHmac("sha256", `${Math.random()}${Date.now()}`).update("local").digest("hex"));
 }
+
+/**
+ * 0397 (Rachel, 17 Dec 2026: who keeps opening our LOE?): "someone opened" is posted once per browser. The page
+ * sets this cookie the first time it shows; a browser that has it (the same person coming back to a tab they left
+ * open, or reopening the link) is not posted again for 30 days. Not secret: at worst a visitor hides their own
+ * repeat visits. Signing, and "asks who first", still post as before.
+ */
+export const OPENED_DAYS = 30;
+export const openedCookie = (slug: string) => `fd_lo_${slug.replace(/[^a-z0-9-]/gi, "").slice(0, 60)}`;
+export const openedBefore = (value: string | null | undefined) => value === "1";

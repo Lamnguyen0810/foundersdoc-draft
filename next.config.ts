@@ -124,6 +124,15 @@ const OLD_SITE = [
 const WWW = { source: "/:path*", has: [{ type: "host" as const, value: "www.foundersdoc.com" }], destination: "https://foundersdoc.com/:path*", permanent: true };
 
 const nextConfig: NextConfig = {
+  /* 0397: the built-in Letter of Engagement is no longer in public/ (it opened at /sign/forms/…). The routes that
+     show or sign it read it from private/sign-forms, so it ships with them and nowhere else. */
+  outputFileTracingIncludes: {
+    "/sign/form/[slug]": ["./private/sign-forms/**"],
+    "/api/sign/form/[slug]": ["./private/sign-forms/**"],
+    "/api/sign/form/[slug]/pdf": ["./private/sign-forms/**"],
+    "/api/sign/form/[slug]/view": ["./private/sign-forms/**"],
+    "/api/fd-sign/links": ["./private/sign-forms/**"],
+  },
   async redirects() {
     return [
       WWW,

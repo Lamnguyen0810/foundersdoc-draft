@@ -1,10 +1,12 @@
 import "server-only";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { readPdf } from "./boxes";
-import { asset, signFonts } from "./certificate";
+import { signFonts } from "./certificate";
 import { openPdfNode } from "./pdfjs-node";
-import { signForm } from "./forms";
+import { PRIVATE_FORMS_DIR, signForm } from "./forms";
 import { codeLink, senderSpots, type SignLink } from "./links";
 import { linkStore } from "./links-store";
 import { checkFirst } from "./link-first";
@@ -72,16 +74,30 @@ export const signForFd = signOnce;
 
 const code = new Map<string, { link: SignLink; original: Uint8Array }>();
 
+const privateCache = new Map<string, Uint8Array>();
+/** 0397: a built-in form's PDF, from private/sign-forms (never a public URL). */
+export async function privateForm(file: string): Promise<Uint8Array | null> {
+  const name = path.basename(file);
+  const hit = privateCache.get(name);
+  if (hit) return hit;
+  try {
+    const bytes = new Uint8Array(await readFile(path.join(process.cwd(), PRIVATE_FORMS_DIR, name)));
+    privateCache.set(name, bytes);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
 /** The 0347 Letter of Engagement as a link (its boxes read from the letter's own text). */
 export async function codeFormLink(
   slug: string,
-  origin: string,
 ): Promise<{ link: SignLink; original: Uint8Array } | null> {
   const hit = code.get(slug);
   if (hit) return hit;
   const form = signForm(slug);
   if (!form) return null;
-  const original = await asset(form.pdf, origin);
+  const original = await privateForm(form.pdf);
   if (!original) return null;
   const pdf = await openPdfNode(original);
   let link: SignLink | null = null;
@@ -100,7 +116,6 @@ export async function codeFormLink(
 /** A link by its address: one set up on the dashboard, else the built-in Letter of Engagement. "paused" when switched off. */
 export async function resolveLink(
   slug: string,
-  origin: string,
 ): Promise<{ link: SignLink; original: Uint8Array } | "paused" | "waiting" | null> {
   const store = linkStore();
   if (store) {
@@ -116,7 +131,7 @@ export async function resolveLink(
       if (original) return { link, original };
     }
   }
-  return codeFormLink(slug, origin);
+  return codeFormLink(slug);
 }
 
 const signed = new Map<string, Uint8Array>();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * 0347 · 0348 · 0349 · 0350: the person's details for an FD Sign link, then on to their signing page.
@@ -24,6 +24,8 @@ export default function FormClient({
   askCompany,
   docTitle,
   gate: gateAtStart = false,
+  openedCookie,
+  openedDays = 30,
 }: {
   slug: string;
   heading: string;
@@ -38,6 +40,9 @@ export default function FormClient({
   docTitle: string;
   /** 0382: this link asks who they are before the document can be viewed, and this browser has not said yet */
   gate?: boolean;
+  /** 0397: remembered in this browser, so "someone opened" is posted once, not on every visit */
+  openedCookie?: string;
+  openedDays?: number;
 }) {
   const [company, setCompany] = useState("");
   const [name, setName] = useState("");
@@ -50,6 +55,16 @@ export default function FormClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gate, setGate] = useState(gateAtStart);
+
+  /* 0397: this browser has now opened the link: the server skips the "someone opened" line next time */
+  useEffect(() => {
+    if (!openedCookie) return;
+    try {
+      document.cookie = `${openedCookie}=1; Max-Age=${openedDays * 86_400}; Path=/sign/form; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+    } catch {
+      /* cookies off: every visit is posted, as before */
+    }
+  }, [openedCookie, openedDays]);
 
   /* 0382: who they are, before the document. The name and email stay filled in for the details below. */
   async function say(e: React.FormEvent) {

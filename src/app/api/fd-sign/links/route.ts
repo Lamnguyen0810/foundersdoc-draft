@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
     if (!admin) return fail("Founders Doc admins only.", 403);
     if (await store.get(meta.builtIn))
       return fail("That link is already on the dashboard.", 409);
-    const found = await codeFormLink(meta.builtIn, req.nextUrl.origin);
+    const found = await codeFormLink(meta.builtIn);
     if (!found) return fail("That built-in link could not be read.", 404);
     const link: LinkSave = {
       ...found.link,

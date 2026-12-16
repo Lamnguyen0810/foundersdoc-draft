@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { linkOpened } from "@/lib/sign/link-notify";
 import { cleanMadeFor } from "@/lib/sign/link-who";
-import { passOk, viewCookie, viewSecret } from "@/lib/sign/link-view";
+import { OPENED_DAYS, openedBefore, openedCookie, passOk, viewCookie, viewSecret } from "@/lib/sign/link-view";
 import { getUser } from "@/lib/supabase/server";
 import { resolveLink } from "@/lib/sign/form-pdf";
 import { linkIntro, senderName, signedNote, tabTitle } from "@/lib/sign/links";
@@ -21,10 +21,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const found = await resolveLink(
-    (await params).slug,
-    "https://foundersdoc.com",
-  ).catch(() => null);
+  const found = await resolveLink((await params).slug).catch(() => null);
   const title =
     found && found !== "paused" && found !== "waiting"
       ? tabTitle(senderName(found.link), found.link.heading)
@@ -56,8 +53,7 @@ export default async function SignFormPage({
 }) {
   const slug = (await params).slug;
   const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "foundersdoc.com"}`;
-  const found = await resolveLink(slug, origin).catch(() => null);
+  const found = await resolveLink(slug).catch(() => null);
   if (found === "paused")
     return (
       <Closed
@@ -99,7 +95,9 @@ export default async function SignFormPage({
     account: user?.email ? { email: user.email, name: (user.user_metadata as { full_name?: string } | null)?.full_name ?? null } : null,
     asked: gate,
   };
-  after(() => linkOpened(link, ip, ua, who));
+  /* 0397: once per browser */
+  const again = openedBefore(jar.get(openedCookie(link.slug))?.value);
+  if (!again) after(() => linkOpened(link, ip, ua, who));
   return (
     <FormClient
       slug={link.slug}
@@ -118,6 +116,8 @@ export default async function SignFormPage({
       askCompany={link.askCompany}
       docTitle={link.title}
       gate={gate}
+      openedCookie={openedCookie(link.slug)}
+      openedDays={OPENED_DAYS}
     />
   );
 }
