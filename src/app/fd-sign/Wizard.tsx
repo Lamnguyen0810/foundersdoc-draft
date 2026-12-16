@@ -108,7 +108,7 @@ export default function Wizard({
   const [untrimmed, setUntrimmed] = useState<{ file: File; info: PdfInfo; edits: EditSummary } | null>(null);
   const [fileErr, setFileErr] = useState("");
   /* a Word file we turned into a PDF: its name and what was not kept */
-  const [converted, setConverted] = useState<{ name: string; warnings: string[] } | null>(null);
+  const [converted, setConverted] = useState<{ name: string; warnings: string[]; exact?: boolean } | null>(null);
   /* 0403: the sender has read that a Word file's exact layout isn't kept yet (asked once per file) */
   const [wordOk, setWordOk] = useState(false);
   /* 0403: no envelopes left at Send: the request is saved as this draft, then they're asked to buy */
@@ -153,8 +153,9 @@ export default function Wizard({
         setFileErr(((await r.json().catch(() => ({}))) as { error?: string }).error || "This Word file couldn't be read. Save it as PDF in Word, then upload the PDF.");
         return null;
       }
-      const meta = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob((r.headers.get("x-fds-word") ?? "").replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))) as { warnings?: string[] };
-      setConverted({ name: f.name, warnings: meta.warnings ?? [] });
+      const meta = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob((r.headers.get("x-fds-word") ?? "").replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))) as { warnings?: string[]; exact?: boolean };
+      /* 0405: exact = made by Microsoft 365, exactly as in Word: nothing to confirm */
+      setConverted({ name: f.name, warnings: meta.warnings ?? [], exact: meta.exact === true });
       setWordOk(false);
       return new File([await r.blob()], f.name.replace(/\.docx$/i, "") + ".pdf", { type: "application/pdf" });
     } catch {
@@ -311,7 +312,7 @@ export default function Wizard({
   const problems = useMemo(() => {
     const p: Record<number, string> = {};
     if (!file) p[1] = "Upload the document first.";
-    else if (converted && !wordOk) p[1] = "Please read the note about your Word file and press \u201cI understand\u201d to continue.";
+    else if (converted && !converted.exact && !wordOk) p[1] = "Please read the note about your Word file and press \u201cI understand\u201d to continue.";
     else if (!title.trim()) p[1] = "Give the document a name.";
     const filled = people.filter((x) => x.name.trim() || x.email.trim());
     if (!filled.length) p[2] = "Add at least one person to sign.";
@@ -735,7 +736,12 @@ export default function Wizard({
                 Editing a saved draft. Change anything, then <b>Save as draft</b> again (it replaces the old one) or <b>Send for signing</b>. Nobody has been emailed.
               </div>
             )}
-            {converted && file && (
+            {converted?.exact && file && (
+              <div className="fds-err fds-word" style={{ background: "var(--fds-green-soft)", color: "var(--fds-green-tx)" }}>
+                <b>✓ Exact copy of your Word file ({converted.name}).</b> Fonts, spacing, logos, headers and footers are kept, just as in Word. Please check the document before you send it.
+              </div>
+            )}
+            {converted && !converted.exact && file && (
               <div className="fds-err fds-word" style={{ background: "var(--fds-blue-soft)", color: "var(--fds-blue-tx)" }}>
                 <b>We&rsquo;ve turned your Word file into a PDF ({converted.name}).</b> The words, headings, bold, lists and tables are kept. The exact fonts, spacing, logos, headers and
                 footers are not kept yet: an exact copy of your Word layout is coming soon.
