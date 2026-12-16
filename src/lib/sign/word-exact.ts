@@ -105,22 +105,46 @@ async function access(): Promise<string | null> {
   return tok.access_token;
 }
 
+/** Microsoft's own words when a call fails (code and message), for the admin page */
+async function why(r: Response): Promise<string> {
+  const t = await r.text().catch(() => "");
+  try {
+    const e = (JSON.parse(t) as { error?: { code?: string; message?: string } }).error;
+    return [r.status, e?.code, e?.message?.slice(0, 160)].filter(Boolean).join(" ");
+  } catch {
+    return `${r.status} ${t.slice(0, 120)}`.trim();
+  }
+}
+
+/** 0405 v3: the app folder's id. Opening it is what creates it; on work accounts files then go in by
+    that id (Microsoft refused the path form "special/approot:/name:" with 403 notAllowed). */
+async function appFolder(auth: string): Promise<string> {
+  const r = await fetch(`${GRAPH}/me/drive/special/approot?$select=id`, { headers: { authorization: auth }, signal: AbortSignal.timeout(15_000) });
+  if (!r.ok) throw new Error(`app folder ${await why(r)}`);
+  const j = (await r.json().catch(() => ({}))) as { id?: string };
+  if (!j.id) throw new Error("app folder: no id");
+  return j.id;
+}
+
 async function upload(auth: string, bytes: Uint8Array): Promise<string> {
-  const base = `${GRAPH}/me/drive/special/approot:/${tempName(randomUUID())}:`;
+  const folder = await appFolder(auth);
+  const base = `${GRAPH}/me/drive/items/${encodeURIComponent(folder)}:/${tempName(randomUUID())}:`;
   if (bytes.length <= SIMPLE_MAX) {
-    const r = await fetch(`${base}/content?@microsoft.graph.conflictBehavior=fail`, { method: "PUT", headers: { authorization: auth, "content-type": DOCX }, body: Buffer.from(bytes), signal: AbortSignal.timeout(20_000) });
-    const j = (await r.json().catch(() => ({}))) as { id?: string; error?: { code?: string } };
-    if (!r.ok || !j.id) throw new Error(`upload ${r.status} ${j.error?.code ?? ""}`.trim());
+    const r = await fetch(`${base}/content`, { method: "PUT", headers: { authorization: auth, "content-type": DOCX }, body: Buffer.from(bytes), signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) throw new Error(`upload ${await why(r)}`);
+    const j = (await r.json().catch(() => ({}))) as { id?: string };
+    if (!j.id) throw new Error("upload: no item id");
     return j.id;
   }
   const s = await fetch(`${base}/createUploadSession`, { method: "POST", headers: { authorization: auth, "content-type": "application/json" }, body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "fail" } }), signal: AbortSignal.timeout(10_000) });
+  if (!s.ok) throw new Error(`upload session ${await why(s)}`);
   const sj = (await s.json().catch(() => ({}))) as { uploadUrl?: string };
-  if (!s.ok || !sj.uploadUrl) throw new Error(`upload session ${s.status}`);
+  if (!sj.uploadUrl) throw new Error("upload session: no address");
   let id = "";
   for (const [a, b] of chunks(bytes.length, CHUNK)) {
     /* the upload URL carries its own authorisation: no token header on these */
     const r = await fetch(sj.uploadUrl, { method: "PUT", headers: { "content-length": String(b - a), "content-range": `bytes ${a}-${b - 1}/${bytes.length}` }, body: Buffer.from(bytes.subarray(a, b)), signal: AbortSignal.timeout(20_000) });
-    if (!r.ok) throw new Error(`upload chunk ${r.status}`);
+    if (!r.ok) throw new Error(`upload chunk ${await why(r)}`);
     if (r.status === 200 || r.status === 201) id = ((await r.json().catch(() => ({}))) as { id?: string }).id ?? id;
   }
   if (!id) throw new Error("upload: no item id");
@@ -144,7 +168,7 @@ export async function wordToPdfExact(bytes: Uint8Array): Promise<Uint8Array | nu
   const id = await upload(auth, bytes);
   try {
     const r = await fetch(`${GRAPH}/me/drive/items/${encodeURIComponent(id)}/content?format=pdf`, { headers: { authorization: auth }, redirect: "follow", signal: AbortSignal.timeout(25_000) });
-    if (!r.ok) throw new Error(`convert ${r.status}`);
+    if (!r.ok) throw new Error(`convert ${await why(r)}`);
     const pdf = new Uint8Array(await r.arrayBuffer());
     if (String.fromCharCode(...pdf.slice(0, 5)) !== "%PDF-") throw new Error("convert: not a PDF");
     return pdf;
