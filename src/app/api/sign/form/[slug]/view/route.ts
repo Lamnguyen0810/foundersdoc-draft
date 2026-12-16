@@ -33,7 +33,7 @@ function tooMany(key: string, max: number, windowMs: number): boolean {
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   const origin = req.nextUrl.origin;
-  const found = await resolveLink((await ctx.params).slug, origin).catch(() => null);
+  const found = await resolveLink((await ctx.params).slug).catch(() => null);
   if (!found || found === "paused" || found === "waiting") return fail("This link is not available.", 404);
   const { link } = found;
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;

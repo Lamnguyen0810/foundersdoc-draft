@@ -30,7 +30,8 @@ export const SIGN_FORMS: Record<string, SignForm> = {
   engagement: {
     slug: "engagement",
     title: "Letter of Engagement with Founders Doc",
-    pdf: "sign/forms/letter-of-engagement.pdf",
+    /* 0397: kept out of public/ (it used to open at foundersdoc.com/sign/forms/…): read from private/sign-forms */
+    pdf: "letter-of-engagement.pdf",
     role: "Client",
     fdSignatory: { name: "Rachel Wong", title: "Director" },
     heading: "Letter of Engagement",
@@ -38,6 +39,13 @@ export const SIGN_FORMS: Record<string, SignForm> = {
       "Thank you for choosing to engage Founders Doc. Before we begin, please review and sign our Letter of Engagement. It only takes about 2 minutes, and you can read every page before you sign.",
   },
 };
+
+/**
+ * 0397 (Rachel, 17 Dec 2026: "is the LOE on our website… pls take it down"): the built-in letter's PDF is not a
+ * public file any more. It is read from private/sign-forms on the server (bundled with the routes that need it,
+ * next.config outputFileTracingIncludes), so the only way to see it is through its signing link.
+ */
+export const PRIVATE_FORMS_DIR = "private/sign-forms";
 
 export const signForm = (slug: string): SignForm | null =>
   Object.hasOwn(SIGN_FORMS, slug) ? SIGN_FORMS[slug] : null;

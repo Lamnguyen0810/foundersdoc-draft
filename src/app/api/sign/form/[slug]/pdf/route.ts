@@ -15,7 +15,7 @@ export async function GET(
   ctx: { params: Promise<{ slug: string }> },
 ) {
   const origin = req.nextUrl.origin;
-  const found = await resolveLink((await ctx.params).slug, origin).catch(
+  const found = await resolveLink((await ctx.params).slug).catch(
     () => null,
   );
   if (!found || found === "paused" || found === "waiting")

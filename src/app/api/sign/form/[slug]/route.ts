@@ -72,7 +72,7 @@ export async function POST(
       503,
     );
   const origin = req.nextUrl.origin;
-  const found = await resolveLink(slug, origin).catch((e) => {
+  const found = await resolveLink(slug).catch((e) => {
     console.error("[sign] link failed:", e);
     return null;
   });
