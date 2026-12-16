@@ -668,6 +668,7 @@ export default function Wizard({
               </div>
               <b>{converting ? "Turning your Word file into a PDF…" : file ? "Drop a different file here" : "Drop your document here"}</b>
               <p>PDF or Word (.docx) · up to 10 MB</p>
+              <p className="fds-drop-hint">PDF keeps your exact layout. Word keeps the words, not the exact fonts and spacing.</p>
               <span className="fds-btn ink">Choose a file</span>
             </label>
             <div className="fds-or">or</div>
@@ -711,9 +712,18 @@ export default function Wizard({
               </div>
             )}
             {converted && file && (
-              <div className="fds-err" style={{ background: "var(--fds-blue-soft)", color: "var(--fds-blue-tx)" }}>
-                Converted from Word ({converted.name}). Please check it in step 3: the text, headings, bold and lists are kept, but not the exact fonts and spacing.
-                {converted.warnings.length ? ` ${converted.warnings.join(" ")}` : ""} For an exact copy, save it as PDF in Word and upload the PDF instead.
+              <div className="fds-err fds-word" style={{ background: "var(--fds-blue-soft)", color: "var(--fds-blue-tx)" }}>
+                <b>Converted from Word ({converted.name}).</b> The words, headings, bold, lists and tables are kept, but not the exact fonts, spacing, logos, headers or footers.
+                {converted.warnings.length ? ` ${converted.warnings.join(" ")}` : ""} Please check it before you send.
+                <span className="fds-word-how">
+                  <b>Need it to look exactly like your Word file?</b> Save it as a PDF, then upload the PDF:
+                  <span>Word on Windows: File → Save As → choose PDF</span>
+                  <span>Word on Mac: File → Save As → File Format: PDF</span>
+                  <span>Google Docs: File → Download → PDF</span>
+                </span>
+                <button type="button" className="fds-btn fds-word-btn" onClick={() => input.current?.click()}>
+                  Upload the PDF instead
+                </button>
               </div>
             )}
             {fromDraft && file && (

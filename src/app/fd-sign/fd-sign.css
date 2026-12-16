@@ -829,3 +829,9 @@ html[data-theme="dark"] .fck-note b { color: #f3bf4b; }
 .fds-lk .lk-linkbtn { font: inherit; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 600; }
 /* 0382 */
 .fds-chk-hint { margin: 2px 0 8px 30px; font-size: 12.5px; line-height: 1.5; opacity: .75; }
+
+/* 0400: Word files keep the words, not the exact layout: say so up front, and offer the PDF in one click */
+.fds-drop-hint { margin-top: 4px; font-size: 12px; color: var(--fds-tx2); }
+.fds-word .fds-word-how { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+.fds-word .fds-word-how span { padding-left: 10px; }
+.fds-word .fds-word-btn { margin-top: 10px; }
