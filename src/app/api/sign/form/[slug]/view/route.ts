@@ -3,7 +3,7 @@ import { resolveLink } from "@/lib/sign/form-pdf";
 import { readLinkDetails } from "@/lib/sign/links";
 import { linkViewed } from "@/lib/sign/link-notify";
 import { isBot, cleanMadeFor } from "@/lib/sign/link-who";
-import { makePass, viewCookie, viewSecret } from "@/lib/sign/link-view";
+import { asksWho, makePass, makeWho, viewCookie, viewSecret, whoCookie } from "@/lib/sign/link-view";
 
 /**
  * POST /api/sign/form/<slug>/view — public (0382). On a link that asks who they are first, the visitor
@@ -12,8 +12,10 @@ import { makePass, viewCookie, viewSecret } from "@/lib/sign/link-view";
  *
  *   { name, email, ms, madeFor? }  →  { ok: true }
  *
- * Nothing is stored: the name and email go to the link's Slack channel (the email masked) and are asked
- * for again, already filled in, when they go on to sign. The email is confirmed by a code only at signing.
+ * Nothing is stored on our side: the name and email go to the link's Slack channel (the email masked) and are
+ * asked for again, already filled in, when they go on to sign. The email is confirmed by a code only at signing.
+ * 0397: the browser remembers them (a signed cookie, 180 days), so this device is not asked again and later
+ * visits are named in Slack. DELETE ("Not you?") forgets them on this device.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,12 +50,25 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
 
   const pass = makePass(viewSecret(), link.slug);
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(viewCookie(link.slug), pass.value, { httpOnly: true, sameSite: "lax", secure: origin.startsWith("https://"), path: "/", maxAge: pass.maxAge });
+  const secure = origin.startsWith("https://");
+  res.cookies.set(viewCookie(link.slug), pass.value, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: pass.maxAge });
+  const who = makeWho(viewSecret(), link, read.details);
+  res.cookies.set(whoCookie(link), who.value, { httpOnly: true, sameSite: "lax", secure, path: "/", maxAge: who.maxAge });
   /* Only a link that asks gets a line: on any other link this route is not used by the page. */
-  if (link.askFirst)
+  if (asksWho(link))
     await linkViewed(link, { name: read.details.name, email: read.details.email }, ua, {
       country: req.headers.get("x-vercel-ip-country"),
       madeFor: cleanMadeFor(body.madeFor),
     });
+  return res;
+}
+
+/** 0397: "Not you?": forget the name and email on this device, so the page asks again. */
+export async function DELETE(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
+  const found = await resolveLink((await ctx.params).slug).catch(() => null);
+  if (!found || found === "paused" || found === "waiting") return fail("This link is not available.", 404);
+  const res = NextResponse.json({ ok: true });
+  res.cookies.set(whoCookie(found.link), "", { httpOnly: true, sameSite: "lax", secure: req.nextUrl.origin.startsWith("https://"), path: "/", maxAge: 0 });
+  res.cookies.set(viewCookie(found.link.slug), "", { httpOnly: true, sameSite: "lax", secure: req.nextUrl.origin.startsWith("https://"), path: "/", maxAge: 0 });
   return res;
 }

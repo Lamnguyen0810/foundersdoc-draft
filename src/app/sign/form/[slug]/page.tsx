@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { linkOpened } from "@/lib/sign/link-notify";
 import { cleanMadeFor } from "@/lib/sign/link-who";
-import { OPENED_DAYS, openedBefore, openedCookie, passOk, viewCookie, viewSecret } from "@/lib/sign/link-view";
+import { OPENED_HOURS, asksWho, isFdLink, openedBefore, openedCookie, passOk, readWho, viewCookie, viewSecret, whoCookie } from "@/lib/sign/link-view";
 import { getUser } from "@/lib/supabase/server";
 import { resolveLink } from "@/lib/sign/form-pdf";
 import { linkIntro, senderName, signedNote, tabTitle } from "@/lib/sign/links";
@@ -80,10 +80,13 @@ export default async function SignFormPage({
      the link) is named; the sign-in is only looked up when the browser carries one, so a client's visit
      costs nothing extra. Read here, because none of this can be read once the page has been sent. */
   const jar = await cookies();
-  /* 0382: a link that asks who they are first: has this browser already said? */
-  const gate = link.askFirst && !passOk(viewSecret(), link.slug, jar.get(viewCookie(link.slug))?.value);
   const signedIn = jar.getAll().some((c) => /^sb-.+-auth-token/.test(c.name));
   const user = signedIn ? await getUser().catch(() => null) : null;
+  /* 0382 · 0397: a link that asks who they are first (every Founders Doc link): has this device already said?
+     Someone signed in to FD AI is not asked: their sign-in says who. */
+  const known = readWho(viewSecret(), link, jar.get(whoCookie(link))?.value);
+  const passed = Boolean(known) || Boolean(user?.email) || (!isFdLink(link) && passOk(viewSecret(), link.slug, jar.get(viewCookie(link.slug))?.value));
+  const gate = asksWho(link) && !passed;
   const who = {
     acceptLanguage: h.get("accept-language"),
     purpose: h.get("sec-purpose") ?? h.get("purpose") ?? h.get("x-purpose") ?? h.get("x-moz"),
@@ -94,8 +97,9 @@ export default async function SignFormPage({
     madeFor: cleanMadeFor((await searchParams).for),
     account: user?.email ? { email: user.email, name: (user.user_metadata as { full_name?: string } | null)?.full_name ?? null } : null,
     asked: gate,
+    known,
   };
-  /* 0397: once per browser */
+  /* 0397: at most once in 12 hours per browser */
   const again = openedBefore(jar.get(openedCookie(link.slug))?.value);
   if (!again) after(() => linkOpened(link, ip, ua, who));
   return (
@@ -117,7 +121,8 @@ export default async function SignFormPage({
       docTitle={link.title}
       gate={gate}
       openedCookie={openedCookie(link.slug)}
-      openedDays={OPENED_DAYS}
+      openedHours={OPENED_HOURS}
+      known={user?.email ? null : known}
     />
   );
 }

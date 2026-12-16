@@ -3,7 +3,7 @@ import { teamNotice } from "./slack";
 import { sentTo } from "./watch";
 import type { FormDetails } from "./forms";
 import type { SignLink } from "./links";
-import { isBot, isPrefetch, openedLine, viewingLine, type Visitor } from "./link-who";
+import { isBot, isPrefetch, openedLine, postOpened, viewingLine, type Visitor } from "./link-who";
 
 /**
  * 0350 (Rachel, 8 Dec 2026: "when someone clicks can we get notified"): Slack lines for an FD Sign link,
@@ -37,7 +37,9 @@ export async function linkOpened(
 ): Promise<void> {
   const channel = linkChannel(link);
   if (!channel || isBot(ua) || isPrefetch(who.purpose)) return;
-  const k = `${link.slug}:${ip ?? "?"}:${who.account?.email ?? ""}:${who.madeFor ?? ""}`;
+  /* 0397: a Founders Doc link posts only with a name and email (signed in, or given on this device before) */
+  if (!postOpened(link, who)) return;
+  const k = `${link.slug}:${ip ?? "?"}:${who.account?.email ?? who.known?.email ?? ""}:${who.madeFor ?? ""}`;
   const now = Date.now();
   if ((seen.get(k) ?? 0) > now - AGAIN_MS) return;
   seen.set(k, now);

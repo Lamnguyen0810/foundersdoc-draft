@@ -27,6 +27,8 @@ export type Visitor = {
   account?: { name?: string | null; email: string } | null;
   /** 0382: this link asks for a name and email first, and this visitor has not given them yet */
   asked?: boolean;
+  /** 0397: the name and email this browser gave before (remembered on this device), not confirmed until they sign */
+  known?: { name: string; email: string } | null;
 };
 
 /* Link previews, crawlers and scripts: not a person opening the link. "linkedinbot", not "linkedin": the LinkedIn app's own browser is a real person. */
@@ -134,6 +136,19 @@ const maskEmail = (email: string) => {
 };
 
 /** The Slack line for "someone opened the link", saying as much as is honestly known. */
+/**
+ * 0397 (Lam, 17 Dec 2026: "all notification must have the details of that person"): on a Founders Doc link, Slack
+ * only hears from someone whose name and email we have: a team member signed in to FD AI, or a visitor whose browser
+ * gave them before (remembered on that device). Anyone else is asked first, and the line comes when they answer
+ * ("… is viewing"). A copy made for someone (?for=) is not enough on its own: anyone it is forwarded to has it too.
+ * Other people's own links are unchanged: their owners asked for every open.
+ */
+export function postOpened(link: { fromFd: boolean; owner: unknown | null }, v: Pick<Visitor, "account" | "known">): boolean {
+  const fd = link.fromFd || !link.owner;
+  if (!fd) return true;
+  return Boolean(v.account?.email || v.known?.email);
+}
+
 export function openedLine(title: string, v: Visitor): string {
   const t = `*${plain(title)}*`;
   const facts = [countryName(v.country), device(v.ua)].filter(Boolean) as string[];
@@ -144,6 +159,12 @@ export function openedLine(title: string, v: Visitor): string {
     const team = email.endsWith("@foundersdoc.com");
     const name = plain(v.account.name?.trim() || email.split("@")[0]).slice(0, 80);
     return `🔗 FD Sign link · *${name}* (${team ? "Founders Doc team" : maskEmail(email)}, signed in) opened ${t}${facts.length ? ` · ${facts.join(" · ")}` : ""}`;
+  }
+  /* 0397: they gave their name and email on this device before */
+  if (v.known?.email) {
+    const test = /\btest\b/i.test(v.known.name) ? "🧪 TEST · " : "";
+    const parts = [madeFor ? `the copy made for *${madeFor}*` : null, ...facts].filter(Boolean);
+    return `${test}👤 FD Sign link · *${plain(v.known.name).slice(0, 80)}* (${maskEmail(v.known.email)}) opened ${t} again${parts.length ? ` · ${parts.join(" · ")}` : ""}`;
   }
   const parts = [
     madeFor ? `the copy made for *${madeFor}*` : null,

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cameFrom, cleanMadeFor, countryName, device, isBot, isPrefetch, linkFor, maybeAutomatic, openedLine } from "./link-who";
+import { cameFrom, cleanMadeFor, countryName, device, isBot, isPrefetch, linkFor, maybeAutomatic, openedLine, postOpened } from "./link-who";
 
 const CHROME = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
@@ -109,4 +109,23 @@ test("a link that asks first: Slack says who is viewing, with the email masked",
   /* before they have said: the "opened" line notes that they were asked */
   assert.equal(openedLine("NDA", { ...real, asked: true }), "🔗 FD Sign link · someone opened *NDA* · Singapore · Windows, Chrome · asked for their name before the document");
   assert.doesNotMatch(openedLine("NDA", { ...real }), /asked for their name/);
+});
+
+test("0397: a Founders Doc link posts 'opened' only once we know who; other people's links post every open", () => {
+  const fd = { fromFd: true, owner: null };
+  const builtIn = { fromFd: false, owner: null };
+  const theirs = { fromFd: false, owner: { id: "u1", email: "owner@acme.example", name: "Acme" } };
+  assert.equal(postOpened(fd, {}), false, "anonymous visitor: wait for their name and email");
+  assert.equal(postOpened(builtIn, {}), false, "the built-in letter is Founders Doc's too");
+  assert.equal(postOpened(fd, { madeFor: "Acme Pte. Ltd." } as never), false, "a copy made for someone is not enough: it can be forwarded");
+  assert.equal(postOpened(fd, { known: { name: "Jane Tan", email: "jane@acme.example" } }), true, "this device gave a name and email before");
+  assert.equal(postOpened(fd, { account: { email: "jane@foundersdoc.com", name: "Jane" } }), true, "a signed-in team member is named");
+  assert.equal(postOpened(theirs, {}), true, "their own link: unchanged");
+});
+
+test("0397: a visitor remembered on this device is named on every 'opened' line", () => {
+  const v = { ua: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", acceptLanguage: "en", secFetchDest: "document", country: "SG" };
+  assert.equal(openedLine("Letter of Engagement", { ...v, known: { name: "Jane Tan", email: "Jane@Acme.example" } }), "👤 FD Sign link · *Jane Tan* (j***@acme.example) opened *Letter of Engagement* again · Singapore · Windows, Chrome");
+  assert.match(openedLine("NDA", { ...v, known: { name: "Test Person", email: "x@acme.example" } }), /^🧪 TEST · /);
+  assert.doesNotMatch(openedLine("NDA", { ...v, known: { name: "<!here> *bold*", email: "x@acme.example" } }), /<!here>|\*bold\*/);
 });

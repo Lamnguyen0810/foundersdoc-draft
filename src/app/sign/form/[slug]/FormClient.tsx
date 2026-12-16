@@ -25,7 +25,8 @@ export default function FormClient({
   docTitle,
   gate: gateAtStart = false,
   openedCookie,
-  openedDays = 30,
+  openedHours = 12,
+  known = null,
 }: {
   slug: string;
   heading: string;
@@ -40,13 +41,15 @@ export default function FormClient({
   docTitle: string;
   /** 0382: this link asks who they are before the document can be viewed, and this browser has not said yet */
   gate?: boolean;
-  /** 0397: remembered in this browser, so "someone opened" is posted once, not on every visit */
+  /** 0397: remembered in this browser, so "opened" is posted at most once in 12 hours, not on every visit */
   openedCookie?: string;
-  openedDays?: number;
+  openedHours?: number;
+  /** 0397: the name and email this device gave before: filled in, with "Not you?" */
+  known?: { name: string; email: string } | null;
 }) {
   const [company, setCompany] = useState("");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState(known?.name ?? "");
+  const [email, setEmail] = useState(known?.email ?? "");
   const [signingFor, setSigningFor] = useState<"company" | "self">("company");
   const [uen, setUen] = useState("");
   const [support, setSupport] = useState<File | null>(null);
@@ -60,11 +63,19 @@ export default function FormClient({
   useEffect(() => {
     if (!openedCookie) return;
     try {
-      document.cookie = `${openedCookie}=1; Max-Age=${openedDays * 86_400}; Path=/sign/form; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+      document.cookie = `${openedCookie}=1; Max-Age=${openedHours * 3_600}; Path=/sign/form; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
     } catch {
       /* cookies off: every visit is posted, as before */
     }
-  }, [openedCookie, openedDays]);
+  }, [openedCookie, openedHours]);
+
+  /* 0397: "Not you?": this device forgets the name and email, and the page asks again */
+  async function notMe() {
+    if (busy) return;
+    setBusy(true);
+    await fetch(`/api/sign/form/${encodeURIComponent(slug)}/view`, { method: "DELETE" }).catch(() => null);
+    window.location.reload();
+  }
 
   /* 0382: who they are, before the document. The name and email stay filled in for the details below. */
   async function say(e: React.FormEvent) {
@@ -206,7 +217,7 @@ export default function FormClient({
             <>
               <h2 className="fs-lk-h2">Before you view the document</h2>
               <p className="fs-lk-gate">
-                Please enter your name and email. {from} uses them to know who has viewed this document, and they are filled in for you if you go on to sign.
+                Please enter your name and email. {from} uses them to know who has viewed this document, and they are filled in for you if you go on to sign. This browser will remember them, so you will not be asked again on this device.
               </p>
               <form onSubmit={say} noValidate>
                 <label className="fs-field">
@@ -234,6 +245,15 @@ export default function FormClient({
                 .
               </p>
             </>
+          )}
+
+          {!gate && known && (
+            <p className="fs-lk-gate">
+              Viewing as <b>{known.name}</b> ({known.email}).{" "}
+              <button type="button" className="fs-lk-notme" onClick={notMe} disabled={busy}>
+                Not you?
+              </button>
+            </p>
           )}
 
           {!gate && (
