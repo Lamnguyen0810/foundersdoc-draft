@@ -261,6 +261,23 @@ export async function POST(req: NextRequest) {
           return ok(await grantMonthly(db, sub, invoiceId));
         }
 
+        /* 0399: an FD Sign envelope top-up. Envelopes, not FD AI credits; the session id stops a repeat. */
+        if (session.metadata?.product === "fd_sign_envelopes") {
+          const envelopes = Number(session.metadata?.envelopes ?? 0);
+          if (!Number.isInteger(envelopes) || envelopes <= 0) {
+            console.error("[webhook] paid envelope session with no envelope count:", session.id);
+            return ok("no envelope metadata");
+          }
+          const { error: envErr } = await db.from("sign_envelope_purchases").insert({
+            user_id: userId,
+            envelopes,
+            amount_cents: session.amount_total ?? null,
+            stripe_ref: session.id,
+          });
+          if (envErr && envErr.code !== "23505") throw envErr;
+          return ok(`added ${envelopes} FD Sign envelopes`);
+        }
+
         const credits = Number(session.metadata?.credits ?? 0);
         if (!Number.isFinite(credits) || credits <= 0) {
           console.error("[webhook] paid session with no credit count:", session.id);

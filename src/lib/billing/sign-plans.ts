@@ -135,14 +135,63 @@ export function codeText(phone: string[] = []): string {
 
 const sgd = (c: number) => `S$${(c / 100).toFixed(2).replace(/\.00$/, "")}`;
 
-/** For the comparison pages (lib/products/compare.ts): what FD Sign costs, on or off. */
+/** For the comparison pages (lib/products/compare.ts): what FD Sign costs, on or off. 0399: pay per envelope. */
 export function signPriceRows(live: boolean): { free: string; entry: string; team: string; limit: string } {
   if (!live) return { free: "Yes", entry: "S$0", team: "S$0", limit: "Up to 20 requests a day while FD Sign is free" };
-  const p = SIGN_PLANS.sign_personal, s = SIGN_PLANS.sign_standard, b = SIGN_PLANS.sign_business;
+  const small = ENVELOPE_PACKS[0];
   return {
     free: FREE_TEXT,
-    entry: `${sgd(p.amountCents!)} a month (${p.label}, ${p.requests} requests)`,
-    team: `${sgd(s.amountCents!)}–${sgd(b.amountCents!)} a month per account (${s.label}, ${b.label})`,
-    limit: `${p.requests} / ${s.requests} / ${b.requests} a month; FD AI memberships include 20, 60 or unlimited`,
+    entry: `${ENVELOPE_TEXT}, no monthly fee (top up from ${sgd(small.amountCents)} for ${small.envelopes})`,
+    team: `${ENVELOPE_TEXT} for the whole team, no seats`,
+    limit: "As many envelopes as you top up; they never expire. FD AI memberships include 20, 60 or unlimited a month",
   };
 }
+
+/**
+ * 0399 (Rachel, 16 Dec 2026: "change it to per envelope basis … no one needs to sign every month";
+ * price agreed at S$1.80 an envelope): FD Sign is paid per envelope, not by the month.
+ *
+ *   envelope   one document sent for signing (one signing request), any number of signers; the signing
+ *              code by email, WhatsApp or SMS is included
+ *   top-ups    bought outright through Stripe (one-off payment), never expire. The smallest is 5 envelopes,
+ *              so Stripe's fixed S$0.50 a payment does not eat a single envelope's price.
+ *
+ * The monthly FD Sign plans (SIGN_PRODUCTS) are no longer sold; anyone already on one keeps it until they
+ * cancel. FD AI memberships still include FD Sign. The first FREE_SIGN requests in the first week stay free.
+ */
+export const ENVELOPE_CENTS = 180;
+export const ENVELOPE_TEXT = `${sgd(ENVELOPE_CENTS)} per envelope`;
+
+export interface EnvelopePack {
+  kind: "envelopes";
+  /** Stripe price lookup key (one-off price) */
+  lookupKey: string;
+  label: string;
+  envelopes: number;
+  amountCents: number;
+  currency: "SGD";
+  blurb: string;
+}
+
+const envelopes = (n: number, blurb: string): EnvelopePack => ({
+  kind: "envelopes",
+  lookupKey: `fdsign_env_${n}`,
+  label: `${n} envelopes`,
+  envelopes: n,
+  amountCents: n * ENVELOPE_CENTS,
+  currency: "SGD",
+  blurb,
+});
+
+export const ENVELOPE_PACKS: EnvelopePack[] = [
+  envelopes(5, "For a contract now and then."),
+  envelopes(10, "For a few documents a month."),
+  envelopes(30, "For teams that send often."),
+];
+
+export function envelopePackByLookupKey(key: string): EnvelopePack | undefined {
+  return ENVELOPE_PACKS.find((p) => p.lookupKey === key);
+}
+
+/** "12 envelopes left" / "1 envelope left" */
+export const envelopesText = (n: number) => `${n} envelope${n === 1 ? "" : "s"}`;

@@ -38,7 +38,7 @@ export default function ESignLawPage() {
           <h1>{LAW.h1}</h1>
           <p className="tpl-lead">{LAW.lead}</p>
           <div className="tpl-hero-actions">
-            <TemplateCta href="/fd-sign/new" label={cta} source="law:singapore" />
+            <TemplateCta href="/fd-sign" label={cta} source="law:singapore" />
             <a className="tpl-link" href="#excluded">
               What can&rsquo;t be e-signed ›
             </a>
@@ -164,7 +164,7 @@ export default function ESignLawPage() {
           <h2>Send your next contract with FD Sign</h2>
           <p>Signers need no account: a private link, an email code and an audit trail. A Founders Doc lawyer is one click away if you want the document checked first.</p>
           <div className="tpl-band-actions">
-            <TemplateCta href="/fd-sign/new" label={cta} source="law:singapore:end" />
+            <TemplateCta href="/fd-sign" label={cta} source="law:singapore:end" />
             <Link className="tpl-link" href="/fd-consult">
               Talk to a lawyer ›
             </Link>

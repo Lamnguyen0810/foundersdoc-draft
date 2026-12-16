@@ -8,7 +8,7 @@ import {
   packByLookupKey,
 } from "@/lib/billing/plans";
 import { portalConfigurationId } from "@/lib/billing/portal";
-import { isSignTier, signPricingOn, signProductByLookupKey } from "@/lib/billing/sign-plans";
+import { envelopePackByLookupKey, isSignTier, signPricingOn, signProductByLookupKey } from "@/lib/billing/sign-plans";
 
 /**
  * Start a purchase — a bundle, a top-up, or a membership.
@@ -46,14 +46,24 @@ export async function POST(req: NextRequest) {
   /* 0225: an FD Sign plan is a monthly subscription of its own, beside any FD AI membership. It takes
      the same subscription path below, but only ever meets other FD Sign subscriptions there. */
   const signPlan = signProductByLookupKey(key);
+  /* 0399: FD Sign is paid per envelope: a one-off top-up of envelopes, never a monthly plan. */
+  const envPack = envelopePackByLookupKey(key);
   const recurring = membership
     ? { tier: membership.tier, lookupKey: membership.lookupKey, monthlyCredits: String(membership.monthlyCredits ?? 0), product: "fd_ai" }
     : signPlan
       ? { tier: signPlan.tier, lookupKey: signPlan.lookupKey, monthlyCredits: "0", product: "fd_sign" }
       : null;
 
-  if (!pack && !recurring) {
+  if (!pack && !recurring && !envPack) {
     return NextResponse.json({ error: "Unknown item." }, { status: 400 });
+  }
+
+  /* 0399: the monthly FD Sign plans are no longer sold (anyone on one keeps it until they cancel). */
+  if (signPlan && !(await isAdmin())) {
+    return NextResponse.json({ error: "FD Sign is now paid per envelope. Choose an envelope top-up instead.", code: "not_on_sale" }, { status: 403 });
+  }
+  if (envPack && !signPricingOn() && !(await isAdmin())) {
+    return NextResponse.json({ error: "FD Sign envelopes are not on sale yet.", code: "not_on_sale" }, { status: 403 });
   }
 
   /* Not on sale until FD_SIGN_PRICING=on; an admin can still buy one, to test the whole path. */
@@ -295,6 +305,30 @@ export async function POST(req: NextRequest) {
        The SGD guard above is a DIFFERENT check and does not cover this. That
        one asks what currency the PRICE is denominated in, which stays SGD.
        This is about what the buyer is shown and charged at the till. */
+    /* 0399: an FD Sign envelope top-up. Paid once; the webhook writes the envelopes from this metadata only. */
+    if (envPack) {
+      const envSession = await s.checkout.sessions.create({
+        mode: "payment",
+        adaptive_pricing: { enabled: false },
+        customer: customer.id,
+        line_items: [{ price: price.id, quantity: 1 }],
+        success_url: `${origin}/billing?envelopes=1&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/billing?cancelled=1#fd-sign`,
+        metadata: {
+          supabase_user_id: user.id,
+          product: "fd_sign_envelopes",
+          envelopes: String(envPack.envelopes),
+          lookup_key: envPack.lookupKey,
+        },
+        payment_intent_data: {
+          metadata: { supabase_user_id: user.id, product: "fd_sign_envelopes", envelopes: String(envPack.envelopes) },
+        },
+        invoice_creation: { enabled: true },
+        allow_promotion_codes: true,
+      });
+      return NextResponse.json({ url: envSession.url });
+    }
+
     const session = await s.checkout.sessions.create({
       mode: "payment",
       adaptive_pricing: { enabled: false },

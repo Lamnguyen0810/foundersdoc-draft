@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Catalogue, PricedMembership, PricedPack, PricedSign } from "@/lib/billing/prices";
+import type { Catalogue, PricedEnvelopes, PricedMembership, PricedPack, PricedSign } from "@/lib/billing/prices";
 import type { InvoiceRow } from "@/lib/billing/invoices";
 import { TRIAL, money } from "@/lib/billing/plans";
 import BuyButton from "./BuyButtons";
@@ -7,7 +7,7 @@ import PricingMotion from "./PricingMotion";
 import "./pricing.css";
 /* Loaded after, deliberately: it overrides the generated stylesheet. */
 import "./pricing-brand.css";
-import { FREE_SIGN, FREE_SIGN_DAYS, SIGN_PLANS, codeText, isPremium, requestsText, type SignTier } from "@/lib/billing/sign-plans";
+import { ENVELOPE_TEXT, FREE_SIGN, FREE_SIGN_DAYS, SIGN_PLANS, codeText, isPremium, requestsText, type SignTier } from "@/lib/billing/sign-plans";
 
 /**
  * The pricing page itself, for two audiences:
@@ -27,7 +27,7 @@ export interface PricingViewProps {
   catalogue: Catalogue;
   tier?: string | null;
   trialLive?: boolean;
-  notices?: { paid?: string; cancelled?: string; joined?: string; resumed?: string; changed?: string; signplan?: string };
+  notices?: { paid?: string; cancelled?: string; joined?: string; resumed?: string; changed?: string; signplan?: string; envelopes?: string };
   invoices?: InvoiceRow[];
   /** 0223: FD Sign is part of the memberships (lib/billing/sign-plans.ts); shown only once FD_SIGN_PRICING=on */
   signLive?: boolean;
@@ -55,7 +55,7 @@ function Buy({
 }: {
   guest: boolean;
   anchor: string;
-  item: PricedPack | PricedMembership | PricedSign;
+  item: PricedPack | PricedMembership | PricedSign | PricedEnvelopes;
   label: string;
   isCurrent?: boolean;
   manage?: boolean;
@@ -69,11 +69,11 @@ function Buy({
   );
 }
 
-export default function PricingView({ guest, catalogue, tier = null, trialLive = false, signLive = false, signTier = null, codeChannels = [], signPreview = false, notices = {}, invoices = [] }: PricingViewProps) {
+export default function PricingView({ guest, catalogue, tier = null, trialLive = false, signLive = false, codeChannels = [], signPreview = false, notices = {}, invoices = [] }: PricingViewProps) {
   const CODE_TEXT = codeText(codeChannels);
   const showSignPlans = signLive || signPreview;
-  const { paid, cancelled, joined, resumed, changed, signplan } = notices;
-  const anyNotice = joined || paid || cancelled || resumed || changed || signplan;
+  const { paid, cancelled, joined, resumed, changed, signplan, envelopes } = notices;
+  const anyNotice = joined || paid || cancelled || resumed || changed || signplan || envelopes;
   const savings = (credits: number, cents: number) => money(credits * catalogue.packs[0].amountCents - cents);
 
   return (
@@ -126,7 +126,10 @@ export default function PricingView({ guest, catalogue, tier = null, trialLive =
             <div className="banner ok"><div><strong>Welcome to FD AI.</strong><span>Your membership is active. This month&rsquo;s documents land on your account within a few seconds — reload if the number above has not moved yet.</span></div></div>
           )}
           {signplan && (
-            <div className="banner ok"><div><strong>Your FD Sign plan is active.</strong><span>Your monthly signing requests are ready. If you were sending a document, go back to that tab: it updates by itself. <a href="/fd-sign/new">Start a new request ›</a></span></div></div>
+            <div className="banner ok"><div><strong>Your FD Sign plan is active.</strong><span>Your signing requests are ready. If you were sending a document, go back to that tab: it updates by itself. <a href="/fd-sign/new">Start a new request ›</a></span></div></div>
+          )}
+          {envelopes && (
+            <div className="banner ok"><div><strong>Envelopes added.</strong><span>Your FD Sign envelopes are on your account and never expire. If you were sending a document, go back to that tab: it updates by itself. <a href="/fd-sign/new">Start a new request ›</a></span></div></div>
           )}
           {paid && (
             <div className="banner ok"><div><strong>Payment received.</strong><span>Your documents are on your account. If the number above has not moved yet, reload in a moment.</span></div></div>
@@ -312,35 +315,34 @@ export default function PricingView({ guest, catalogue, tier = null, trialLive =
         </div>
       </section>
 
-      {/* ── 0225: FD Sign plans, their own monthly subscription (FD_SIGN_PRICING=on) ── */}
+      {/* ── 0399: FD Sign, paid per envelope (Rachel, 16 Dec 2026). One-off top-ups; envelopes never expire. ── */}
       {showSignPlans && (
         <section className="section alt" id="fd-sign">
           <div className="wrap reveal">
             <div className="section-head">
               <div className="section-kicker">FD Sign</div>
-              <h2>FD Sign plans</h2>
-              <p>Your first {FREE_SIGN_DAYS} days are free, up to {FREE_SIGN} signing requests. Then e-signature on its own, at half DocuSign&rsquo;s price with more requests. FD AI memberships include FD Sign too; if you have both, the bigger allowance counts.</p>
+              <h2>FD Sign: {ENVELOPE_TEXT}</h2>
+              <p>No monthly fee. Your first {FREE_SIGN_DAYS} days are free, up to {FREE_SIGN} signing requests. After that, top up envelopes when you need them; they never expire. One envelope is one document sent for signing, with as many signers as you need. FD AI memberships include FD Sign too.</p>
             </div>
             <div className="shell soft">
               <div className="card-grid three-up">
-                {catalogue.signPlans.map((p) => {
-                  const current = p.tier === signTier;
-                  const featured = p.tier === "sign_standard";
+                {catalogue.envelopePacks.map((p) => {
+                  const featured = p.envelopes === 10;
                   return (
                     <article key={p.lookupKey} className={`card${featured ? " featured" : ""}`}>
-                      <div className={`tag${featured || current ? " gold" : ""}`}>{current ? "Your plan" : featured ? "Most popular" : p.tier === "sign_personal" ? "Just you" : "Busy teams"}</div>
+                      <div className={`tag${featured ? " gold" : ""}`}>{featured ? "Most popular" : p.envelopes < 10 ? "Now and then" : "Busy teams"}</div>
                       <div className="plan-title">{p.label}</div>
-                      <div className="plan-price"><strong>{p.price}</strong><span>/ month</span></div>
-                      <div className="plan-credit">{requestsText(SIGN_PLANS[p.tier])}</div>
+                      <div className="plan-price"><strong>{p.price}</strong><span>one-off</span></div>
+                      <div className="plan-credit">{ENVELOPE_TEXT}</div>
                       <div className="plan-rate">{p.blurb}</div>
                       <div className="divider" />
                       <div className="points">
-                        <div><b>✓</b><span>{isPremium(p.tier) ? CODE_TEXT : "Signing code by email"}</span></div>
-                        {isPremium(p.tier) && <div><b>✓</b><span>Daily or weekly status emails: who&rsquo;s signed, who&rsquo;s left</span></div>}
+                        <div><b>✓</b><span>{CODE_TEXT}</span></div>
+                        <div><b>✓</b><span>Envelopes never expire</span></div>
                         <div><b>✓</b><span>Signers need no account</span></div>
                         <div><b>✓</b><span>Signed PDF with an audit trail</span></div>
                       </div>
-                      <Buy guest={guest} anchor="fd-sign" item={p} label={`Choose ${p.label}`} isCurrent={current} manage className={`btn ${featured ? "btn-black" : "btn-white"} card-btn`} />
+                      <Buy guest={guest} anchor="fd-sign" item={p} label={`Buy ${p.label}`} className={`btn ${featured ? "btn-black" : "btn-white"} card-btn`} />
                     </article>
                   );
                 })}

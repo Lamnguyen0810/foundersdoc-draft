@@ -182,3 +182,37 @@ test("phone numbers and addresses: read in the usual forms, and masked wherever 
   assert.equal(maskEmail("jamie.lee@example.com"), "j******@example.com");
   assert.equal(maskEmail("al@example.com"), "a**@example.com");
 });
+
+/* ── 0399: FD Sign paid per envelope (Rachel, 16 Dec 2026: S$1.80 an envelope) ── */
+test("0399: envelopes cost S$1.80 each, sold as one-off top-ups of 5, 10 and 30, never monthly", async () => {
+  const { ENVELOPE_CENTS, ENVELOPE_PACKS, ENVELOPE_TEXT, envelopePackByLookupKey } = await import("../billing/sign-plans");
+  assert.equal(ENVELOPE_CENTS, 180);
+  assert.equal(ENVELOPE_TEXT, "S$1.80 per envelope");
+  assert.deepEqual(ENVELOPE_PACKS.map((p) => [p.lookupKey, p.envelopes, p.amountCents]), [["fdsign_env_5", 5, 900], ["fdsign_env_10", 10, 1800], ["fdsign_env_30", 30, 5400]]);
+  assert.ok(ENVELOPE_PACKS.every((p) => p.amountCents === p.envelopes * 180), "every envelope at the same price");
+  assert.ok(ENVELOPE_PACKS[0].amountCents >= 900, "smallest top-up keeps Stripe's S$0.50 a payment small");
+  assert.equal(envelopePackByLookupKey("fdsign_env_10")?.envelopes, 10);
+  assert.equal(envelopePackByLookupKey("fdsign_personal"), undefined, "a monthly plan is not an envelope top-up");
+});
+
+test("0399: no plan: free week, then the envelopes bought; a bought envelope is used once and never expires", async () => {
+  const { noPlanAllowance, blockReason } = await import("./allowance");
+  const now = Date.parse("2026-12-20T00:00:00Z");
+  const ended = "2026-12-10T00:00:00Z", running = "2026-12-25T00:00:00Z";
+  /* nothing bought: the free week as before */
+  assert.deepEqual(noPlanAllowance({ used: 3, usedInFreeWeek: 3, bought: 0, endsAt: running, now }).limit, 10);
+  assert.deepEqual(noPlanAllowance({ used: 3, usedInFreeWeek: 3, bought: 0, endsAt: ended, now }).limit, 3, "week over: nothing more free");
+  /* bought 10 after using 3 free in the week: 10 left, not 17 */
+  const a = noPlanAllowance({ used: 3, usedInFreeWeek: 3, bought: 10, endsAt: ended, now });
+  assert.deepEqual([a.per, a.limit, a.used, a.limit! - a.used], ["envelopes", 13, 3, 10]);
+  /* bought during the free week: the free 10 still count */
+  const b = noPlanAllowance({ used: 4, usedInFreeWeek: 4, bought: 5, endsAt: running, now });
+  assert.equal(b.limit! - b.used, 11);
+  /* all used: the message says top up, with the price */
+  const full = { live: true, tier: "none" as const, ...noPlanAllowance({ used: 13, usedInFreeWeek: 3, bought: 10, endsAt: ended, now }) };
+  assert.match(blockReason(full)!, /used all your envelopes.*S\$1\.80 per envelope/);
+  assert.equal(blockReason({ ...full, used: 12 }), null, "one left: may send");
+  /* the free week's end now points to envelopes, not plans */
+  const over = { live: true, tier: "none" as const, ...noPlanAllowance({ used: 3, usedInFreeWeek: 3, bought: 0, endsAt: ended, now }) };
+  assert.match(blockReason(over)!, /free week has ended\. Top up envelopes/);
+});

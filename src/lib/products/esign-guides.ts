@@ -1,5 +1,5 @@
 import type { Faq } from "@/lib/templates/data";
-import { FREE_TEXT, SIGN_PLANS } from "@/lib/billing/sign-plans";
+import { ENVELOPE_TEXT, FREE_TEXT } from "@/lib/billing/sign-plans";
 import { COMPARE_PATH } from "./compare";
 import { ETA_URL, FD_SIGN_RECORD, LAW_PATH } from "./esign-law";
 
@@ -21,8 +21,7 @@ export const GUIDES_CHECKED = "18 November 2026";
 /** For the sitemap. */
 export const GUIDES_UPDATED = "2026-11-18";
 
-const sgd = (c: number | null) => `S$${((c ?? 0) / 100).toFixed(2).replace(/\.00$/, "")}`;
-const FROM = `${sgd(SIGN_PLANS.sign_personal.amountCents)} a month`;
+const FROM = ENVELOPE_TEXT;
 
 export interface GuideImage {
   src: string;
@@ -144,7 +143,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     faqs: [
-      { q: "Is it free to sign a PDF online?", a: `With FD Sign, the people you send a document to never pay and need no account. For the sender: ${FREE_TEXT.charAt(0).toLowerCase() + FREE_TEXT.slice(1)}, then plans from ${FROM}.` },
+      { q: "Is it free to sign a PDF online?", a: `With FD Sign, the people you send a document to never pay and need no account. For the sender: ${FREE_TEXT.charAt(0).toLowerCase() + FREE_TEXT.slice(1)}, then ${FROM}, with no monthly fee.` },
       { q: "Can I sign a PDF on my phone?", a: "Yes. Open the link from the email, enter the code and sign with your finger. There is no app to install." },
       { q: "Can I send a Word document for signing?", a: "Yes. Upload a Word or PDF file. The signed copy comes back as a PDF with its audit trail." },
       { q: "Is a PDF signed online legally valid?", a: "For most contracts in Singapore, yes. The Electronic Transactions Act 2010 says an electronic signature meets a legal need for a signature when the method identifies the signer and shows they meant to sign. A short list of documents, such as wills and land transfers, is excluded." },

@@ -1,5 +1,5 @@
 import type { Faq } from "@/lib/templates/data";
-import { FREE_SIGN, FREE_SIGN_DAYS, signPricingOn } from "@/lib/billing/sign-plans";
+import { ENVELOPE_TEXT, FREE_SIGN, FREE_SIGN_DAYS, signPricingOn } from "@/lib/billing/sign-plans";
 
 /** 0224: FD Sign is paid once FD_SIGN_PRICING=on (lib/billing/sign-plans.ts); until then it is free (Beta). */
 const SIGN_PAID = signPricingOn();
@@ -42,15 +42,16 @@ export const PRODUCTS: Record<"sign" | "esop", Product> = {
     slug: "e-signature",
     name: "FD Sign",
     kicker: "FD Sign · e-signature",
-    title: SIGN_PAID ? "E-Signature at Half DocuSign's Price | FD Sign" : "Free E-Signature for Singapore Businesses | FD Sign",
+    title: SIGN_PAID ? `E-Signature at ${ENVELOPE_TEXT.replace(" per ", " Per ").replace("envelope", "Envelope")} | FD Sign` : "Free E-Signature for Singapore Businesses | FD Sign",
     description: SIGN_PAID
-      ? "Send PDF or Word files for e-signature at half DocuSign's price. Signers need no account: a private link, a one-time code, an audit trail."
+      ? `Send PDF or Word files for e-signature at ${ENVELOPE_TEXT}, with no monthly fee. Signers need no account: a private link, a one-time code, an audit trail.`
       : "Send PDF or Word files for e-signature in minutes. Signers need no account: a private link, an email code and an audit trail. By Founders Doc. Start free.",
     h1: "Sign documents online with FD Sign",
     lead: "Upload a contract, add who signs and in what order, and send. Each person signs on their phone or computer, and everyone gets the signed copy, with a full audit trail.",
-    cta: { href: "/fd-sign/new", label: "Send a document for signing" },
+    /* 0399 (Lam): the button opens the FD Sign dashboard (My documents); signed-out visitors sign in first and land there */
+    cta: { href: "/fd-sign", label: "Send a document for signing" },
     second: { href: "/templates", label: "Or draft one first with FD AI ›" },
-    small: SIGN_PAID ? `First week free, up to ${FREE_SIGN} requests · then half DocuSign's price` : "Free to start with an FD AI account · signers need no account",
+    small: SIGN_PAID ? `First week free, up to ${FREE_SIGN} requests · then ${ENVELOPE_TEXT}, no monthly fee` : "Free to start with an FD AI account · signers need no account",
     features: [
       { label: "Signing-ready check (new)", text: "Before you send, FD Sign's AI check flags blanks, [placeholders], tracked changes, notes to draft, missing schedules and wording that needs wet ink, so nobody signs an unfinished version." },
       { label: "PDF or Word", text: "Upload a PDF or a Word file up to 10 MB, or send a draft you made with FD AI straight to signing." },
@@ -79,7 +80,7 @@ export const PRODUCTS: Record<"sign" | "esop", Product> = {
       { q: "Can FD Sign check a contract before I send it?", a: "Yes. The signing-ready check reads your PDF or Word file and lists anything that should be fixed first, such as blanks, placeholders, tracked changes, notes to draft or missing schedules. It is a checklist, not legal advice." },
       { q: "How do I prove who signed?", a: "Download the signed PDF with its audit trail: it records each signer's email, the time, IP address and browser, and a fingerprint of the document." },
       SIGN_PAID
-        ? { q: "How much does FD Sign cost?", a: `Your first ${FREE_SIGN_DAYS} days are free, up to ${FREE_SIGN} signing requests. After that, FD Sign plans are exactly half of DocuSign's price, per account rather than per user, with more signing requests. FD AI memberships include FD Sign too.` }
+        ? { q: "How much does FD Sign cost?", a: `Your first ${FREE_SIGN_DAYS} days are free, up to ${FREE_SIGN} signing requests. After that, FD Sign is ${ENVELOPE_TEXT}, with no monthly fee: top up envelopes when you need them, and they never expire. One envelope is one document sent for signing, with as many signers as you need. FD AI memberships include FD Sign too.` }
         : { q: "Is FD Sign free?", a: "You can start free with an FD AI account. Founders Doc clients also use it for documents such as ESOP option certificates." },
     ],
     related: [

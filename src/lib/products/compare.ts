@@ -1,6 +1,6 @@
 import type { Faq } from "@/lib/templates/data";
 import { draftHref } from "@/lib/doc-links";
-import { FREE_SIGN, FREE_SIGN_DAYS, SIGN_PLANS, signPriceRows, signPricingOn } from "@/lib/billing/sign-plans";
+import { ENVELOPE_TEXT, FREE_SIGN, FREE_SIGN_DAYS, signPriceRows, signPricingOn } from "@/lib/billing/sign-plans";
 
 /**
  * ⭐ ONE COMPARISON PAGE (0226, replaces 0220's three): /e-signature/docusign-alternatives.
@@ -30,7 +30,7 @@ export const COMPARE = {
   searchPhrase: "DocuSign alternatives",
   title: "Best DocuSign & HelloSign Alternatives in 2026 | FD Sign",
   description: LIVE
-    ? "DocuSign, Dropbox Sign (HelloSign), PandaDoc and FD Sign compared: prices, sending limits and who each suits. FD Sign is half DocuSign's price."
+    ? `DocuSign, Dropbox Sign (HelloSign), PandaDoc and FD Sign compared: prices, sending limits and who each suits. FD Sign is ${ENVELOPE_TEXT}, with no monthly fee.`
     : "DocuSign, Dropbox Sign (HelloSign), PandaDoc and FD Sign compared: prices, sending limits and who each suits, from each tool's own pricing page.",
   h1: "The best DocuSign alternatives in 2026, compared",
   lead:
@@ -160,13 +160,13 @@ export const FD_SIGN_EXTRAS: { label: string; text: string }[] = [
 /** How to choose, in four questions. */
 export const CHOOSE: { label: string; text: string }[] = [
   { label: "How many people send?", text: "If several people send, a per-account price (FD Sign) usually costs less than per-user or per-seat plans." },
-  { label: "How many contracts a month?", text: "Count what you really send. DocuSign counts envelopes; Dropbox Sign and PandaDoc paid plans don't; FD Sign plans have a monthly number of requests." },
+  { label: "How many contracts a month?", text: "Count what you really send. DocuSign counts envelopes; Dropbox Sign and PandaDoc paid plans don't; FD Sign is paid per envelope, with no monthly fee." },
   { label: "Do you need a sales workflow?", text: "Proposals, quotes and CRM links point to PandaDoc. Plain contract signing doesn't need them." },
   { label: "Do you need the document too?", text: "If you also need the contract written, FD Sign sits next to FD AI and Founders Doc's lawyers." },
 ];
 
 const PRICE_ANSWER = LIVE
-  ? `Your first ${FREE_SIGN_DAYS} days are free, up to ${FREE_SIGN} signing requests. After that, FD Sign plans start at S$${(SIGN_PLANS.sign_personal.amountCents! / 100).toFixed(2)} a month: half of DocuSign's price, with more requests. FD AI memberships include it too.`
+  ? `Your first ${FREE_SIGN_DAYS} days are free, up to ${FREE_SIGN} signing requests. After that, FD Sign is ${ENVELOPE_TEXT}, with no monthly fee: top up envelopes when you need them, and they never expire. FD AI memberships include it too.`
   : "FD Sign is free with an FD AI account while it is in its launch phase, up to 20 signing requests a day.";
 
 export const FAQS: Faq[] = [

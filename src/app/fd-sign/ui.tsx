@@ -109,7 +109,7 @@ export interface ListData {
   /** null = no limit (Unlimited plan) */
   limit: number | null;
   /** 0223: the FD Sign plan (lib/billing/sign-plans.ts); live = false while FD Sign is free (Beta) */
-  plan?: { live: boolean; label: string; per: "day" | "month" | "free"; premium?: boolean; endsAt?: string | null };
+  plan?: { live: boolean; label: string; per: "day" | "month" | "free" | "envelopes"; premium?: boolean; endsAt?: string | null };
   /** 0348: a Founders Doc admin (sees Signing links) */
   fdAdmin?: boolean;
 }
@@ -120,7 +120,7 @@ export interface SignAllowanceView {
   used: number;
   /** null = no limit (Unlimited) */
   limit: number | null;
-  per: "day" | "month" | "free";
+  per: "day" | "month" | "free" | "envelopes";
   /** 0236: the free week's end, once started */
   endsAt?: string | null;
 }
@@ -131,7 +131,8 @@ export function signLeft(a: SignAllowanceView): number | null {
 
 /**
  * The signing-requests counter (0229): one small line, like FD AI's credits.
- *   free (no plan):  ✎ 3 free signing requests left · See plans ›
+ *   free (no plan):  ✎ 3 free signing requests left · Top up ›
+ *   envelopes (0399): ✎ 12 envelopes left · Top up ›
  *   a plan / FD AI:  ✎ 45 of 60 signing requests left · FD AI Pro · Upgrade ›
  *   Unlimited:       ✎ Unlimited signing requests · FD AI Unlimited
  * newTab: the plans open in a new tab, so a request being made isn't lost.
@@ -150,7 +151,7 @@ export function StatusEmails({ premium }: { premium: boolean }) {
   if (!premium) {
     return (
       <a className="fds-mail up" id="status-emails" href="/billing#fd-sign">
-        <Ic n="mail" s={13} w={2} /> Status emails come with Sign Standard and up ›
+        <Ic n="mail" s={13} w={2} /> Status emails come with envelope top-ups ›
       </a>
     );
   }
@@ -185,7 +186,7 @@ export function SignCredits({ a, newTab = false, side = false }: { a: SignAllowa
     left === null ? (
       <>Unlimited signing requests · {a.label}</>
     ) : out ? (
-      free ? ended ? <>Your free week has ended</> : <>Free signing requests used</> : <>No signing requests left this month</>
+      free ? ended ? <>Your free week has ended</> : <>Free signing requests used</> : a.per === "envelopes" ? <>No envelopes left</> : <>No signing requests left this month</>
     ) : free ? (
       a.endsAt ? (
         <>
@@ -196,12 +197,16 @@ export function SignCredits({ a, newTab = false, side = false }: { a: SignAllowa
           <b>{left}</b> free signing requests in your first week
         </>
       )
+    ) : a.per === "envelopes" ? (
+      <>
+        <b>{left}</b> envelope{s(left)} left
+      </>
     ) : (
       <>
         <b>{left}</b> of {a.limit} signing requests left · {a.label}
       </>
     );
-  const link = left === null ? null : free ? (out ? "Choose a plan" : "See plans") : "Upgrade";
+  const link = left === null ? null : free || a.per === "envelopes" ? "Top up" : "Upgrade";
   return (
     <div className={`fds-cred${out ? " out" : ""}${side ? " side" : ""}`} role="status">
       <span className="fds-cred-ic" aria-hidden="true">
@@ -368,7 +373,7 @@ export function Side({ data, view, onView, onFolders }: { data: ListData | null;
         <b>{plan?.live ? (limit === 0 ? "No FD Sign plan yet" : plan.label) : "Free during Beta"}</b>
         <small>
           {plan?.live && limit === 0
-            ? "FD Sign is part of the paid plans"
+            ? "FD Sign is paid per envelope"
             : limit === null
               ? `${data?.today ?? 0} requests sent this month`
               : `${data?.today ?? 0} of ${limit} requests ${plan?.per === "month" ? "this month" : "sent today"}`}
@@ -381,7 +386,7 @@ export function Side({ data, view, onView, onFolders }: { data: ListData | null;
         )}
         {plan?.live && limit !== null && (
           <a className="fds-up" href="/billing#fd-sign">
-            {limit === 0 ? "Choose a plan ›" : "Upgrade ›"}
+            {limit === 0 ? "Top up envelopes ›" : "Upgrade ›"}
           </a>
         )}
       </div>
