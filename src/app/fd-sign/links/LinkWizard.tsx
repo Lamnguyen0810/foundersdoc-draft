@@ -1031,6 +1031,7 @@ export default function LinkWizard({
             <p className="fds-chk-hint">
               Slack then says who opened the link, even when one link is sent to
               many people. Someone who only wants a quick look may not go on.
+              Founders Doc&apos;s own links always ask. Each device is asked once.
             </p>
             {admin && (
               <label className="fds-chk">
