@@ -77,7 +77,7 @@ function Tiers() {
               </ul>
               {!t.soon && (
                 <a className="fdl-btn fdl-tier-btn" href="/signup?from=fdsign">
-                  Get started free <span aria-hidden="true">→</span>
+                  Create an account <span aria-hidden="true">→</span>
                 </a>
               )}
             </article>
@@ -123,7 +123,7 @@ export default function Landing() {
           </div>
 
           <a className="fdl-btn" href="/signup?from=fdsign">
-            Get started free <span aria-hidden="true">→</span>
+            Create an account <span aria-hidden="true">→</span>
           </a>
           <a className="fdl-btn2" href="/login?next=%2Ffd-sign">
             I have an account: sign in
