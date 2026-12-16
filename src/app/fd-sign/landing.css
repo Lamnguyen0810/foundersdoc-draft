@@ -1,0 +1,87 @@
+/* 0402: FD Sign's front door at /fd-sign (signed out), in the Cosec dashboard's look (app/cosec/access).
+   Computer: black panel left, card right. Phone: a short black band, then the card with everything in it. */
+body:has(.fdl)>.nav,body:has(.fdl)>.foot{display:none}
+.fdl{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);background:#f4f4f4;color:#161616;font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.fdl *{box-sizing:border-box}
+.fdl-side{background:#0f0f0f;color:#fff;padding:40px clamp(28px,4.5vw,72px);display:flex;flex-direction:column;justify-content:space-between;gap:36px}
+.fdl-fd{align-self:flex-start;display:inline-flex;align-items:center;height:30px;padding:0 16px;color:#fff;font-size:11px;font-weight:500;letter-spacing:.32em;text-transform:uppercase;white-space:nowrap;outline:1px solid #3a3a3a;text-decoration:none}
+.fdl-eye{margin:0 0 14px;color:#f3bf4b;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.fdl-side h2{margin:0 0 30px;font-family:Geist,Inter,sans-serif;font-size:clamp(28px,3.1vw,44px);font-weight:500;letter-spacing:-.025em;line-height:1.1;max-width:12.5em}
+.fdl-list{list-style:none;margin:0;padding:0;display:grid;gap:18px;max-width:440px}
+.fdl-list li{display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:14px;row-gap:2px;align-items:start}
+.fdl-list .ic{grid-row:span 2;width:38px;height:38px;border-radius:8px;background:rgba(243,191,75,.14);color:#f3bf4b;display:grid;place-items:center}
+.fdl-list b{font-size:14.5px;font-weight:600;line-height:1.35}
+.fdl-list li>span:last-child{font-size:13px;line-height:1.45;color:#a8a8a8}
+.fdl-foot{margin:0;font-size:12.5px;line-height:1.5;color:#a8a8a8;max-width:440px}
+.fdl-main{display:grid;place-items:center;padding:40px 24px}
+.fdl-card{width:100%;max-width:480px;background:#fff;border:1px solid #e9e9e9;border-radius:12px;padding:32px 34px 26px}
+.fdl-kick{margin:0;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a07a00}
+.fdl-card h1{margin:8px 0 10px;font-family:Geist,Inter,sans-serif;font-size:26px;font-weight:500;letter-spacing:-.02em;line-height:1.2}
+.fdl-lead{margin:0 0 18px;font-size:15px;line-height:1.6;color:#4a4a4a}
+.fdl-price{border:1px solid #f0e2bd;background:#fffaf0;border-radius:10px;padding:14px 16px;margin-bottom:18px}
+.fdl-price-top{display:flex;align-items:baseline;gap:8px}
+.fdl-price-top strong{font-family:Geist,Inter,sans-serif;font-size:30px;font-weight:600;letter-spacing:-.02em}
+.fdl-price-top span{font-size:14px;color:#6b6b6b}
+.fdl-price ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.fdl-price li{position:relative;padding-left:18px;font-size:13.5px;line-height:1.45;color:#3d3d3d}
+.fdl-price li::before{content:"✓";position:absolute;left:0;color:#a07a00;font-weight:700}
+.fdl-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px 14px;border-radius:8px;background:#f2c14e;color:#161616;font-size:16px;font-weight:700;text-decoration:none}
+.fdl-btn:hover{background:#e9b43a}
+.fdl-btn2{display:flex;align-items:center;justify-content:center;width:100%;margin-top:10px;padding:13px 14px;border-radius:8px;border:1px solid #d9d9d9;background:#fff;color:#161616;font-size:15px;font-weight:600;text-decoration:none}
+.fdl-btn2:hover{border-color:#161616}
+.fdl-btn:focus-visible,.fdl-btn2:focus-visible,.fdl-links a:focus-visible{outline:3px solid #161616;outline-offset:2px}
+.fdl-list-phone{display:none}
+.fdl-links{display:flex;flex-wrap:wrap;gap:6px 16px;margin:18px 0 0;padding-top:16px;border-top:1px solid #eee}
+.fdl-links a{font-size:13.5px;font-weight:600;color:#161616;text-decoration:underline;text-underline-offset:3px}
+.fdl-small{margin:12px 0 0;font-size:12.5px;line-height:1.5;color:#8a8a86}
+.fdl-small a{color:#161616}
+@media (max-width:860px){
+  .fdl{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .fdl-side{padding:20px 20px 22px;gap:16px}
+  .fdl-side h2{margin:0;font-size:24px}
+  .fdl-eye{margin-bottom:8px}
+  .fdl-side .fdl-list,.fdl-foot{display:none}
+  .fdl-main{place-items:start center;padding:16px 16px 40px}
+  .fdl-card{padding:22px 18px 20px}
+  .fdl-card h1{font-size:23px}
+  /* on a phone the four points move into the card, under the buttons */
+  .fdl-list-phone{display:grid;gap:14px;margin-top:22px;padding-top:18px;border-top:1px solid #eee}
+  .fdl-list-phone .ic{background:#fff4d6;color:#a07a00}
+  .fdl-list-phone li>span:last-child{color:#6b6b6b}
+}
+@media (max-width:380px){
+  .fdl-fd{letter-spacing:.2em;padding:0 10px}
+  .fdl-price-top strong{font-size:26px}
+}
+
+/* 0402: the price tiers under the front door */
+.fdl-tiers{background:#f4f4f4;color:#161616;font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:56px 24px 72px;border-top:1px solid #e6e6e6}
+.fdl-tiers *{box-sizing:border-box}
+.fdl-tiers-in{max-width:1180px;margin:0 auto}
+.fdl-tiers h2{margin:8px 0 8px;font-family:Geist,Inter,sans-serif;font-size:clamp(24px,2.6vw,34px);font-weight:500;letter-spacing:-.02em;line-height:1.15}
+.fdl-tiers-sub{margin:0 0 26px;font-size:15px;color:#4a4a4a}
+.fdl-tier-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.fdl-tier{background:#fff;border:1px solid #e9e9e9;border-radius:12px;padding:20px 20px 22px;display:flex;flex-direction:column}
+.fdl-tier.now{border:2px solid #f2c14e;box-shadow:0 6px 24px rgba(160,122,0,.10)}
+.fdl-tier.soon{background:#fbfbfb}
+.fdl-tier-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.fdl-tier .ic{width:36px;height:36px;border-radius:8px;background:#fff4d6;color:#a07a00;display:grid;place-items:center}
+.fdl-tier.soon .ic{background:#efefef;color:#6b6b6b}
+.fdl-badge{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:#ececec;color:#5a5a5a;white-space:nowrap}
+.fdl-badge.live{background:#e7f6ec;color:#1d7a3e}
+.fdl-tier h3{margin:0 0 6px;font-family:Geist,Inter,sans-serif;font-size:18px;font-weight:600}
+.fdl-tier-price{display:flex;align-items:baseline;gap:6px;min-height:40px;margin-bottom:10px}
+.fdl-tier-price strong{font-family:Geist,Inter,sans-serif;font-size:28px;font-weight:600;letter-spacing:-.02em}
+.fdl-tier.soon .fdl-tier-price strong{color:#5a5a5a}
+.fdl-tier-price span{font-size:13.5px;color:#6b6b6b}
+.fdl-tier-price .tba{font-size:14px;font-weight:600;color:#6b6b6b}
+.fdl-tier ul{list-style:none;margin:0;padding:12px 0 0;border-top:1px solid #f0f0f0;display:grid;gap:7px;flex:1;align-content:start}
+.fdl-tier li{position:relative;padding-left:18px;font-size:13.5px;line-height:1.45;color:#3d3d3d}
+.fdl-tier li::before{content:"✓";position:absolute;left:0;color:#a07a00;font-weight:700}
+.fdl-tier.soon li::before{color:#9a9a9a}
+.fdl-tier-btn{margin-top:16px;font-size:15px;padding:12px}
+@media (max-width:1060px){.fdl-tier-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+  .fdl-tiers{padding:32px 16px 48px}
+  .fdl-tier-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+}
