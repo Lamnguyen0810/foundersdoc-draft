@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from "@/lib/supabase/config";
+import { RESET_COOKIE } from "@/lib/supabase/reset";
 
 /**
  * Where Supabase's email links land.
@@ -12,7 +13,7 @@ import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from "@/lib
  *
  * The token is exchanged for a session HERE, on the server, so the session cookie
  * is set the normal way and the page the user lands on is already signed in. A
- * recovery link then drops them on /settings to choose a new password.
+ * recovery link then drops them on /auth/reset to choose a new password (0404).
  *
  * The token is single-use and short-lived: opening the link twice fails, which is
  * correct — a reset link sitting in an inbox should not stay live.
@@ -39,7 +40,12 @@ export async function GET(req: NextRequest) {
   // `next` decides where they land afterwards. A recovery link must end on the
   // page where a password is chosen; everything else goes to the workspace.
   const rawNext = params.get("next") ?? (type === "recovery" ? "/settings" : "/draft");
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/draft";
+  /* 0404: a password-reset link (the "Forgot password?" email asks for next=/settings) now ends on
+     /auth/reset, where a new password is chosen WITHOUT the old one. /settings asked for the current
+     password, which is exactly what someone resetting it doesn't have. The email's address is left as
+     it was, so links already sent (and Supabase's allowed redirect list) keep working. */
+  const recovery = type === "recovery" || rawNext === "/settings";
+  const next = recovery ? "/auth/reset" : rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/draft";
 
   const code = params.get("code");
   if (!code && (!tokenHash || !type || !ALLOWED.includes(type))) return fail(req, "bad-link");
@@ -74,5 +80,10 @@ export async function GET(req: NextRequest) {
     return fail(req, "link-expired");
   }
 
+  /* 0404: proof, for the next 15 minutes and on the reset page only, that this browser opened a
+     reset link just now. Without it /auth/reset sends a signed-in person to Settings instead. */
+  if (recovery) {
+    response.cookies.set(RESET_COOKIE, "1", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/auth/reset", maxAge: 15 * 60 });
+  }
   return response;
 }
