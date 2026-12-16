@@ -8,7 +8,7 @@ import {
   packByLookupKey,
 } from "@/lib/billing/plans";
 import { portalConfigurationId } from "@/lib/billing/portal";
-import { envelopePackByLookupKey, isSignTier, signPricingOn, signProductByLookupKey } from "@/lib/billing/sign-plans";
+import { MAX_ENVELOPES, envelopePackByLookupKey, isSignTier, signPricingOn, signProductByLookupKey } from "@/lib/billing/sign-plans";
 
 /**
  * Start a purchase — a bundle, a top-up, or a membership.
@@ -311,7 +311,8 @@ export async function POST(req: NextRequest) {
         mode: "payment",
         adaptive_pricing: { enabled: false },
         customer: customer.id,
-        line_items: [{ price: price.id, quantity: 1 }],
+        /* 0401: one price, S$1.80 an envelope; the buyer picks how many on Stripe's page */
+        line_items: [{ price: price.id, quantity: 1, adjustable_quantity: { enabled: true, minimum: 1, maximum: MAX_ENVELOPES } }],
         success_url: `${origin}/billing?envelopes=1&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/billing?cancelled=1#fd-sign`,
         metadata: {
@@ -324,7 +325,6 @@ export async function POST(req: NextRequest) {
           metadata: { supabase_user_id: user.id, product: "fd_sign_envelopes", envelopes: String(envPack.envelopes) },
         },
         invoice_creation: { enabled: true },
-        allow_promotion_codes: true,
       });
       return NextResponse.json({ url: envSession.url });
     }

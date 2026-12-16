@@ -130,11 +130,11 @@ const ITEMS = [
     recurring: true,
     metadata: { tier: p.tier, monthly_credits: "0", kind: "fd_sign" },
   })),
-  /* 0399: FD Sign is paid per envelope: one-off top-ups (S$1.80 an envelope), envelopes never expire. */
+  /* 0401: FD Sign is paid per envelope: one price, S$1.80 an envelope, quantity chosen at checkout; never expire. */
   ...ENVELOPE_PACKS.map((p) => ({
     lookupKey: p.lookupKey,
-    name: `FD Sign — ${p.label}`,
-    description: `${p.envelopes} FD Sign envelopes (one document sent for signing each). Never expire. ${p.blurb}`,
+    name: "FD Sign — envelope",
+    description: "One FD Sign envelope: one document sent for signing, any number of signers. Never expires.",
     amountCents: p.amountCents,
     recurring: false,
     metadata: { envelopes: String(p.envelopes), kind: "fd_sign_envelopes" },

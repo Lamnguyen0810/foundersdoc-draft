@@ -322,30 +322,27 @@ export default function PricingView({ guest, catalogue, tier = null, trialLive =
             <div className="section-head">
               <div className="section-kicker">FD Sign</div>
               <h2>FD Sign: {ENVELOPE_TEXT}</h2>
-              <p>No monthly fee. Your first {FREE_SIGN_DAYS} days are free, up to {FREE_SIGN} signing requests. After that, top up envelopes when you need them; they never expire. One envelope is one document sent for signing, with as many signers as you need. FD AI memberships include FD Sign too.</p>
+              <p>No monthly fee. Your first {FREE_SIGN_DAYS} days are free, up to {FREE_SIGN} signing requests. After that, buy envelopes when you need them, as many as you like; they never expire. FD AI memberships include FD Sign too.</p>
             </div>
             <div className="shell soft">
               <div className="card-grid three-up">
-                {catalogue.envelopePacks.map((p) => {
-                  const featured = p.envelopes === 10;
-                  return (
-                    <article key={p.lookupKey} className={`card${featured ? " featured" : ""}`}>
-                      <div className={`tag${featured ? " gold" : ""}`}>{featured ? "Most popular" : p.envelopes < 10 ? "Now and then" : "Busy teams"}</div>
-                      <div className="plan-title">{p.label}</div>
-                      <div className="plan-price"><strong>{p.price}</strong><span>one-off</span></div>
-                      <div className="plan-credit">{ENVELOPE_TEXT}</div>
-                      <div className="plan-rate">{p.blurb}</div>
-                      <div className="divider" />
-                      <div className="points">
-                        <div><b>✓</b><span>{CODE_TEXT}</span></div>
-                        <div><b>✓</b><span>Envelopes never expire</span></div>
-                        <div><b>✓</b><span>Signers need no account</span></div>
-                        <div><b>✓</b><span>Signed PDF with an audit trail</span></div>
-                      </div>
-                      <Buy guest={guest} anchor="fd-sign" item={p} label={`Buy ${p.label}`} className={`btn ${featured ? "btn-black" : "btn-white"} card-btn`} />
-                    </article>
-                  );
-                })}
+                {catalogue.envelopePacks.map((p) => (
+                  <article key={p.lookupKey} className="card featured">
+                    <div className="tag gold">Pay per envelope</div>
+                    <div className="plan-title">FD Sign envelopes</div>
+                    <div className="plan-price"><strong>{p.price}</strong><span>per envelope</span></div>
+                    <div className="plan-credit">No monthly fee</div>
+                    <div className="plan-rate">{p.blurb}</div>
+                    <div className="divider" />
+                    <div className="points">
+                      <div><b>✓</b><span>One envelope = one document, any number of signers</span></div>
+                      <div><b>✓</b><span>{CODE_TEXT}</span></div>
+                      <div><b>✓</b><span>Envelopes never expire</span></div>
+                      <div><b>✓</b><span>Signed PDF with an audit trail</span></div>
+                    </div>
+                    <Buy guest={guest} anchor="fd-sign" item={p} label="Buy envelopes" className="btn btn-black card-btn" />
+                  </article>
+                ))}
               </div>
             </div>
           </div>
