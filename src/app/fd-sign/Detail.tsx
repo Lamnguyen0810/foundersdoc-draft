@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PdfPages from "../sign/PdfPages";
 import type { DocEvent, DocRow } from "@/lib/sign/mine";
-import { Av, day, dayTime, Head, Ic, Pill, Side, signNow, time, useList, when, type View } from "./ui";
+import { Av, BuyEnvelopes, day, dayTime, Head, Ic, Pill, Side, signNow, time, useList, when, type View } from "./ui";
 
 /* One request: where it is (each person's progress), what happened (activity),
    and what I can do (remind, download, move to a folder, cancel). */
@@ -30,6 +30,9 @@ export default function DetailPage({ id }: { id: string }) {
   const [preview, setPreview] = useState("");
   const [now] = useState(() => Date.now());
   const [slackCh, setSlackCh] = useState<string | null>(null);
+  /* 0403: no envelopes left when sending this draft: ask them to buy (Stripe brings them back here) */
+  const [payFor, setPayFor] = useState(false);
+  const paidRun = useRef(false);
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/fd-sign/${id}`, { cache: "no-store" });
@@ -78,11 +81,53 @@ export default function DetailPage({ id }: { id: string }) {
     const r = await fetch(`/api/fd-sign/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, folderId }) });
     const j = await r.json().catch(() => ({}));
     setBusy("");
+    if (action === "send" && r.status === 429 && j.buy) return setPayFor(true);
     if (!r.ok) return setErr(j.error || "Could not do that.");
     setToast(action === "remind" ? `Reminder sent to ${j.to}.` : action === "cancel" ? "Request cancelled." : action === "send" ? `Sent for signing to ${j.to}.` : action === "discard" ? "Draft discarded." : "Moved.");
     void load();
     void list.reload();
   }
+
+  /* 0403: back from Stripe. paid=1: send the draft now, as they asked (the envelopes can take a few
+     seconds to arrive from Stripe, so try again a few times). notpaid=1: nothing was charged. */
+  useEffect(() => {
+    if (!d || paidRun.current) return;
+    const paid = params.get("paid") === "1";
+    const notPaid = params.get("notpaid") === "1";
+    if (!paid && !notPaid) return;
+    paidRun.current = true;
+    router.replace(`/fd-sign/d/${id}`, { scroll: false });
+    if (notPaid) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- once, on coming back from Stripe
+      if (d.doc.status === "draft") setToast("No payment was taken. Your draft is saved here: press Send now whenever you're ready.");
+      return;
+    }
+    if (d.doc.status !== "draft") return;
+    void (async () => {
+      setBusy("send");
+      setToast("Payment received, thank you. Sending your document…");
+      for (let k = 0; k < 8; k++) {
+        const r = await fetch(`/api/fd-sign/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "send" }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) {
+          setBusy("");
+          setToast(`Payment received, thank you. Sent for signing to ${j.to}.`);
+          void load();
+          void list.reload();
+          return;
+        }
+        if (r.status !== 429) {
+          setBusy("");
+          return setErr(j.error || "Payment received, but the document couldn't be sent. Please press Send now.");
+        }
+        await new Promise((res) => setTimeout(res, 2500));
+      }
+      setBusy("");
+      setToast("");
+      setErr("Payment received, thank you. Your envelopes are still on their way: please press Send now in a minute.");
+      void list.reload();
+    })();
+  }, [d, params, router, id, load, list]);
 
   const doc = d?.doc;
   const folder = doc?.folderId ? d?.folders.find((f) => f.id === doc.folderId) : null;
@@ -91,6 +136,7 @@ export default function DetailPage({ id }: { id: string }) {
 
   return (
     <div className="fds">
+      {payFor && <BuyEnvelopes draftId={id} onClose={() => setPayFor(false)} />}
       <Head />
       <div className="fds-shell">
         <Side data={list.data} view={view} onView={(v) => router.push(v === "all" ? "/fd-sign" : `/fd-sign?v=${encodeURIComponent(v)}`)} onFolders={list.reload} />

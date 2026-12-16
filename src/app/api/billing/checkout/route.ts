@@ -39,8 +39,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
 
-  const body = (await req.json().catch(() => ({}))) as { lookupKey?: string };
+  const body = (await req.json().catch(() => ({}))) as { lookupKey?: string; returnTo?: string };
   const key = body.lookupKey ?? "";
+  /* 0403: buying envelopes from a saved FD Sign draft returns to that draft, to send it. Only an
+     FD Sign document page is accepted, never any other address. */
+  const backTo = typeof body.returnTo === "string" && /^\/fd-sign\/d\/[0-9a-f-]{36}$/i.test(body.returnTo) ? body.returnTo : null;
   const pack = packByLookupKey(key);
   const membership = membershipByLookupKey(key);
   /* 0225: an FD Sign plan is a monthly subscription of its own, beside any FD AI membership. It takes
@@ -313,8 +316,8 @@ export async function POST(req: NextRequest) {
         customer: customer.id,
         /* 0401: one price, S$1.80 an envelope; the buyer picks how many on Stripe's page */
         line_items: [{ price: price.id, quantity: 1, adjustable_quantity: { enabled: true, minimum: 1, maximum: MAX_ENVELOPES } }],
-        success_url: `${origin}/billing?envelopes=1&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/billing?cancelled=1#fd-sign`,
+        success_url: backTo ? `${origin}${backTo}?paid=1&session_id={CHECKOUT_SESSION_ID}` : `${origin}/billing?envelopes=1&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: backTo ? `${origin}${backTo}?notpaid=1` : `${origin}/billing?cancelled=1#fd-sign`,
         metadata: {
           supabase_user_id: user.id,
           product: "fd_sign_envelopes",

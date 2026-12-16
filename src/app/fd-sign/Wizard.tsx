@@ -9,7 +9,7 @@ import BoxEditor from "../admin/sign/BoxEditor";
 import { openPdf, readPdf, type PdfInfo } from "../sign/PdfPages";
 import { autoPlace, boxId, colour, type Box, type BoxKind } from "@/lib/sign/boxes";
 import type { DraftBlock } from "@/lib/sign/draft-pdf";
-import { Ic, SignCredits, signLeft, useList, type SignAllowanceView } from "./ui";
+import { BuyEnvelopes, Ic, SignCredits, signLeft, useList, type SignAllowanceView } from "./ui";
 import PageEditor, { type EditSummary } from "./PageEditor";
 import ExitAsk, { type ExitAnswer } from "./ExitAsk";
 import Supplements, { saveFile } from "./Supplements";
@@ -109,6 +109,10 @@ export default function Wizard({
   const [fileErr, setFileErr] = useState("");
   /* a Word file we turned into a PDF: its name and what was not kept */
   const [converted, setConverted] = useState<{ name: string; warnings: string[] } | null>(null);
+  /* 0403: the sender has read that a Word file's exact layout isn't kept yet (asked once per file) */
+  const [wordOk, setWordOk] = useState(false);
+  /* 0403: no envelopes left at Send: the request is saved as this draft, then they're asked to buy */
+  const [payFor, setPayFor] = useState<string | null>(null);
   const [converting, setConverting] = useState(false);
   const [over, setOver] = useState(false);
   const [title, setTitle] = useState("");
@@ -151,6 +155,7 @@ export default function Wizard({
       }
       const meta = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob((r.headers.get("x-fds-word") ?? "").replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))) as { warnings?: string[] };
       setConverted({ name: f.name, warnings: meta.warnings ?? [] });
+      setWordOk(false);
       return new File([await r.blob()], f.name.replace(/\.docx$/i, "") + ".pdf", { type: "application/pdf" });
     } catch {
       setFileErr("This Word file couldn't be read. Save it as PDF in Word, then upload the PDF.");
@@ -306,6 +311,7 @@ export default function Wizard({
   const problems = useMemo(() => {
     const p: Record<number, string> = {};
     if (!file) p[1] = "Upload the document first.";
+    else if (converted && !wordOk) p[1] = "Please read the note about your Word file and press \u201cI understand\u201d to continue.";
     else if (!title.trim()) p[1] = "Give the document a name.";
     const filled = people.filter((x) => x.name.trim() || x.email.trim());
     if (!filled.length) p[2] = "Add at least one person to sign.";
@@ -343,7 +349,7 @@ export default function Wizard({
       else if (!x.fill && !mine.some((b) => b.kind === "signature")) p[3] = `${who} needs a signature box.`;
     });
     return p;
-  }, [file, title, people, boxes, ccList, ctlList, slackCh]);
+  }, [file, title, people, boxes, ccList, ctlList, slackCh, converted, wordOk]);
   const signers = people.filter((x) => x.name.trim() || x.email.trim());
 
   /* Boxes for everyone: from an FD AI draft, person 1 signs block 1, person 2 block 2 …;
@@ -517,12 +523,15 @@ export default function Wizard({
   }
 
   /* 0305: draft = save it without sending (send it later from the document page) */
-  async function send(draft = false) {
+  /* 0403: no envelopes left (and they can buy them): Send saves a draft first, then asks them to buy */
+  const mustBuy = noneLeft && !!allow && (allow.per === "free" || allow.per === "envelopes");
+  async function send(draft = false, payFirst = mustBuy) {
     for (const k of [1, 2, 3])
       if (problems[k]) {
         setStep(k);
         return setErr(problems[k]);
       }
+    const asDraft = draft || payFirst;
     setBusy(draft ? "draft" : "send");
     setErr("");
     try {
@@ -554,7 +563,7 @@ export default function Wizard({
             return t >= 0 ? [[i + 1, t + 1]] : [];
           }),
           remindDaily: daily,
-          draft,
+          draft: asDraft,
           /* 0310: saving or sending an edited draft replaces it */
           ...(editing ? { replaces: editing } : {}),
           supplements: inserted,
@@ -563,7 +572,21 @@ export default function Wizard({
       );
       const r = await fetch("/api/fd-sign/send", { method: "POST", body: fd });
       const j = await r.json().catch(() => ({}));
+      /* the last envelope went while they were filling this in: save it, then ask them to buy */
+      if (r.status === 429 && j.buy && !asDraft) {
+        setBusy("");
+        return void send(false, true);
+      }
       if (!r.ok) throw new Error(j.error || "Could not send. Please try again.");
+      if (payFirst && !draft && j.id) {
+        progress.current.sent = true;
+        /* saving again replaces this draft, so there's never two */
+        setEditing(j.id);
+        setPayFor(j.id);
+        setBusy("");
+        void reload();
+        return;
+      }
       try {
         if (j.previewLink) sessionStorage.setItem("fds-preview-link", j.previewLink);
       } catch {
@@ -598,6 +621,7 @@ export default function Wizard({
 
   return (
     <div className="fds wiz">
+      {payFor && <BuyEnvelopes draftId={payFor} onClose={() => router.push(`/fd-sign/d/${payFor}?draft=1`)} />}
       <ExitAsk canAsk={askable} step={step} onLeave={leftWith} />
       <div className="fds-wtop">
         <div className="l">
@@ -713,8 +737,20 @@ export default function Wizard({
             )}
             {converted && file && (
               <div className="fds-err fds-word" style={{ background: "var(--fds-blue-soft)", color: "var(--fds-blue-tx)" }}>
-                <b>Converted from Word ({converted.name}).</b> The words, headings, bold, lists and tables are kept, but not the exact fonts, spacing, logos, headers or footers.
-                {converted.warnings.length ? ` ${converted.warnings.join(" ")}` : ""} Please check it before you send.
+                <b>We&rsquo;ve turned your Word file into a PDF ({converted.name}).</b> The words, headings, bold, lists and tables are kept. The exact fonts, spacing, logos, headers and
+                footers are not kept yet: an exact copy of your Word layout is coming soon.
+                {converted.warnings.length ? ` ${converted.warnings.join(" ")}` : ""} Please check the document before you send it.
+                <span className="fds-word-ack">
+                  {wordOk ? (
+                    <span className="fds-word-ok">
+                      <Ic n="check" s={14} w={2.2} /> Understood. You can continue with this version.
+                    </span>
+                  ) : (
+                    <button type="button" className="fds-btn gold fds-word-btn" onClick={() => (setWordOk(true), setErr(""))}>
+                      I understand, continue with this version
+                    </button>
+                  )}
+                </span>
                 <span className="fds-word-how">
                   <b>Need it to look exactly like your Word file?</b> Save it as a PDF, then upload the PDF:
                   <span>Word on Windows: File → Save As → choose PDF</span>
@@ -829,7 +865,6 @@ export default function Wizard({
               <h2>Who needs to sign?</h2>
               <p>In signing order. Each person is emailed when the one before has signed. Tick &ldquo;at the same time&rdquo; for people who sign together (e.g. all the directors).</p>
             </div>
-            {noneLeft && allow && <SignCredits a={allow} newTab />}
             {phoneLocked && (
               <p className="fds-lock">
                 <Ic n="shield" s={13} w={2} /> Signing codes by WhatsApp come with bought envelopes.{" "}
@@ -1172,7 +1207,6 @@ export default function Wizard({
           <div>
             <div className="fds-wh">
               <h2>Check and send</h2>
-              {noneLeft && allow && <SignCredits a={allow} newTab />}
               <p style={{ marginBottom: 16 }}>
                 <b style={{ color: "var(--fds-tx)" }}>{title}</b> · {info?.pages.length} {info?.pages.length === 1 ? "page" : "pages"} · {folder ? `${folder.name} folder` : "no folder"} ·{" "}
                 <button className="fds-btn sm ghost" style={{ color: "var(--fds-gold-tx)", padding: 0, height: "auto" }} onClick={() => go(1)}>

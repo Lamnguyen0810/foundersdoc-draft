@@ -57,8 +57,9 @@ export async function POST(req: NextRequest, { params }: Params) {
       return NextResponse.json({ ok: true, to: r.name, emailed: r.emailed });
     }
     if (body.action === "send") {
-      const blocked = blockReason(await allowance(c.me, c.store));
-      if (blocked) return NextResponse.json({ error: blocked, upgrade: true }, { status: 429 });
+      const allow = await allowance(c.me, c.store);
+      const blocked = blockReason(allow);
+      if (blocked) return NextResponse.json({ error: blocked, upgrade: true, buy: allow.per === "free" || allow.per === "envelopes" }, { status: 429 });
       const links = await sendDraft(c.store, c.me.id, id, req.nextUrl.origin, who(req));
       return NextResponse.json({ ok: true, to: links.map((l) => l.name).join(", "), emailed: links.every((l) => l.emailed) });
     }
