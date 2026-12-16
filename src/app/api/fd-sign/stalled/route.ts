@@ -5,6 +5,7 @@ import { activity } from "@/lib/sign/slack";
 import { isQuietAccount } from "@/lib/quiet";
 import { signStore } from "@/lib/sign/store";
 import { remindDaily } from "@/lib/sign/service";
+import { stalledLine } from "@/lib/sign/stalled";
 
 /**
  * GET /api/fd-sign/stalled, once a day (vercel.json, 02:00 UTC = 10am Singapore),
@@ -15,6 +16,10 @@ import { remindDaily } from "@/lib/sign/service";
  * who still hasn't signed, as one Slack summary in FD_SIGN_SLACK_CHANNEL, so someone can
  * follow up or send a reminder. People's own requests show only the sender's name and the
  * signer's place (signer 1 of 2), never the title or the signer.
+ *
+ * 0396 (Rachel, 16 Dec 2026: "I dont know who hasn't signed"): Founders Doc's own requests show
+ * the document's title and the signer's name again (lib/sign/stalled.ts). Customers' own requests
+ * are unchanged.
  *
  * 0237 (Rachel, 16 Nov: "Whats this about"):
  *   - Founders Doc's own requests no longer show the title either: ESOP certificate titles
@@ -39,12 +44,13 @@ function authorised(req: NextRequest): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-type Row = { envelope_id: string; position: number; invited_at: string; viewed_at: string | null };
+type Row = { envelope_id: string; position: number; invited_at: string; viewed_at: string | null; name: string };
 type Env = {
   id: string;
   status: string;
   owner_email: string | null;
   owner_name: string | null;
+  title: string;
   esop_holder_id: string | null;
   esop_tranche: number | null;
   created_at: string;
@@ -89,13 +95,13 @@ export async function GET(req: NextRequest) {
   const reminded = store === "no-secret-key" ? 0 : await remindDaily(store, SITE).catch((e) => (console.error("[fd-sign] daily reminders failed:", e), 0));
   const before = new Date(Date.now() - DAYS * 86_400_000).toISOString();
 
-  const s = await db.from("sign_signers").select("envelope_id, position, invited_at, viewed_at").eq("status", "invited").lt("invited_at", before).order("invited_at").limit(200);
+  const s = await db.from("sign_signers").select("envelope_id, position, invited_at, viewed_at, name").eq("status", "invited").lt("invited_at", before).order("invited_at").limit(200);
   if (s.error) return NextResponse.json({ error: s.error.message }, { status: 500 });
   const rows = (s.data ?? []) as Row[];
   if (!rows.length) return NextResponse.json({ ok: true, stalled: 0, reminded });
 
   const ids = [...new Set(rows.map((r) => r.envelope_id))];
-  const e = await db.from("sign_envelopes").select("id, status, owner_email, owner_name, esop_holder_id, esop_tranche, created_at").in("id", ids);
+  const e = await db.from("sign_envelopes").select("id, status, owner_email, owner_name, title, esop_holder_id, esop_tranche, created_at").in("id", ids);
   if (e.error) return NextResponse.json({ error: e.error.message }, { status: 500 });
   const envs = new Map(((e.data ?? []) as Env[]).map((x) => [x.id, x]));
   const counts = new Map<string, number>();
@@ -117,13 +123,21 @@ export async function GET(req: NextRequest) {
       continue;
     }
     const days = Math.floor((Date.now() - Date.parse(r.invited_at)) / 86_400_000);
-    const n = counts.get(r.envelope_id) ?? 1;
-    const of = n > 1 ? `signer ${r.position} of ${n}` : "the signer";
-    const where = r.viewed_at ? "opened, not signed" : "not opened";
-    const whose = env.owner_email
-      ? `${(env.owner_name || env.owner_email.split("@")[0]).slice(0, 80)}'s request`
-      : `<${SITE}/fd-sign/d/${env.id}|Founders Doc · ${ei ? `ESOP ${ei.ref} certificate` : "request"}>`;
-    lines.push(`• ${whose} · ${of} · ${where} · ${days} days`);
+    lines.push(
+      stalledLine({
+        site: SITE,
+        envelopeId: env.id,
+        ownerEmail: env.owner_email,
+        ownerName: env.owner_name,
+        title: env.title,
+        signerName: r.name,
+        position: r.position,
+        signers: counts.get(r.envelope_id) ?? 1,
+        viewed: Boolean(r.viewed_at),
+        days,
+        esopRef: ei?.ref,
+      }),
+    );
   }
   if (!lines.length) return NextResponse.json({ ok: true, stalled: 0, simulation_skipped: skipped });
   const shown = lines.slice(0, 15);
