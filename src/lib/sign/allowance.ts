@@ -96,12 +96,12 @@ export async function allowance(me: SignAccount, store: SignStore): Promise<Allo
 /** null = may send; otherwise the message to show. The signing code (email, WhatsApp or SMS) is part of the request. */
 export function blockReason(a: Allowance): string | null {
   if (a.admin) return null;
-  if (a.live && a.limit === 0) return `Top up envelopes to send documents for signing (${ENVELOPE_TEXT}).`;
-  if (a.per === "envelopes" && a.used >= (a.limit ?? 0)) return `You've used all your envelopes. Top up to keep sending (${ENVELOPE_TEXT}).`;
+  if (a.live && a.limit === 0) return `Buy envelopes to send documents for signing (${ENVELOPE_TEXT}).`;
+  if (a.per === "envelopes" && a.used >= (a.limit ?? 0)) return `You've used all your envelopes. Buy envelopes to keep sending (${ENVELOPE_TEXT}).`;
   if (a.per === "free" && a.used >= (a.limit ?? 0)) {
     return a.endsAt && Date.now() > Date.parse(a.endsAt)
-      ? `Your free week has ended. Top up envelopes to keep sending (${ENVELOPE_TEXT}).`
-      : `You've used your ${a.limit} free signing requests this week. Top up envelopes to keep sending (${ENVELOPE_TEXT}).`;
+      ? `Your free week has ended. Buy envelopes to keep sending (${ENVELOPE_TEXT}).`
+      : `You've used your ${a.limit} free signing requests this week. Buy envelopes to keep sending (${ENVELOPE_TEXT}).`;
   }
   const cap = a.limit ?? FAIR_USE;
   if (a.used < cap) return null;

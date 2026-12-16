@@ -151,7 +151,7 @@ export function StatusEmails({ premium }: { premium: boolean }) {
   if (!premium) {
     return (
       <a className="fds-mail up" id="status-emails" href="/billing#fd-sign">
-        <Ic n="mail" s={13} w={2} /> Status emails come with envelope top-ups ›
+        <Ic n="mail" s={13} w={2} /> Status emails come with bought envelopes ›
       </a>
     );
   }
@@ -206,7 +206,7 @@ export function SignCredits({ a, newTab = false, side = false }: { a: SignAllowa
         <b>{left}</b> of {a.limit} signing requests left · {a.label}
       </>
     );
-  const link = left === null ? null : free || a.per === "envelopes" ? "Top up" : "Upgrade";
+  const link = left === null ? null : free || a.per === "envelopes" ? "Buy envelopes" : "Upgrade";
   return (
     <div className={`fds-cred${out ? " out" : ""}${side ? " side" : ""}`} role="status">
       <span className="fds-cred-ic" aria-hidden="true">
@@ -386,7 +386,7 @@ export function Side({ data, view, onView, onFolders }: { data: ListData | null;
         )}
         {plan?.live && limit !== null && (
           <a className="fds-up" href="/billing#fd-sign">
-            {limit === 0 ? "Top up envelopes ›" : "Upgrade ›"}
+            {limit === 0 ? "Buy envelopes ›" : "Upgrade ›"}
           </a>
         )}
       </div>

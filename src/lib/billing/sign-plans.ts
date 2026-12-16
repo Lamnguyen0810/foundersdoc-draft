@@ -138,10 +138,9 @@ const sgd = (c: number) => `S$${(c / 100).toFixed(2).replace(/\.00$/, "")}`;
 /** For the comparison pages (lib/products/compare.ts): what FD Sign costs, on or off. 0399: pay per envelope. */
 export function signPriceRows(live: boolean): { free: string; entry: string; team: string; limit: string } {
   if (!live) return { free: "Yes", entry: "S$0", team: "S$0", limit: "Up to 20 requests a day while FD Sign is free" };
-  const small = ENVELOPE_PACKS[0];
   return {
     free: FREE_TEXT,
-    entry: `${ENVELOPE_TEXT}, no monthly fee (top up from ${sgd(small.amountCents)} for ${small.envelopes})`,
+    entry: `${ENVELOPE_TEXT}, no monthly fee (buy as many as you need)`,
     team: `${ENVELOPE_TEXT} for the whole team, no seats`,
     limit: "As many envelopes as you top up; they never expire. FD AI memberships include 20, 60 or unlimited a month",
   };
@@ -152,9 +151,9 @@ export function signPriceRows(live: boolean): { free: string; entry: string; tea
  * price agreed at S$1.80 an envelope): FD Sign is paid per envelope, not by the month.
  *
  *   envelope   one document sent for signing (one signing request), any number of signers; the signing
- *              code by email, WhatsApp or SMS is included
- *   top-ups    bought outright through Stripe (one-off payment), never expire. The smallest is 5 envelopes,
- *              so Stripe's fixed S$0.50 a payment does not eat a single envelope's price.
+ *              code is included
+ *   buying     0401 (Rachel): one price, S$1.80 an envelope; the buyer chooses how many at Stripe's checkout
+ *              (1 to MAX_ENVELOPES). Paid once, never expire. No bundles.
  *
  * The monthly FD Sign plans (SIGN_PRODUCTS) are no longer sold; anyone already on one keeps it until they
  * cancel. FD AI memberships still include FD Sign. The first FREE_SIGN requests in the first week stay free.
@@ -173,20 +172,20 @@ export interface EnvelopePack {
   blurb: string;
 }
 
-const envelopes = (n: number, blurb: string): EnvelopePack => ({
-  kind: "envelopes",
-  lookupKey: `fdsign_env_${n}`,
-  label: `${n} envelopes`,
-  envelopes: n,
-  amountCents: n * ENVELOPE_CENTS,
-  currency: "SGD",
-  blurb,
-});
+/** 0401: the most envelopes one checkout can buy (Stripe's quantity box) */
+export const MAX_ENVELOPES = 100;
 
+/** 0401 (Rachel, 16 Dec 2026): a single price, S$1.80 an envelope; the quantity is chosen at checkout. */
 export const ENVELOPE_PACKS: EnvelopePack[] = [
-  envelopes(5, "For a contract now and then."),
-  envelopes(10, "For a few documents a month."),
-  envelopes(30, "For teams that send often."),
+  {
+    kind: "envelopes",
+    lookupKey: "fdsign_envelope",
+    label: "Envelopes",
+    envelopes: 1,
+    amountCents: ENVELOPE_CENTS,
+    currency: "SGD",
+    blurb: "Buy as many as you need at checkout.",
+  },
 ];
 
 export function envelopePackByLookupKey(key: string): EnvelopePack | undefined {

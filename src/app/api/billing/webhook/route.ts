@@ -263,7 +263,11 @@ export async function POST(req: NextRequest) {
 
         /* 0399: an FD Sign envelope top-up. Envelopes, not FD AI credits; the session id stops a repeat. */
         if (session.metadata?.product === "fd_sign_envelopes") {
-          const envelopes = Number(session.metadata?.envelopes ?? 0);
+          /* 0401: the buyer chose how many on Stripe's page: envelopes per unit × the quantity paid for */
+          const perUnit = Number(session.metadata?.envelopes ?? 0);
+          const items = await stripe().checkout.sessions.listLineItems(session.id, { limit: 10 });
+          const quantity = items.data.reduce((n, li) => n + (li.quantity ?? 0), 0);
+          const envelopes = perUnit * quantity;
           if (!Number.isInteger(envelopes) || envelopes <= 0) {
             console.error("[webhook] paid envelope session with no envelope count:", session.id);
             return ok("no envelope metadata");
