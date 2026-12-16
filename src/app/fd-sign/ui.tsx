@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { DocRow, DocStatus } from "@/lib/sign/mine";
 import { colour } from "@/lib/sign/boxes";
-import { FREE_SIGN } from "@/lib/billing/sign-plans";
+import { ENVELOPE_PACKS, ENVELOPE_TEXT, FREE_SIGN } from "@/lib/billing/sign-plans";
 
 /* Shared bits for the FD Sign pages: icons, the header strip, the sidebar,
    status pills, avatars, dates, and the My documents data. */
@@ -292,6 +292,11 @@ export function Head({ q, onQ, tab = "docs" }: { q?: string; onQ?: (v: string) =
         <span className="fds-sp" />
       )}
       {onQ && <span className="fds-sp" />}
+      {/* 0403: always one click from the dashboard to buying envelopes */}
+      <Link href="/billing#fd-sign" className="fds-btn fds-buy-head" title={`Buy envelopes (${ENVELOPE_TEXT})`}>
+        <Ic n="mail" s={16} />
+        <span>Buy envelopes</span>
+      </Link>
       <Link href="/fd-sign/new" className="fds-btn gold">
         <Ic n="plus" s={16} w={2} />
         New request
@@ -392,5 +397,65 @@ export function Side({ data, view, onView, onFolders }: { data: ListData | null;
       </div>
       )}
     </aside>
+  );
+}
+
+/**
+ * 0403 (Lam, 16 Dec): pay at the moment of sending. A sender with no envelopes left can still do every
+ * step; when they press Send, the request is saved as a draft (nothing is lost) and this asks them to buy
+ * envelopes. Stripe brings them back to the draft, which then sends itself.
+ */
+export function BuyEnvelopes({ draftId, onClose }: { draftId: string; onClose: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [busy, onClose]);
+  async function buy() {
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ lookupKey: ENVELOPE_PACKS[0]!.lookupKey, returnTo: `/fd-sign/d/${draftId}` }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!r.ok || !j.url) throw new Error(j.error || "The payment page couldn't be opened. Please try again.");
+      window.location.href = j.url;
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "The payment page couldn't be opened. Please try again.");
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="fb-overlay" style={{ zIndex: 120 }} onClick={(e) => e.target === e.currentTarget && !busy && onClose()}>
+      <div className="fb-modal fds-pay" role="dialog" aria-modal="true" aria-labelledby="fds-pay-title">
+        <span className="fds-pay-ic" aria-hidden="true">
+          <Ic n="mail" s={20} />
+        </span>
+        <h3 id="fds-pay-title">Your document is ready to send</h3>
+        <p className="fb-sub">One last step: add envelopes. One envelope sends one document, to as many people as need to sign it.</p>
+        <div className="fds-pay-price">
+          <strong>{ENVELOPE_TEXT}</strong>
+          <span>No monthly fee · envelopes never expire</span>
+        </div>
+        <p className="fds-pay-saved">
+          <Ic n="check" s={14} w={2.2} /> We&rsquo;ve saved it as a draft, so nothing is lost. After paying, you&rsquo;ll come straight back and it will be sent.
+        </p>
+        {err && <div className="fds-err">{err}</div>}
+        <div className="fds-pay-btns">
+          <button type="button" className="fds-btn lg" onClick={onClose} disabled={busy}>
+            Not now
+          </button>
+          <button type="button" className="fds-btn gold lg" onClick={() => void buy()} disabled={busy}>
+            {busy ? "Opening payment…" : "Buy envelopes and send"}
+          </button>
+        </div>
+        <small className="fds-pay-small">Secure payment by Stripe. Choose how many envelopes on the next page. Your draft stays in My documents if you&rsquo;d rather send it later.</small>
+      </div>
+    </div>
   );
 }

@@ -835,3 +835,21 @@ html[data-theme="dark"] .fck-note b { color: #f3bf4b; }
 .fds-word .fds-word-how { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
 .fds-word .fds-word-how span { padding-left: 10px; }
 .fds-word .fds-word-btn { margin-top: 10px; }
+
+/* 0403: buy envelopes at the moment of sending */
+.fds-pay { width: min(460px, 100%); text-align: left; }
+.fds-pay-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--fds-gold-soft, #fdf3dc); color: var(--fds-gold-tx, #8a5a00); }
+.fds-pay .fb-sub { margin: 0; }
+.fds-pay-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--rule-2, #e5e5e5); }
+.fds-pay-price strong { font-size: 18px; }
+.fds-pay-price span { font-size: 13px; opacity: .75; }
+.fds-pay-saved { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: 13.5px; color: var(--fds-green-tx, #1d6b3a); }
+.fds-pay-saved svg { flex: none; margin-top: 2px; }
+.fds-pay-btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.fds-pay-small { font-size: 12px; opacity: .7; line-height: 1.5; }
+@media (max-width: 520px) { .fds-pay-btns { flex-direction: column-reverse; } .fds-pay-btns .fds-btn { width: 100%; justify-content: center; } }
+.fds-buy-head { margin-right: 8px; }
+@media (max-width: 640px) { .fds-buy-head span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .fds-buy-head { padding: 0 10px; } }
+.fds-word-ack { display: block; margin-top: 10px; }
+.fds-word-ok { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--fds-green-tx, #1d6b3a); }
+.fds-word-ack .fds-word-btn { margin-top: 0; }
