@@ -8,6 +8,7 @@ import { remindDaily } from "@/lib/sign/service";
 import { stalledLine } from "@/lib/sign/stalled";
 
 /**
+ * 0407: the Slack summary below is OFF unless FD_SIGN_STALLED_SLACK=on (the daily reminders always run).
  * GET /api/fd-sign/stalled, once a day (vercel.json, 02:00 UTC = 10am Singapore),
  * 0304: also sends the daily reminders senders asked for (service.remindDaily).
  * with `Authorization: Bearer <CRON_SECRET>`. 0221.
@@ -93,6 +94,10 @@ export async function GET(req: NextRequest) {
   /* 0304: first, the daily reminders a sender asked for ("Remind daily until signed") */
   const store = signStore();
   const reminded = store === "no-secret-key" ? 0 : await remindDaily(store, SITE).catch((e) => (console.error("[fd-sign] daily reminders failed:", e), 0));
+  /* 0407 (Rachel, 17 Dec 2026: "Lets delete these notifs if not relevant or helpful now lets remove this
+     notification first"): the Slack summary is off. The daily reminders above still go out. To bring the
+     summary back, set FD_SIGN_STALLED_SLACK=on in Vercel. */
+  if (process.env.FD_SIGN_STALLED_SLACK?.trim().toLowerCase() !== "on") return NextResponse.json({ ok: true, reminded, stalled_notice: "off" });
   const before = new Date(Date.now() - DAYS * 86_400_000).toISOString();
 
   const s = await db.from("sign_signers").select("envelope_id, position, invited_at, viewed_at, name").eq("status", "invited").lt("invited_at", before).order("invited_at").limit(200);
