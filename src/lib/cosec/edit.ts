@@ -1,3 +1,4 @@
+import { plusYear } from "./billing";
 import type { CosecRules } from "./types";
 import type { CosecCompany, CosecController, CosecDeadlineKind, CosecDocument, CosecInvoice, CosecNomineeDirector, CosecNomineeShareholder, CosecParty, CosecPerson, CosecRequest, CosecRequestStatus, CosecShareholder } from "./types";
 
@@ -199,6 +200,26 @@ export function addInvoice(c: C, inv: CosecInvoice): C {
   return log({ ...c, data: { ...c.data, invoices: [...(c.data.invoices ?? []), x] } }, `Invoice ${x.number} sent`, x.issued);
 }
 
+/** 0411: the retainer invoiced: the invoice is added, and the next billing date moves on a year. */
+export function billRetainer(c: C, inv: CosecInvoice): C {
+  const r = c.data.retainer;
+  need(r?.nextBilling, "Set the retainer's next billing date in Settings first.");
+  const x = addInvoice(c, inv);
+  const issued = x.data.invoices![x.data.invoices!.length - 1].issued;
+  return { ...x, data: { ...x.data, retainer: { ...r!, lastBilled: issued, nextBilling: plusYear(r!.nextBilling!) } } };
+}
+
+/** 0411: a completed request's fee invoiced: the invoice is added and the request remembers it. */
+export function billRequest(c: C, id: string, inv: CosecInvoice): C {
+  const k = (c.data.requests ?? []).findIndex((q) => q.id === id);
+  need(k >= 0, "That request is no longer on the file.");
+  const x = addInvoice(c, inv);
+  const number = x.data.invoices![x.data.invoices!.length - 1].number;
+  const requests = [...(x.data.requests ?? [])];
+  requests[k] = { ...requests[k], invoice: number };
+  return { ...x, data: { ...x.data, requests } };
+}
+
 export function updateInvoice(c: C, i: number, inv: CosecInvoice): C {
   at(c.data.invoices, i, "invoice");
   const x = checkInvoice(inv);
@@ -306,7 +327,7 @@ export function removeNote(c: C, i: number): C {
 }
 
 export type Details = Pick<C, "name" | "uen" | "incorporated" | "companyType" | "registeredOffice" | "fye" | "status" | "tag"> & {
-  retainer?: { period: string; renews?: string; covers?: string[] };
+  retainer?: { period: string; renews?: string; covers?: string[]; fee?: number; nextBilling?: string; lastBilled?: string };
 };
 
 export function updateDetails(c: C, d: Details): C {
@@ -316,7 +337,21 @@ export function updateDetails(c: C, d: Details): C {
   need(!d.incorporated || isDate(d.incorporated), "Choose the date of incorporation.");
   need(!d.uen || /^[0-9A-Z]{9,10}$/.test(d.uen.trim().toUpperCase()), "The UEN should be 9 or 10 letters and numbers.");
   const period = clean(d.retainer?.period);
-  const retainer = period ? { period, renews: clean(d.retainer?.renews), covers: (d.retainer?.covers ?? []).map((x) => clean(x)).filter((x): x is string => !!x) } : undefined;
+  /* 0411: the fee and the billing dates */
+  const fee = d.retainer?.fee;
+  need(fee === undefined || (Number.isFinite(fee) && fee >= 0 && fee < 1_000_000), "The retainer fee should be an amount in S$.");
+  need(!d.retainer?.nextBilling || isDate(d.retainer.nextBilling), "Choose the next billing date.");
+  need(!d.retainer?.lastBilled || isDate(d.retainer.lastBilled), "Choose the last billing date.");
+  const retainer = period
+    ? {
+        period,
+        renews: clean(d.retainer?.renews),
+        covers: (d.retainer?.covers ?? []).map((x) => clean(x)).filter((x): x is string => !!x),
+        ...(fee !== undefined ? { fee } : {}),
+        ...(d.retainer?.nextBilling ? { nextBilling: d.retainer.nextBilling } : {}),
+        ...(d.retainer?.lastBilled ? { lastBilled: d.retainer.lastBilled } : {}),
+      }
+    : undefined;
   const next: C = {
     ...c,
     name: name as string,

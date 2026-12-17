@@ -47,7 +47,7 @@ export const DEMO_COSEC: CosecCompany = {
     invoices: [
       { number: "INV-0001", description: "Annual cosec renewal fee (2026–2027)", amount: 980, currency: "SGD", issued: "2026-10-01", due: "2026-10-08" },
     ],
-    retainer: { period: "2026–2027", renews: "2027-10", covers: ["AGM documents", "Annual return filing"] },
+    retainer: { period: "2026–2027", renews: "2027-10", covers: ["AGM documents", "Annual return filing"], fee: 980, nextBilling: "2027-10-01" },
     history: [
       { date: "2026-09-21", text: "FY2026 pack sent for signing (financial statements, AGM, tax)" },
       { date: "2026-09-22", text: "Signed documents received" },
@@ -90,7 +90,7 @@ export const DEMO_OTHERS: CosecCompany[] = [
         { number: "INV-0101", description: "Annual cosec renewal fee (2026)", amount: 980, currency: "SGD", issued: "2026-01-05", due: "2026-01-12", paid: "2026-01-10" },
         { number: "INV-0102", description: "Share transfer", amount: 150, currency: "SGD", issued: "2026-12-01", due: "2026-12-20" },
       ],
-      retainer: { period: "2026", renews: "2027-01", covers: ["AGM documents", "Annual return filing"] },
+      retainer: { period: "2026", renews: "2027-01", covers: ["AGM documents", "Annual return filing"], fee: 980, nextBilling: "2026-12-28" },
       history: [{ date: "2026-06-20", text: "AGM held and annual return filed with ACRA" }],
     },
   },

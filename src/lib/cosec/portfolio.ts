@@ -2,6 +2,7 @@ import { daysUntil, deadlinesFor, invoiceStatus, nextDeadline, type Deadline } f
 import { officerChecks } from "./checks";
 import { REQUEST_STEPS, openRequests, requestAge, stepOf } from "./requests";
 import type { CosecCompany } from "./types";
+import { toBill, type ToBill } from "./billing";
 
 /**
  * Every client at a glance, for the team's list (0368): what is overdue,
@@ -23,6 +24,8 @@ export type ClientRow = {
   /** Open filings and requests where it is the client's move. */
   withClient: number;
   openRequests: number;
+  /** 0411: invoices to issue (the retainer from 30 days before, completed requests with a fee) */
+  toBill: ToBill[];
 };
 
 export type Upcoming = { company: CosecCompany; deadline: Deadline; days: number };
@@ -42,6 +45,7 @@ export function clientRow(c: CosecCompany, today: string): ClientRow {
     outstanding: open.reduce((n, i) => n + i.amount, 0),
     withClient: d.filter((x) => x.status !== "done" && x.waitingOn === "client").length + openRequests(c).filter((r) => r.waitingOn === "client").length,
     openRequests: openRequests(c).length,
+    toBill: toBill(c, today),
   };
 }
 
@@ -59,8 +63,13 @@ export function portfolio(companies: CosecCompany[], today: string, withinDays =
     overdueInvoices: rows.reduce((n, r) => n + r.overdueInvoices, 0),
     withClient: rows.reduce((n, r) => n + r.withClient, 0),
     openRequests: rows.reduce((n, r) => n + r.openRequests, 0),
+    toBill: rows.reduce((n, r) => n + r.toBill.length, 0),
+    toBillLate: rows.reduce((n, r) => n + r.toBill.filter((b) => b.state === "late").length, 0),
+    toBillAmount: rows.reduce((n, r) => n + r.toBill.reduce((m, b) => m + (b.amount ?? 0), 0), 0),
   };
-  return { rows, upcoming, totals };
+  /* 0411: every invoice to issue, across clients, oldest first */
+  const bills = rows.flatMap((r) => r.toBill.map((bill) => ({ company: r.company, bill }))).sort((a, b) => a.bill.date.localeCompare(b.bill.date));
+  return { rows, upcoming, totals, bills };
 }
 
 /**

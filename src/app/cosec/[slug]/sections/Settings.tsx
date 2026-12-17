@@ -111,6 +111,9 @@ export default function Settings() {
           <dl className="cs-dl">
             <Row k="Period" v={c.data.retainer?.period} />
             <Row k="Renews" v={c.data.retainer?.renews ? day(c.data.retainer.renews) : undefined} />
+            <Row k="Yearly fee" v={c.data.retainer?.fee !== undefined ? `S$${c.data.retainer.fee.toLocaleString("en-SG")}` : undefined} />
+            <Row k="Next billing" v={c.data.retainer?.nextBilling ? day(c.data.retainer.nextBilling) : undefined} />
+            <Row k="Last billed" v={c.data.retainer?.lastBilled ? day(c.data.retainer.lastBilled) : undefined} />
             <div className="full">
               <dt>Covers</dt>
               <dd>{c.data.retainer?.covers?.join(" · ") || "—"}</dd>
@@ -263,6 +266,10 @@ export default function Settings() {
               retainer: {
                 period: str(f, "period"),
                 renews: str(f, "renews") || undefined,
+                /* 0411: Founders Doc's yearly fee and when to bill it */
+                fee: str(f, "fee") ? Number(str(f, "fee").replace(/[^\d.]/g, "")) : undefined,
+                nextBilling: str(f, "nextBilling") || undefined,
+                lastBilled: c.data.retainer?.lastBilled,
                 covers: str(f, "covers")
                   .split(/\n|·/)
                   .map((s) => s.trim())
@@ -273,6 +280,8 @@ export default function Settings() {
         >
           <Field label="Period" name="period" value={c.data.retainer?.period} placeholder="e.g. 2026–2027" hint="Leave empty for no retainer." />
           <Field label="Renews (month)" name="renews" type="month" value={c.data.retainer?.renews?.slice(0, 7)} />
+          <Field label="Yearly fee (S$)" name="fee" value={c.data.retainer?.fee} inputMode="decimal" placeholder="980" hint="Founders Doc's fee, no GST." />
+          <Field label="Next billing date" name="nextBilling" type="date" value={c.data.retainer?.nextBilling} hint="Shows under To bill 30 days before. Moves on a year when the invoice is issued." />
           <TextArea label="Covers (one per line)" name="covers" value={c.data.retainer?.covers?.join("\n")} placeholder={"AGM documents\nAnnual return filing"} />
         </FormModal>
       )}
