@@ -108,6 +108,8 @@ export type CosecRequest = {
   /** Filed or cancelled on. */
   closed?: string;
   ref?: string;
+  /** 0411: the invoice that billed its fee. Absent with a fee and completed: still to bill. */
+  invoice?: string;
 };
 
 /** Register of registrable controllers (s 386AF Companies Act). No ID numbers or addresses are kept here. */
@@ -136,8 +138,9 @@ export type CosecData = {
   filings?: CosecFiling[];
   documents?: CosecDocument[];
   invoices?: CosecInvoice[];
-  /** The retainer: billing period and the month it renews. */
-  retainer?: { period: string; renews?: string; covers?: string[] };
+  /** The retainer: billing period and the month it renews. 0411: Founders Doc's yearly fee (S$, no GST shown),
+   *  the next date to bill it and the last time it was billed (lib/cosec/billing.ts). */
+  retainer?: { period: string; renews?: string; covers?: string[]; fee?: number; nextBilling?: string; lastBilled?: string };
   /** What happened, for the client and the team alike. (Nothing in `data`
    *  is private to the team: a client member can read the whole row.) */
   history?: CosecEvent[];

@@ -490,3 +490,24 @@ test("Bizfile with two share classes and treasury shares: every class, every hol
   /* the single-class wording is unchanged */
   assert.equal(sharesText({ issued: 2000000, amount: 1, currency: "SGD", class: "Ordinary" }, true), "2,000,000 ordinary (S$1) shares");
 });
+
+test("0411 when to bill: the retainer from 30 days before until it is invoiced, then a year on; completed requests with a fee", async () => {
+  const { toBill, plusYear } = await import("./billing");
+  const { billRetainer, billRequest } = await import("./edit");
+  const base = { slug: "acme", name: "Acme Sample Pte. Ltd.", fye: "12-31", data: { retainer: { period: "2026–2027", fee: 980, nextBilling: "2026-12-22" }, invoices: [], requests: [{ id: "R-0001", kind: "Other", title: "Share transfer", status: "filed", waitingOn: "fd", fee: 300, opened: "2026-11-01", closed: "2026-11-20" }] } } as unknown as import("./types").CosecCompany;
+  assert.deepEqual(toBill(base, "2026-11-01").map((b) => b.kind), ["request"], "retainer not yet: more than 30 days ahead");
+  const soon = toBill(base, "2026-12-17");
+  assert.deepEqual(soon.map((b) => [b.kind, b.state, b.amount]), [["request", "now", 300], ["retainer", "soon", 980]]);
+  assert.equal(toBill(base, "2026-12-30").find((b) => b.kind === "retainer")?.state, "late");
+  const billed = billRetainer(base, { number: "INV-2001", description: "Annual cosec retainer (2026–2027)", amount: 980, currency: "SGD", issued: "2026-12-18", due: "2026-12-25" });
+  assert.equal(billed.data.retainer?.nextBilling, "2027-12-22");
+  assert.equal(billed.data.retainer?.lastBilled, "2026-12-18");
+  assert.ok(!toBill(billed, "2026-12-30").some((b) => b.kind === "retainer"), "billed: off the list");
+  const both = billRequest(billed, "R-0001", { number: "INV-2002", description: "Share transfer", amount: 300, currency: "SGD", issued: "2026-12-18", due: "2026-12-25" });
+  assert.equal(both.data.requests?.[0].invoice, "INV-2002");
+  assert.deepEqual(toBill(both, "2026-12-30"), []);
+  assert.equal(plusYear("2028-02-29"), "2029-02-28");
+  /* an invoice issued by hand for the renewal also counts */
+  const byHand = { ...base, data: { ...base.data, requests: [], invoices: [{ number: "INV-1999", description: "Annual renewal fee", amount: 980, issued: "2026-12-01", due: "2026-12-08" }] } } as typeof base;
+  assert.deepEqual(toBill(byHand, "2026-12-17"), []);
+});

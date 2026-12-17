@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { glance, portfolio } from "@/lib/cosec/portfolio";
 import Shell, { PageHead, TEAM_NAV } from "./ui/Shell";
 import Icon from "./ui/Icon";
-import { money } from "./ui/format";
+import { day, money } from "./ui/format";
 import { teamClients } from "./ui/data";
 import ClientsTable, { type ClientListRow } from "./ClientsTable";
 import ExportAll from "./ExportAll";
@@ -62,7 +62,7 @@ export default async function CosecClientsPage() {
   const ours = companies.filter((c) => c.managed !== "self");
   const selfMade = portfolio(companies.filter((c) => c.managed === "self"), today).rows;
   const live = ours.filter((c) => !/archiv/i.test(c.status ?? ""));
-  const { rows, totals } = portfolio(live, today);
+  const { rows, totals, bills } = portfolio(live, today);
   const archived = portfolio(ours.filter((c) => /archiv/i.test(c.status ?? "")), today).rows;
   const toRow = (r: (typeof rows)[number]): ClientListRow => ({
     slug: r.company.slug,
@@ -89,6 +89,8 @@ export default async function CosecClientsPage() {
     { k: "Open requests", big: String(totals.openRequests), s: totals.withClient ? `${totals.withClient} item${totals.withClient === 1 ? "" : "s"} waiting on clients` : "Nothing waiting on clients", icon: "inbox" as const, tone: "" },
     { k: "Filings to act on", big: String(totals.overdue + totals.soon), s: `${totals.overdue} overdue · ${totals.soon} due in 30 days${totals.check ? ` · ${totals.check} to confirm` : ""}`, icon: "calendar" as const, tone: totals.overdue ? "bad" : totals.soon ? "warn" : "" },
     { k: "Outstanding invoices", big: money(totals.outstanding), s: totals.overdueInvoices ? `${totals.overdueInvoices} overdue` : "None overdue", icon: "receipt" as const, tone: totals.overdueInvoices ? "bad" : "" },
+    /* 0411: what to invoice next */
+    { k: "To bill", big: String(totals.toBill), s: totals.toBill ? `${money(totals.toBillAmount)}${totals.toBillLate ? ` · ${totals.toBillLate} late` : ""}` : "Nothing to invoice now", icon: "receipt" as const, tone: totals.toBillLate ? "bad" : totals.toBill ? "warn" : "" },
   ];
 
   return (
@@ -111,7 +113,7 @@ export default async function CosecClientsPage() {
         </div>
       </header>
 
-      <section className="cs-cards">
+      <section className="cs-cards five">
         {tiles.map((t) => (
           <div key={t.k} className={`cs-card tile ${t.tone ?? ""}`}>
             <span className="cs-tile-ic">
@@ -126,6 +128,44 @@ export default async function CosecClientsPage() {
 
       {/* With only a few clients the table below says it better than a chart. */}
       {(live.length >= 5 || (preview && live.length > 1)) && <Glance g={glance(live, today)} />}
+
+      {bills.length > 0 && (
+        <>
+          <PageHead title="To bill" desc="Invoices to issue: each retainer from 30 days before its billing date, and completed requests with a fee. Open the client's Billing page to issue it." />
+          <section className="cs-box flush">
+            <div className="cs-table cs-inv">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Client</th>
+                    <th>What</th>
+                    <th>When</th>
+                    <th className="num">Amount</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bills.map(({ company, bill }) => (
+                    <tr key={company.slug + bill.kind + (bill.requestId ?? "")} className={bill.state === "late" ? "overdue" : ""}>
+                      <td>
+                        <Link href={`/cosec/${company.slug}/billing`}>
+                          <b>{company.name}</b>
+                        </Link>
+                      </td>
+                      <td>{bill.label}</td>
+                      <td className="nowrap">{day(bill.date)}</td>
+                      <td className="num nowrap">{bill.amount !== undefined ? money(bill.amount) : "—"}</td>
+                      <td>
+                        <span className={`cs-pill ${bill.state === "late" ? "bad" : "warn"}`}>{bill.state === "late" ? "Late to bill" : bill.state === "soon" ? "Bill soon" : "Work done · bill now"}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
 
       <PageHead title="Clients" desc="Sorted by the next deadline. Click a client to open its file." />
       <ClientsTable rows={list} today={today} />

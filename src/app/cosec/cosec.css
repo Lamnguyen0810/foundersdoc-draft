@@ -987,3 +987,7 @@ html[data-theme=dark] .cs-hero{background:#131316;outline:1px solid #2a2b30}
   .cs-short .t span{white-space:normal}
   .cs-also a small{display:none}
 }
+/* 0411: five tiles on the all-clients page (To bill added) */
+.cs-cards.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1180px){.cs-cards.five{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:980px){.cs-cards.five{grid-template-columns:1fr 1fr}}

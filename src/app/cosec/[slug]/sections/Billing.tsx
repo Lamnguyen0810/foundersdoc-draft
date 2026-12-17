@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { invoiceStatus } from "@/lib/cosec/deadlines";
-import { addInvoice, markInvoicePaid, markInvoiceUnpaid, removeInvoice, updateInvoice } from "@/lib/cosec/edit";
+import { toBill } from "@/lib/cosec/billing";
+import { addInvoice, billRequest, billRetainer, markInvoicePaid, markInvoiceUnpaid, removeInvoice, updateInvoice } from "@/lib/cosec/edit";
 import type { CosecCompany, CosecInvoice } from "@/lib/cosec/types";
 import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
@@ -14,7 +15,7 @@ import { day, money } from "../../ui/format";
 const amountOf = (f: FormData) => Number(str(f, "amount").replace(/[^\d.]/g, ""));
 const plusDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-function InvoiceForm({ inv, title, submit, onClose, change }: { inv?: CosecInvoice; title: string; submit: string; onClose: () => void; change: (x: CosecInvoice) => (c: CosecCompany) => CosecCompany }) {
+function InvoiceForm({ inv, title, submit, onClose, change }: { inv?: Partial<CosecInvoice>; title: string; submit: string; onClose: () => void; change: (x: CosecInvoice) => (c: CosecCompany) => CosecCompany }) {
   const { today } = useFile();
   return (
     <FormModal
@@ -41,6 +42,8 @@ export default function Billing() {
   const year = today.slice(0, 4);
   const paidYear = invoices.filter((x) => x.inv.paid?.startsWith(year)).reduce((n, x) => n + x.inv.amount, 0);
   const r = c.data.retainer;
+  /* 0411: what to invoice next (team only) */
+  const bills = team ? toBill(c, today) : [];
 
   return (
     <>
@@ -62,9 +65,66 @@ export default function Billing() {
         <div className="cs-card">
           <p className="k">Retainer</p>
           <p className="big">{r?.period ?? "—"}</p>
-          <p className="s">{r?.renews ? `Renews ${day(r.renews)}` : team ? "Set it in Settings" : "To confirm"}</p>
+          <p className="s">
+            {r?.renews ? `Renews ${day(r.renews)}` : team ? "Set it in Settings" : "To confirm"}
+            {team && r?.nextBilling ? ` · bill ${r.fee !== undefined ? money(r.fee) + " " : ""}on ${day(r.nextBilling)}` : ""}
+          </p>
         </div>
       </section>
+
+      {team && (
+        <section className="cs-box flush">
+          <div className="cs-box-h">
+            <h3>To bill</h3>
+            <span className="cs-note">{bills.length ? "Issue these invoices" : r?.nextBilling ? `Nothing yet · next retainer bill ${day(r.nextBilling)}` : "Set the retainer's next billing date in Settings"}</span>
+          </div>
+          {bills.length > 0 && (
+            <div className="cs-table cs-inv">
+              <table>
+                <thead>
+                  <tr>
+                    <th>What</th>
+                    <th>When</th>
+                    <th className="num">Amount</th>
+                    <th>Status</th>
+                    <th className="act" aria-label="Actions" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {bills.map((b) => (
+                    <tr key={b.kind + (b.requestId ?? "")} className={b.state === "late" ? "overdue" : ""}>
+                      <td>
+                        <b>{b.label}</b>
+                        {b.requestId ? <span className="cs-note"> · {b.requestId}</span> : null}
+                      </td>
+                      <td className="nowrap">{day(b.date)}</td>
+                      <td className="num nowrap">{b.amount !== undefined ? <b>{money(b.amount)}</b> : "—"}</td>
+                      <td>
+                        <span className={`cs-pill ${b.state === "late" ? "bad" : "warn"}`}>{b.state === "late" ? "Late to bill" : b.state === "soon" ? "Bill soon" : "Work done · bill now"}</span>
+                      </td>
+                      <td className="act">
+                        <ActionButton
+                          label="Issue invoice"
+                          teamOnly
+                          render={(close) => (
+                            <InvoiceForm
+                              title={`Invoice: ${b.label}`}
+                              submit="Add invoice"
+                              inv={{ amount: b.amount, description: b.kind === "retainer" ? `Annual cosec retainer${r?.period ? ` (${r.period})` : ""}` : b.label }}
+                              onClose={close}
+                              change={(inv) => (x) => (b.kind === "retainer" ? billRetainer(x, inv) : billRequest(x, b.requestId!, inv))}
+                            />
+                          )}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="cs-box flush">
         <div className="cs-box-h">
