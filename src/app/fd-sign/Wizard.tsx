@@ -114,6 +114,9 @@ export default function Wizard({
   /* 0403: no envelopes left at Send: the request is saved as this draft, then they're asked to buy */
   const [payFor, setPayFor] = useState<string | null>(null);
   const [converting, setConverting] = useState(false);
+  /* 0409: the PDF came from the FD Sign Word add-in (made by Word on the sender's computer); fetching it */
+  const [fromAddin, setFromAddin] = useState(false);
+  const [fetchingWord, setFetchingWord] = useState(false);
   const [over, setOver] = useState(false);
   const [title, setTitle] = useState("");
   const [folderId, setFolderId] = useState("");
@@ -168,6 +171,7 @@ export default function Wizard({
   async function pick(f: File | undefined | null) {
     setFileErr("");
     setFromDraft(null);
+    setFromAddin(false);
     if (!f) return;
     if (f.size > MAX) return setFileErr("This file is over 10 MB. Please make it smaller and try again.");
     let head = new Uint8Array(await f.slice(0, 5).arrayBuffer());
@@ -499,6 +503,35 @@ export default function Wizard({
     editAsked.current = true;
     void openEdit(editId, asCopy);
   }, [editId, asCopy]);
+  /* 0409: /fd-sign/new?handoff=<code>: the PDF Word made, handed over by the FD Sign Word add-in */
+  const addinCode = params.get("handoff");
+  const addinAsked = useRef(false);
+  useEffect(() => {
+    if (!addinCode || addinAsked.current || !/^[A-Za-z0-9_-]{32}$/.test(addinCode)) return;
+    addinAsked.current = true;
+    void (async () => {
+      setFetchingWord(true);
+      try {
+        const r = await fetch("/api/fd-sign/handoff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "claim", code: addinCode }) });
+        const j = (await r.json().catch(() => ({}))) as { name?: string; url?: string; error?: string };
+        if (!r.ok || !j.url) throw new Error(j.error || "The document from Word couldn't be opened. Please press Send for signing in Word again.");
+        const f = await fetch(j.url);
+        if (!f.ok) throw new Error("The document from Word isn't there any more. Please press Send for signing in Word again.");
+        const file = new File([await f.blob()], j.name || "Document.pdf", { type: "application/pdf" });
+        setFetchingWord(false);
+        await pick(file);
+        setFromAddin(true);
+        void fetch("/api/fd-sign/handoff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "done", code: addinCode }) }).catch(() => {});
+      } catch (e) {
+        setFileErr(e instanceof Error ? e.message : "The document from Word couldn't be opened.");
+      } finally {
+        setFetchingWord(false);
+        /* the code works once: take it out of the address bar */
+        router.replace("/fd-sign/new", { scroll: false });
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the link's code
+  }, [addinCode]);
   const wanted = params.get("draft");
   const asked = useRef(false);
   useEffect(() => {
@@ -690,7 +723,7 @@ export default function Wizard({
               <div className="ic">
                 <Ic n="up" s={26} w={1.8} />
               </div>
-              <b>{converting ? "Turning your Word file into a PDF…" : file ? "Drop a different file here" : "Drop your document here"}</b>
+              <b>{fetchingWord ? "Opening your document from Word…" : converting ? "Turning your Word file into a PDF…" : file ? "Drop a different file here" : "Drop your document here"}</b>
               <p>PDF or Word (.docx) · up to 10 MB</p>
               <p className="fds-drop-hint">PDF keeps your exact layout. Word keeps the words, not the exact fonts and spacing.</p>
               <span className="fds-btn ink">Choose a file</span>
@@ -733,6 +766,11 @@ export default function Wizard({
             {editing && (
               <div className="fds-err" style={{ background: "var(--fds-gold-soft)", color: "var(--fds-gold-tx)" }}>
                 Editing a saved draft. Change anything, then <b>Save as draft</b> again (it replaces the old one) or <b>Send for signing</b>. Nobody has been emailed.
+              </div>
+            )}
+            {fromAddin && file && !converted && (
+              <div className="fds-err fds-word" style={{ background: "var(--fds-green-soft)", color: "var(--fds-green-tx)" }}>
+                <b>✓ Exact copy from Word.</b> Word made this PDF on your computer, so it looks exactly like your document: fonts, spacing, logos, headers and footers.
               </div>
             )}
             {converted && file && (

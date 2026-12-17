@@ -60,6 +60,11 @@ const PUBLIC_PATHS = [
   "/api/esop/choice",
   // 0221: the daily "waiting more than 2 days" FD Sign summary, Vercel Cron with CRON_SECRET (app/api/fd-sign/stalled).
   "/api/fd-sign/stalled",
+  // 0409: the FD Sign Word add-in, inside Word, has no FD session. It only gets a one-time code that a
+  // signed-in sender must claim within 15 minutes (lib/sign/handoff.ts). The add-in's own pages are
+  // static files under /word-addin.
+  "/api/word-addin",
+  "/word-addin",
   // 0236: the daily FD Sign status emails (premium senders), Vercel Cron with CRON_SECRET (app/api/fd-sign/status-emails).
   "/api/fd-sign/status-emails",
   // Automated SEO research sends its findings here with a private key; the
@@ -196,7 +201,9 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     if (isPublic(request.nextUrl.pathname)) return NextResponse.next({ request });
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", request.nextUrl.pathname);
+    /* 0409: a document handed over from Word (/fd-sign/new?handoff=<code>) keeps its code through sign-in */
+    const handoff = request.nextUrl.pathname === "/fd-sign/new" ? request.nextUrl.searchParams.get("handoff") : null;
+    url.searchParams.set("next", handoff && /^[A-Za-z0-9_-]{32}$/.test(handoff) ? `/fd-sign/new?handoff=${handoff}` : request.nextUrl.pathname);
     url.searchParams.set("error", "auth-unavailable");
     return NextResponse.redirect(url);
   }

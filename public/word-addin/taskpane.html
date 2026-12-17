@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FD Sign</title>
+<!-- 0409: FD Sign for Word. Word makes the PDF on this computer (Office.FileType.Pdf), so the copy is exact.
+     It goes to FD Sign through a one-time code (api/word-addin/handoff), then FD Sign opens with it. -->
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  :root { --gold: #f3bf4b; --tx: #161616; --mute: #5c5c63; --line: #e4e4e7; --ok: #1d6b3a; --okbg: #e8f5ec; --err: #a4262c; --errbg: #fdecec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 18px; font-family: "Segoe UI", -apple-system, Inter, Roboto, Arial, sans-serif; color: var(--tx); background: #fff; font-size: 14px; line-height: 1.5; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .brand i { width: 30px; height: 30px; border-radius: 7px; background: #0f0f0f; color: var(--gold); display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 12px; }
+  .brand b { font-size: 16px; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; color: var(--mute); }
+  ul { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 8px; }
+  li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+  li::before { content: "✓"; color: var(--gold); font-weight: 700; }
+  button { width: 100%; height: 44px; border: 0; border-radius: 10px; background: var(--gold); color: #141416; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  .tip { margin-top: 14px; font-size: 12.5px; color: var(--mute); }
+  .box { margin-top: 16px; padding: 12px 14px; border-radius: 10px; font-size: 13.5px; }
+  .box.ok { background: var(--okbg); color: var(--ok); }
+  .box.err { background: var(--errbg); color: var(--err); }
+  .box.wait { background: #f4f4f5; color: var(--tx); }
+  .box a { color: inherit; font-weight: 600; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="brand"><i>FD</i><b>FD Sign</b></div>
+  <h1>Send this document for signing</h1>
+  <p>Word makes the PDF here on your computer, so it looks exactly like your document. FD Sign then opens in your browser to add the signers.</p>
+  <ul>
+    <li>Same fonts, spacing, logos, headers and footers</li>
+    <li>You add signers and signature boxes in FD Sign</li>
+    <li>Nothing is sent to anyone until you press Send there</li>
+  </ul>
+  <button id="go" disabled>Send for signing</button>
+  <p class="tip">Before you start: accept or reject any tracked changes and remove comments, as they can appear in the PDF.</p>
+  <div id="msg" class="box" hidden></div>
+
+<script>
+(function () {
+  var MAX = 10 * 1024 * 1024;
+  var btn = document.getElementById("go");
+  var msg = document.getElementById("msg");
+
+  function show(kind, html) {
+    msg.className = "box " + kind;
+    msg.innerHTML = html;
+    msg.hidden = false;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
+  }
+
+  /* Word gives the PDF in slices: read them one after another */
+  function wordPdf(done) {
+    var ipad = Office.context.platform === Office.PlatformType.iOS;
+    Office.context.document.getFileAsync(Office.FileType.Pdf, { sliceSize: ipad ? 65536 : 4194304 }, function (res) {
+      if (res.status !== Office.AsyncResultStatus.Succeeded) return done(new Error(res.error && res.error.message ? res.error.message : "Word couldn't make the PDF."));
+      var file = res.value, parts = [], i = 0;
+      function next() {
+        if (i >= file.sliceCount) {
+          file.closeAsync(function () {});
+          return done(null, new Blob(parts, { type: "application/pdf" }));
+        }
+        file.getSliceAsync(i, function (s) {
+          if (s.status !== Office.AsyncResultStatus.Succeeded) {
+            file.closeAsync(function () {});
+            return done(new Error("Word couldn't finish the PDF. Please try again."));
+          }
+          parts.push(new Uint8Array(s.value.data));
+          i++;
+          next();
+        });
+      }
+      next();
+    });
+  }
+
+  function docName() {
+    var url = (Office.context.document && Office.context.document.url) || "";
+    try { url = decodeURIComponent(url); } catch (e) {}
+    return url.split(/[\\/]/).pop() || "Document";
+  }
+
+  function openFdSign(url) {
+    try {
+      if (Office.context.requirements.isSetSupported("OpenBrowserWindowApi", "1.1")) {
+        Office.context.ui.openBrowserWindow(url);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function go() {
+    btn.disabled = true;
+    show("wait", "Word is making your PDF…");
+    wordPdf(function (err, pdf) {
+      if (err) { btn.disabled = false; return show("err", esc(err.message)); }
+      if (pdf.size > MAX) { btn.disabled = false; return show("err", "This PDF is over 10 MB. Please make the document smaller (for example, compress pictures) and try again."); }
+      show("wait", "Sending it securely to FD Sign…");
+      fetch("/api/word-addin/handoff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: docName() }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.code) throw new Error(j.error || "FD Sign couldn't get ready. Please try again."); return j; }); })
+        .then(function (j) {
+          var fd = new FormData();
+          fd.append("cacheControl", "3600");
+          fd.append("", pdf, "document.pdf");
+          return fetch(j.uploadUrl, { method: "PUT", headers: { "x-upsert": "false" }, body: fd }).then(function (r) {
+            if (!r.ok) throw new Error("The PDF couldn't be sent to FD Sign. Please try again.");
+            return j.code;
+          });
+        })
+        .then(function (code) {
+          var url = location.origin + "/fd-sign/new?handoff=" + encodeURIComponent(code);
+          var opened = openFdSign(url);
+          show("ok", (opened ? "✓ Done. FD Sign has opened in your browser with your document." : "✓ Ready.") +
+            ' If it didn\u2019t open, <a href="' + esc(url) + '" target="_blank" rel="noopener">open FD Sign</a>. The link works once, for 15 minutes.');
+          btn.disabled = false;
+          btn.textContent = "Send again";
+        })
+        .catch(function (e) { btn.disabled = false; show("err", esc(e.message || "Something went wrong. Please try again.")); });
+    });
+  }
+
+  Office.onReady(function (info) {
+    if (info.host !== Office.HostType.Word) return show("err", "Please open this in Word.");
+    if (Office.context.platform === Office.PlatformType.OfficeOnline) {
+      return show("err", "Word on the web can\u2019t make an exact PDF. Please use Word on your computer (Windows or Mac), or save as PDF and upload it at foundersdoc.com/fd-sign.");
+    }
+    btn.disabled = false;
+    btn.addEventListener("click", go);
+  });
+})();
+</script>
+</body>
+</html>
