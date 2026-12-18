@@ -16,6 +16,7 @@ test("fact-check: related documents link to the client's dashboard", () => {
   assert.equal(fcDocHref("acme", "Bizfile as at 13 Jan 2026"), "/cosec/acme/documents?q=Bizfile");
   assert.equal(fcDocHref("acme", "Email of 22 Sep 2026"), "/cosec/acme/emails");
   assert.equal(fcDocHref("acme", "Passport"), "/cosec/acme/kyc");
+  assert.equal(fcDocHref("acme", "KYC: Certificate of Incumbency"), "/cosec/acme/kyc");
   assert.equal(fcDocHref("acme", "Resolutions"), "/cosec/acme/documents?q=Resolutions");
   assert.equal(fcDocHref(null, "Resolutions"), null);
   assert.equal(fcDocHref("../x", "Resolutions"), null);

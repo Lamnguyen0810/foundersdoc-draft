@@ -29,7 +29,7 @@ export function fcProgress(qs: FcQuestion[], answers: Record<string, unknown>): 
 export function fcDocHref(slug: string | null, doc: string): string | null {
   if (!slug || !/^[a-z0-9-]+$/.test(slug)) return null;
   const base = `/cosec/${slug}`;
-  if (/^(passport|proof of address|form 45)/i.test(doc)) return `${base}/kyc`;
+  if (/^(passport|proof of address|form 45|kyc:)/i.test(doc)) return `${base}/kyc`;
   if (/(email|whatsapp) of/i.test(doc)) return `${base}/emails`;
   const inv = doc.match(/INV-\d{4}/);
   const term = inv ? inv[0] : /^bizfile/i.test(doc) ? "Bizfile" : doc;
