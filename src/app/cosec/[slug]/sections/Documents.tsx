@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { addDocument, addDocuments, addRequest, removeDocument, updateDocument } from "@/lib/cosec/edit";
 import { FOLDER_ORDER, documentFromFile, families, latestBizfile, safeFileName, type DocEntry } from "@/lib/cosec/emails";
 import type { CosecCompany, CosecDocument } from "@/lib/cosec/types";
@@ -110,6 +110,12 @@ function Row({ x, latest, earlier, onEdit }: { x: DocEntry; latest: boolean; ear
 export default function Documents({ teamDocs = [], storage = null }: { teamDocs?: CosecDocument[]; storage?: Storage }) {
   const { company: c, team, edit: canEdit, self, today, save } = useFile();
   const [q, setQ] = useState("");
+  /* 0413: a link like documents?q=INV-1213 (from the fact-check page) opens with that search filled in */
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("q");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read the link once
+    if (want) setQ(want.slice(0, 100));
+  }, []);
   const [folder, setFolder] = useState<string | null>(null);
   const [edit, setEdit] = useState<number | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
