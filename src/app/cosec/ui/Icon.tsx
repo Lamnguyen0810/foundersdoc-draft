@@ -42,6 +42,8 @@ const PATHS: Record<string, string> = {
   logout: "M10 4.5H5.5v15H10M14.5 8l4 4-4 4M18.5 12H9.5",
   archive: "M3.5 4.5h17v4h-17zM5 8.5v11h14v-11M10 12.5h4",
   mail: "M3.5 6h17v12.5h-17zM3.5 7.2l8.5 6.3 8.5-6.3",
+  /* 0412: the locked KYC section */
+  lock: "M6 10.5h12V20H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5",
 };
 
 /** Dots drawn as filled circles, so they stay visible at 14–16px. */
