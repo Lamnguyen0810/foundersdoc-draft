@@ -22,7 +22,7 @@ function InvoiceForm({ inv, title, submit, onClose, change }: { inv?: Partial<Co
       title={title}
       submit={submit}
       onClose={onClose}
-      change={(f) => change({ number: str(f, "number"), description: str(f, "description"), amount: amountOf(f), currency: "SGD", issued: str(f, "issued"), due: str(f, "due"), paid: inv?.paid })}
+      change={(f) => change({ number: str(f, "number"), description: str(f, "description"), amount: amountOf(f), currency: "SGD", issued: str(f, "issued"), due: str(f, "due"), paid: inv?.paid, paidUndated: inv?.paidUndated })}
     >
       <Field label="Invoice number" name="number" value={inv?.number} placeholder="e.g. INV-1300" required />
       <Field label="Amount (S$)" name="amount" value={inv?.amount} inputMode="decimal" placeholder="980" required />
@@ -148,7 +148,7 @@ export default function Billing() {
               <tbody>
                 {invoices.map(({ inv, i, st }) => {
                   const paid: MenuItem = {
-                    label: "Mark paid",
+                    label: inv.paidUndated && !inv.paid ? "Add the paid date" : "Mark paid",
                     icon: "check",
                     render: (close) => (
                       <FormModal title={`Mark ${inv.number} paid`} intro={`${money(inv.amount, inv.currency)} · ${inv.description}`} submit="Mark paid" saved="Marked paid" onClose={close} change={(f) => (x) => markInvoicePaid(x, i, str(f, "date"))}>
@@ -171,9 +171,9 @@ export default function Billing() {
                         <b>{money(inv.amount, inv.currency)}</b>
                       </td>
                       <td>
-                        <span className={`cs-pill ${st === "paid" ? "ok" : st === "overdue" ? "bad" : "warn"}`}>{st === "paid" ? `Paid ${day(inv.paid)}` : st === "overdue" ? "Overdue" : "Due"}</span>
+                        <span className={`cs-pill ${st === "paid" ? "ok" : st === "overdue" ? "bad" : "warn"}`}>{st === "paid" ? (inv.paid ? `Paid ${day(inv.paid)}` : "Paid") : st === "overdue" ? "Overdue" : "Due"}</span>
                       </td>
-                      <td className="act">{st === "paid" ? <RowMenu teamOnly items={[editItem, unpaid, cancel]} /> : <RowMenu teamOnly primary={paid} items={[editItem, cancel]} />}</td>
+                      <td className="act">{st === "paid" ? <RowMenu teamOnly items={inv.paid ? [editItem, unpaid, cancel] : [paid, editItem, unpaid, cancel]} /> : <RowMenu teamOnly primary={paid} items={[editItem, cancel]} />}</td>
                     </tr>
                   );
                 })}

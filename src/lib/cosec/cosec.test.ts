@@ -33,6 +33,7 @@ test("not filed and past due is overdue; within 30 days is soon", () => {
 
 test("invoice status", () => {
   assert.equal(invoiceStatus({ due: "2026-10-08" }, "2026-12-10"), "overdue");
+  assert.equal(invoiceStatus({ due: "2026-10-08", paidUndated: true }, "2026-12-10"), "paid", "0415: paid with the date not on file");
   assert.equal(invoiceStatus({ due: "2026-10-08", paid: "2026-10-05" }, "2026-12-10"), "paid");
   assert.equal(invoiceStatus({ due: "2026-12-20" }, "2026-12-10"), "due");
 });
