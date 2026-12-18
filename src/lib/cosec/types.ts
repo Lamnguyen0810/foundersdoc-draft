@@ -73,6 +73,9 @@ export type CosecInvoice = {
   due: string;
   /** "paid" | "due" | "overdue" is worked out from `paid` and `due`. */
   paid?: string;
+  /** 0415: paid (the invoice shows it settled) but the day is not on file. Shown "Paid" with no date, never
+   *  counted in a year's totals, until the team adds the date. Ignored once `paid` is set. */
+  paidUndated?: boolean;
 };
 
 /** `by`: the initials of the team member who made the change (0373), shown to the team only. */

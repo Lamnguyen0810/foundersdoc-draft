@@ -191,7 +191,7 @@ function checkInvoice(inv: CosecInvoice): CosecInvoice {
   need(isDate(inv.issued) && isDate(inv.due), "Choose the issue and due dates.");
   need(inv.due >= inv.issued, "The due date is before the issue date.");
   need(!inv.paid || isDate(inv.paid), "Choose the date it was paid.");
-  return { number: number as string, description: clean(inv.description) ?? "Cosec services", amount: Math.round(inv.amount * 100) / 100, currency: inv.currency ?? "SGD", issued: inv.issued, due: inv.due, paid: inv.paid || undefined };
+  return { number: number as string, description: clean(inv.description) ?? "Cosec services", amount: Math.round(inv.amount * 100) / 100, currency: inv.currency ?? "SGD", issued: inv.issued, due: inv.due, paid: inv.paid || undefined, paidUndated: !inv.paid && inv.paidUndated ? true : undefined };
 }
 
 export function addInvoice(c: C, inv: CosecInvoice): C {
@@ -233,14 +233,14 @@ export function markInvoicePaid(c: C, i: number, paid: string): C {
   const inv = at(c.data.invoices, i, "invoice");
   need(isDate(paid), "Choose the date it was paid.");
   const invoices = [...(c.data.invoices ?? [])];
-  invoices[i] = { ...inv, paid };
+  invoices[i] = { ...inv, paid, paidUndated: undefined };
   return log({ ...c, data: { ...c.data, invoices } }, `Invoice ${inv.number} paid`, paid);
 }
 
 export function markInvoiceUnpaid(c: C, i: number): C {
   const inv = at(c.data.invoices, i, "invoice");
   const invoices = [...(c.data.invoices ?? [])];
-  invoices[i] = { ...inv, paid: undefined };
+  invoices[i] = { ...inv, paid: undefined, paidUndated: undefined };
   return { ...c, data: { ...c.data, invoices } };
 }
 

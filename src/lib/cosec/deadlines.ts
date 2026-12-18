@@ -116,8 +116,8 @@ export const nextDeadline = (list: Deadline[]) => list.find((d) => d.status !== 
 /** Days from `today` to `iso` (negative: in the past). */
 export const daysUntil = (iso: string, today: string) => days(iso, today);
 
-export function invoiceStatus(inv: { due: string; paid?: string }, today: string): "paid" | "due" | "overdue" {
-  if (inv.paid) return "paid";
+export function invoiceStatus(inv: { due: string; paid?: string; paidUndated?: boolean }, today: string): "paid" | "due" | "overdue" {
+  if (inv.paid || inv.paidUndated) return "paid";
   return inv.due < today ? "overdue" : "due";
 }
 
