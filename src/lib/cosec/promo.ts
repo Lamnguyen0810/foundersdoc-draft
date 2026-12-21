@@ -11,7 +11,7 @@ export type Promo = { key: "sign" | "esop" | "ai" | "consult"; name: string; kin
 
 export const PROMOS: Promo[] = [
   { key: "sign", name: "FD Sign", kind: "E-signature", line: "Send a document for signing online. Signers need no account: a private link, a one-time code and a full audit trail.", href: "/e-signature", cta: "See FD Sign", icon: "pen" },
-  { key: "esop", name: "FD ESOP", kind: "ESOP dashboard", line: "Your option holders, grants, vesting dates and certificates in one place, with approvals and reminders before each vesting.", href: "/esop-software", cta: "See FD ESOP", icon: "coins" },
+  { key: "esop", name: "FD ESOP", kind: "ESOP dashboard", line: "Your option holders, grants, vesting dates and certificates in one place, with approvals and reminders before each vesting.", href: "/fd-esop", cta: "See FD ESOP", icon: "coins" },
   { key: "ai", name: "FD AI", kind: "Document drafting", line: "Draft an NDA, an employment agreement, a shareholders' agreement and more around your answers, in minutes.", href: "/templates", cta: "Browse the templates", icon: "sparkle" },
   { key: "consult", name: "FD Consult", kind: "Speak to a lawyer", line: "Book a consultation with a Founders Doc lawyer when a matter needs more than a template.", href: "/fd-consult", cta: "Book a consultation", icon: "chat" },
 ];

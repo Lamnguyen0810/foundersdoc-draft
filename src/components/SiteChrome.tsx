@@ -263,7 +263,7 @@ export function AppNav({
             <Link href={signedIn ? "/fd-sign" : "/e-signature"} aria-current={here(signedIn ? "/fd-sign" : "/e-signature")}>
               FD Sign
             </Link>
-            <Link href={signedIn ? "/esop" : "/esop-software"} aria-current={here(signedIn ? "/esop" : "/esop-software")}>
+            <Link href={signedIn ? "/esop" : "/fd-esop"} aria-current={here(signedIn ? "/esop" : "/fd-esop")}>
               ESOP dashboard
             </Link>
             {signedIn && (
@@ -369,7 +369,7 @@ export function AppNav({
             <a href="/#about">Review</a>
             <Link href="/templates">Templates</Link>
             <Link href={signedIn ? "/fd-sign" : "/e-signature"}>FD Sign</Link>
-            <Link href={signedIn ? "/esop" : "/esop-software"}>ESOP dashboard</Link>
+            <Link href={signedIn ? "/esop" : "/fd-esop"}>ESOP dashboard</Link>
             {signedIn && <Link href="/cosec">Cosec dashboard</Link>}
           </div>
           <a href="/#lawyers">Ask a Lawyer</a>
@@ -462,7 +462,7 @@ export function SiteFooter() {
                 <Link href="/e-signature">FD Sign</Link>
               </li>
               <li>
-                <Link href="/esop-software">ESOP dashboard</Link>
+                <Link href="/fd-esop">FD ESOP</Link>
               </li>
             </ul>
           </div>

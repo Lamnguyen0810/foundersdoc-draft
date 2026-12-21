@@ -101,7 +101,7 @@ const OLD_SITE = [
   { source: "/founders-doc-about-us", destination: "/about" },
   /* old blog posts, each to the closest page we have now */
   { source: "/founders-doc-ai-vs-lawyer-can-chatgpts-nda-survive-legal-scrutiny", destination: "/resources/how-to-draft-an-nda-online" },
-  { source: "/employee-share-option-plans-esop-for-startups-explained", destination: "/esop-software" },
+  { source: "/employee-share-option-plans-esop-for-startups-explained", destination: "/fd-esop" },
   { source: "/lucky-shareholders-agreement", destination: "/templates/shareholders-agreement" },
   { source: "/summary-of-shareholder-rights", destination: "/templates/shareholders-agreement" },
   { source: "/hiring-as-a-startup", destination: "/templates/employment-contract" },
@@ -141,6 +141,9 @@ const nextConfig: NextConfig = {
       /* 0341: each article also opened at /<slug> (no /resources/), a second copy Google ranked separately
          (/nda-vs-confidentiality-agreement: 188 impressions at #52). One address: /resources/<slug>. */
       ...RESOURCE_ARTICLES.map((p) => ({ source: `/${p}`, destination: `/resources/${p}`, permanent: true })),
+      /* 0418 (Rachel, 21 Dec 2026): FD ESOP's page is /fd-esop. The old address and anything under it forward there. */
+      { source: "/esop-software", destination: "/fd-esop", permanent: true },
+      { source: "/esop-software/:path*", destination: "/fd-esop", permanent: true },
     ];
   },
   async rewrites() {
