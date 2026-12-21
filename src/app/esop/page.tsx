@@ -11,8 +11,10 @@ import "./esop.css";
      - several              the list, each with what kind it is; Founders Doc admins see every company's
                             and get a link to the master dashboard (/admin/master)
      - none                 the create form first, then how to get added to a company's existing one
-   Anyone signed in can create one for their own company (123). Row-level security decides which
-   companies come back, so this page cannot list one the person may not open. */
+   Anyone signed in could create one for their own company (123). 0419 (supabase/191): while self sign-up is
+   closed, only Founders Doc admins see the create form; everyone else is sent to Contact Founders Doc
+   (/fd-esop#get-started). Row-level security decides which companies come back, so this page cannot list one
+   the person may not open. */
 
 export const metadata = { title: "ESOP dashboards", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -40,18 +42,20 @@ export default async function EsopIndex({ searchParams }: { searchParams: Promis
   else list = (full.data ?? []) as Row[];
   if (list.length === 1 && !wantsNew) redirect(`/esop/${list[0].slug}`);
 
+  const admin = await isAdmin();
+  const canCreate = admin || (await signupOpen(supabase));
+
   if (list.length === 0)
     return (
       <main className="esop-empty">
         <h1>Your ESOP dashboard</h1>
-        <CreateDashboard first />
+        {canCreate ? <CreateDashboard first /> : <ContactFirst />}
         <p className="esop-list-note">
           Does your company already have one? Ask its Admin to add <b>{user.email}</b>, then come back here.
         </p>
       </main>
     );
 
-  const admin = await isAdmin();
   return (
     <main className="esop-empty">
       <h1>ESOP dashboards</h1>
@@ -73,7 +77,26 @@ export default async function EsopIndex({ searchParams }: { searchParams: Promis
           </li>
         ))}
       </ul>
-      <CreateDashboard first={false} />
+      {canCreate && <CreateDashboard first={false} />}
     </main>
+  );
+}
+
+/** 0419 (supabase/191): is self sign-up open? Closed (false) until supabase/191 says otherwise, and before it is run. */
+async function signupOpen(supabase: Awaited<ReturnType<typeof createClient>>): Promise<boolean> {
+  const { data, error } = await supabase.rpc("esop_signup_open");
+  return !error && data === true;
+}
+
+/** 0419: in place of the create form while self sign-up is closed */
+function ContactFirst() {
+  return (
+    <div className="esop-create">
+      <h2>Get started with Founders Doc</h2>
+      <p>New ESOP dashboards are set up with Founders Doc. Tell us a little about your company and your plan, and we will set yours up with you.</p>
+      <Link className="e-btn g" href="/fd-esop#get-started">
+        Contact Founders Doc to get started
+      </Link>
+    </div>
   );
 }

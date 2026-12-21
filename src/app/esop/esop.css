@@ -191,6 +191,7 @@ body:has(.esop) .strip-warn {
 .esop-create input { height: 40px; border: 1px solid #d6d6d6; border-radius: 6px; padding: 0 12px; font: 400 15px Inter, sans-serif; }
 .esop-create .esop-create-err { color: #9a3b30; }
 .esop-create .e-btn { height: 40px; border-radius: 6px; border: 1px solid #f3bf4b; background: #f3bf4b; font: 600 14px Inter, sans-serif; cursor: pointer; }
+.esop-create a.e-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 18px; color: #0f0f0f; text-decoration: none; }
 
 /* /esop, the list of dashboards (0245) */
 .esop-list { list-style: none; margin: 22px auto 0; padding: 0; max-width: 420px; display: grid; gap: 8px; text-align: left; font-family: Inter, -apple-system, "Segoe UI", sans-serif; }
