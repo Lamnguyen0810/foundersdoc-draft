@@ -35,6 +35,8 @@ export interface Product {
   related: { href: string; label: string }[];
   /** schema.org applicationCategory */
   category: string;
+  /** 0418: screenshots of how it looks (made-up company and people), under the hero */
+  gallery?: { src: string; alt: string; caption: string }[];
 }
 
 export const PRODUCTS: Record<"sign" | "esop", Product> = {
@@ -84,17 +86,17 @@ export const PRODUCTS: Record<"sign" | "esop", Product> = {
         : { q: "Is FD Sign free?", a: "You can start free with an FD AI account. Founders Doc clients also use it for documents such as ESOP option certificates." },
     ],
     related: [
-      { href: "/esop-software", label: "ESOP dashboard" },
+      { href: "/fd-esop", label: "FD ESOP" },
       { href: "/templates", label: "Free legal templates" },
       { href: "/draft", label: "Draft with FD AI" },
     ],
     category: "BusinessApplication",
   },
   esop: {
-    slug: "esop-software",
-    name: "ESOP dashboard",
+    slug: "fd-esop",
+    name: "FD ESOP",
     inSentence: "the ESOP dashboard",
-    kicker: "ESOP dashboard",
+    kicker: "FD ESOP · ESOP dashboard",
     title: "ESOP Management Software Singapore | Founders Doc",
     description:
       "Track option holders, vesting dates and certificates in one dashboard, with approvals, vesting alerts and e-signing built in. By Founders Doc's lawyers.",
@@ -103,10 +105,13 @@ export const PRODUCTS: Record<"sign" | "esop", Product> = {
     /* 0245: /esop, not /esop?new=1. /esop takes someone who has a dashboard straight to it and shows the
        create form to someone who has none, so one button is right for both. With ?new=1 a client's own
        team landed on "create" and could not see how to reach the dashboard they already had. */
-    cta: { href: "/esop", label: "Create your ESOP dashboard" },
-    second: { href: "/contact", label: "Or let Founders Doc set it up ›" },
+    /* 0418 (Rachel, 21 Dec 2026): the page is /fd-esop, and sign-up starts with "Contact Founders Doc": a few short
+       questions on the same page (#get-started), then an email written from the answers, to administrator@ with
+       fd.documents@ in cc (app/fd-esop/SignupForm.tsx). */
+    cta: { href: "#get-started", label: "Contact Founders Doc to get started" },
+    second: { href: "#tpl-faq", label: "Read the common questions ›" },
     returning: { text: "Already have a dashboard?", href: "/esop", label: "Open it ›" },
-    small: "Free to start · invite your team after",
+    small: "Free to start · Founders Doc sets it up with you",
     features: [
       { label: "Register of option holders", text: "Each holder's grants, including top-ups, options per tranche, what has vested and what is next, for active holders and leavers." },
       { label: "Vesting worked out for you", text: "Enter each batch's vesting start once; every tranche date follows, with the next vesting and who is in it always on screen." },
@@ -118,9 +123,9 @@ export const PRODUCTS: Record<"sign" | "esop", Product> = {
     ],
     stepsTitle: "Getting started",
     steps: [
-      { t: "Create your dashboard", d: "Sign in with an FD AI account and name your company." },
-      { t: "Add batches and holders", d: "One by one, or import them from a spreadsheet." },
-      { t: "Choose approvers and alerts", d: "Who approves, who can open it, and who is reminded before each vesting." },
+      { t: "Tell us about your plan", d: "Answer a few short questions. Your answers become an email to Founders Doc, ready to send." },
+      { t: "We set up your dashboard", d: "Founders Doc creates it with you and can load your existing register and documents." },
+      { t: "Invite your team", d: "Choose who approves, who can open it, and who is reminded before each vesting." },
     ],
     pointsTitle: "What a well-run ESOP keeps track of",
     points: [
@@ -131,9 +136,17 @@ export const PRODUCTS: Record<"sign" | "esop", Product> = {
     ],
     faqs: [
       { q: "Who is the ESOP dashboard for?", a: "Companies with an employee share option plan, from a first handful of holders to many batches, and the lawyers or finance team who look after it." },
+      { q: "How do we sign up?", a: "Press \"Contact Founders Doc to get started\" on this page and answer a few short questions about your company and your plan. We turn your answers into an email for you to send us, and Founders Doc gets back to you to set up your dashboard." },
+      { q: "How much does it cost?", a: "The dashboard is free to start: the register of option holders, vesting dates, vesting alerts and approvals. Holders' own page and certificates signed online are on Premium. Ask us for Premium pricing when you get in touch." },
+      { q: "We do not have an ESOP yet. Can you help?", a: "Yes. Founders Doc's lawyers can draft your ESOP rules, the board and shareholder resolutions, and the Letters of Grant. Tick \"Draft or review our ESOP documents\" when you contact us." },
+      { q: "We keep our option register in a spreadsheet. Can we move it over?", a: "Yes. Holders and batches can be imported from a spreadsheet, and Founders Doc can load your existing register and documents for you." },
+      { q: "How is vesting worked out?", a: "Enter each batch's vesting start date and number of tranches once. Every tranche date follows from it, so the dashboard always shows what has vested, what vests next and who is in it." },
       { q: "Can my team use it?", a: "Yes. Add people by email as Admin, Editor or View only, and choose who approves certificates and who gets vesting alerts." },
+      { q: "Who approves the option certificates?", a: "The approvers you choose. They approve on the dashboard or straight from an email, without logging in, and the date and approver are recorded." },
       { q: "Can employees see their own options?", a: "On Premium, holder access lets each option holder sign in and see only their own options, vesting dates and documents." },
-      { q: "Can Founders Doc set it up for us?", a: "Yes. Founders Doc can load your existing register and documents and run the vesting process with you. Contact us to arrange it." },
+      { q: "What happens when someone leaves?", a: "Record them as a good or bad leaver with their last day. The dashboard keeps what they hold under your plan rules and moves them to Alumni, so your active register stays accurate." },
+      { q: "Can certificates be signed online?", a: "Yes. Certificates are numbered in sequence and can be signed with FD Sign, Founders Doc's e-signature, then filed on each holder's record." },
+      { q: "Who can see our data?", a: "Only the people you add to your dashboard, and the Founders Doc team looking after it. Files are kept private and open through short-lived links." },
       { q: "Does it replace legal advice on the plan?", a: "No. It keeps your plan's records and process in order. For the plan rules themselves, or a leaver dispute, talk to a Founders Doc lawyer." },
     ],
     related: [
@@ -142,5 +155,11 @@ export const PRODUCTS: Record<"sign" | "esop", Product> = {
       { href: "/templates", label: "Free legal templates" },
     ],
     category: "BusinessApplication",
+    gallery: [
+      { src: "/fd-esop/dashboard.webp", alt: "FD ESOP dashboard: option holders, the option pool and the next vesting", caption: "Every option holder, the option pool and the next vesting at a glance" },
+      { src: "/fd-esop/approve-vesting.webp", alt: "A vesting ready to approve, with who gets a certificate", caption: "Before each vesting: who gets a certificate, ready to approve" },
+      { src: "/fd-esop/holder.webp", alt: "One option holder's grants, tranches and documents", caption: "Each holder's grants, tranches, Letters of Grant and certificates" },
+      { src: "/fd-esop/letters-of-grant.webp", alt: "The Letters of Grant folder", caption: "All the ESOP documents in one place, searchable" },
+    ],
   },
 };

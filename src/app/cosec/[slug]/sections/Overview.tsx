@@ -238,7 +238,7 @@ export default function Overview() {
             <p>Your option holders, grants, vesting dates and certificates in one place.</p>
           </div>
           <div className="cs-esop-cta">
-            <Link className="cs-btn gold" href="/esop-software">
+            <Link className="cs-btn gold" href="/fd-esop">
               See how it works <Icon name="arrow" size={14} />
             </Link>
           </div>
