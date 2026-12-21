@@ -55,6 +55,8 @@ export default async function ClientLayout({ params, children }: { params: Promi
         { href: `${base}/documents`, label: "Documents", icon: "folder" },
         /* 0412: the locked KYC section, the team's only */
         ...(team ? [{ href: `${base}/kyc`, label: "KYC (locked)", icon: "lock" as const }] : []),
+        /* 0424: papers filled in from the file, the team's only */
+        ...(team ? [{ href: `${base}/generate`, label: "Generate document", icon: "file" as const }] : []),
       ],
     },
     {

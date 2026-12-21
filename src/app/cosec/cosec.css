@@ -1058,3 +1058,61 @@ html[data-theme=dark] .cs-hero{background:#131316;outline:1px solid #2a2b30}
 .fc-hero h1 span{color:var(--gold)}
 .fc-hero p{max-width:640px;color:#cfccc4;margin:0;font-size:15px}
 .fc-main{padding-top:20px;padding-bottom:60px}
+
+/* ── Generate document (0424) ─────────────────────────────────────────── */
+.cs .g-privacy{display:flex;align-items:center;gap:6px;margin:0 0 14px}
+.cs .g-group{margin-bottom:14px}
+.cs .g-group h3{margin:0 0 10px;font-size:14px}
+.cs .g-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.cs .g-card{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .12s,background .12s}
+.cs .g-card:hover{border-color:var(--gold-d);background:var(--hover)}
+.cs .g-n{flex:none;width:28px;height:28px;border-radius:8px;background:var(--gold-bg);color:var(--gold-ink);display:grid;place-items:center;font-weight:700;font-size:12.5px}
+.cs .g-t{display:grid;gap:2px;min-width:0;flex:1}
+.cs .g-t b{font-size:13.5px}
+.cs .g-t small{color:var(--mute);font-size:12px;line-height:1.4}
+.cs .g-split{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
+.cs .g-side{display:grid;gap:14px}
+.cs .g-sub{display:flex;align-items:center;gap:6px;margin:0 0 10px;font-size:13.5px}
+.cs .g-from{display:grid;grid-template-columns:70px minmax(0,1fr);gap:4px 10px;margin:0 0 10px;font-size:13px}
+.cs .g-from dt{color:var(--mute)}
+.cs .g-from dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.cs .g-form{grid-template-columns:minmax(0,1fr)}
+.cs .g-blank{margin-top:10px}
+.cs .g-checks{background:var(--warn-bg);border-color:transparent}
+.cs .g-checks h3{color:var(--warn)}
+.cs .g-checks ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13px;color:var(--ink2)}
+.cs .g-steps{margin:0 0 10px;padding-left:18px;list-style:decimal;display:grid;gap:4px;font-size:13px}
+.cs .g-steps a{color:var(--gold-ink);font-weight:600}
+.cs .g-next{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cs .g-next .cs-btn{white-space:normal;text-align:left;font-size:12.5px}
+.cs .g-paper{background:#e9e9e4;border-radius:12px;padding:18px;display:grid;gap:18px;position:sticky;top:12px;max-height:calc(100vh - 100px);overflow:auto}
+.cs .g-page{background:#fff;color:#111;font:12.5px/1.45 Arial,Helvetica,sans-serif;padding:44px 48px;box-shadow:0 1px 3px rgba(0,0,0,.12);min-height:520px}
+.cs .g-page p{margin:0 0 12px;text-align:justify}
+.cs .g-page p.c{text-align:center}
+.cs .g-page p.l{text-align:left}
+.cs .g-page p{white-space:pre-line}
+.cs .g-page p.s{font-size:11px;color:#444}
+.cs .g-page p.b{font-weight:700}
+.cs .g-head{display:grid;justify-items:center;text-align:center;gap:1px;border-bottom:1.5px solid #111;padding-bottom:8px;margin-bottom:16px}
+.cs .g-title{font-weight:700;text-align:center!important}
+.cs .g-h{font-weight:700}
+.cs .g-res{padding-left:28px;margin-bottom:2px}
+.cs .g-res.flat{padding-left:0}
+.cs .g-rt{font-weight:700;margin-bottom:4px!important;text-indent:-28px}
+.cs .g-res.flat .g-rt{text-indent:0}
+.cs .g-rt span{display:inline-block;width:28px;text-indent:0}
+.cs .g-items{list-style:none;margin:0 0 12px;padding:0 0 0 30px;display:grid;gap:8px}
+.cs .g-items li{text-indent:-30px;text-align:justify}
+.cs .g-items li span{display:inline-block;width:30px;text-indent:0}
+.cs .g-lines{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:4px 6px;margin:0 0 12px}
+.cs .g-lines dt{margin:0}
+.cs .g-lines dd{margin:0;overflow-wrap:anywhere}
+.cs .g-table{overflow-x:auto;margin:0 0 12px}
+.cs .g-table table{border-collapse:collapse;width:100%;font-size:11.5px}
+.cs .g-table th,.cs .g-table td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}
+.cs .g-sign{display:grid;grid-template-columns:1fr 1fr;gap:26px 30px;margin:26px 0 14px}
+.cs .g-sign div{display:grid;gap:1px}
+.cs .g-line{display:block;border-bottom:1px solid #111;height:30px;margin-bottom:5px;max-width:230px}
+.cs .g-sign small{font-size:11.5px}
+@media (max-width:1100px){.cs .g-split{grid-template-columns:minmax(0,1fr)}.cs .g-paper{position:static;max-height:none}}
+@media (max-width:600px){.cs .g-page{padding:24px 18px}.cs .g-paper{padding:8px}.cs .g-list{grid-template-columns:minmax(0,1fr)}.cs .g-sign{grid-template-columns:1fr}}
