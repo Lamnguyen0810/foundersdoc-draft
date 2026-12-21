@@ -111,7 +111,7 @@ export const PRODUCTS: Record<"sign" | "esop", Product> = {
     cta: { href: "#get-started", label: "Contact Founders Doc to get started" },
     second: { href: "#tpl-faq", label: "Read the common questions ›" },
     returning: { text: "Already have a dashboard?", href: "/esop", label: "Open it ›" },
-    small: "Free to start · Founders Doc sets it up with you",
+    small: "For Singapore companies · free to start · Founders Doc sets it up with you",
     features: [
       { label: "Register of option holders", text: "Each holder's grants, including top-ups, options per tranche, what has vested and what is next, for active holders and leavers." },
       { label: "Vesting worked out for you", text: "Enter each batch's vesting start once; every tranche date follows, with the next vesting and who is in it always on screen." },
@@ -135,7 +135,8 @@ export const PRODUCTS: Record<"sign" | "esop", Product> = {
       { label: "Leavers", text: "What a good or bad leaver keeps under the plan rules, recorded on the day they leave." },
     ],
     faqs: [
-      { q: "Who is the ESOP dashboard for?", a: "Companies with an employee share option plan, from a first handful of holders to many batches, and the lawyers or finance team who look after it." },
+      { q: "Who is the ESOP dashboard for?", a: "Singapore companies with an employee share option plan, from a first handful of holders to many batches, and the lawyers or finance team who look after it." },
+      { q: "Is it available outside Singapore?", a: "We are starting with Singapore companies. If your company is incorporated elsewhere, choose \"Somewhere else\" when you contact us and we will let you know when FD ESOP is available for you." },
       { q: "How do we sign up?", a: "Press \"Contact Founders Doc to get started\" on this page and answer a few short questions about your company and your plan. We turn your answers into an email for you to send us, and Founders Doc gets back to you to set up your dashboard." },
       { q: "How much does it cost?", a: "The dashboard is free to start: the register of option holders, vesting dates, vesting alerts and approvals. Holders' own page and certificates signed online are on Premium. Ask us for Premium pricing when you get in touch." },
       { q: "We do not have an ESOP yet. Can you help?", a: "Yes. Founders Doc's lawyers can draft your ESOP rules, the board and shareholder resolutions, and the Letters of Grant. Tick \"Draft or review our ESOP documents\" when you contact us." },

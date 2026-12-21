@@ -6,10 +6,14 @@ import {
   HOLDER_COUNTS,
   PLAN_STAGES,
   checkSignup,
+  isSingapore,
   mailtoHref,
   signupEmail,
   type SignupAnswers,
 } from "@/lib/esop/signup-email";
+
+/** 0420: "Somewhere else" picked, country not typed yet */
+const OTHER = " ";
 
 /** 0418: the questions, then the email written from them, ready to send to administrator@ (cc fd.documents@). */
 export default function SignupForm() {
@@ -47,6 +51,16 @@ export default function SignupForm() {
     setReady(false);
   };
   const email = signupEmail(a);
+  /* 0420: Singapore first. "Somewhere else" asks for the country instead of the UEN. */
+  const sg = a.country !== OTHER && isSingapore(a.country);
+  const setWhere = (isSg: boolean) => {
+    setA((x) => ({
+      ...x,
+      country: isSg ? "Singapore" : OTHER,
+      uen: isSg ? x.uen : "",
+    }));
+    setReady(false);
+  };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -127,6 +141,31 @@ export default function SignupForm() {
 
         <fieldset>
           <legend>Your company</legend>
+          <div
+            className="esop-su-where"
+            role="radiogroup"
+            aria-label="Where is your company incorporated?"
+          >
+            <span>Incorporated in</span>
+            <label className={`esop-su-choice ${sg ? "on" : ""}`}>
+              <input
+                type="radio"
+                name="where"
+                checked={sg}
+                onChange={() => setWhere(true)}
+              />
+              Singapore
+            </label>
+            <label className={`esop-su-choice ${!sg ? "on" : ""}`}>
+              <input
+                type="radio"
+                name="where"
+                checked={!sg}
+                onChange={() => setWhere(false)}
+              />
+              Somewhere else
+            </label>
+          </div>
           <div className="esop-su-grid">
             <label>
               <span>
@@ -141,19 +180,40 @@ export default function SignupForm() {
                 required
               />
             </label>
-            <label>
-              UEN (if Singapore)
-              <input value={a.uen} onChange={set("uen")} maxLength={30} />
-            </label>
-            <label>
-              Country of incorporation
-              <input
-                value={a.country}
-                onChange={set("country")}
-                maxLength={60}
-              />
-            </label>
+            {sg ? (
+              <label>
+                <span>
+                  UEN <span className="req">*</span>
+                </span>
+                <input
+                  value={a.uen}
+                  onChange={set("uen")}
+                  maxLength={12}
+                  placeholder="e.g. 202512345K"
+                  autoCapitalize="characters"
+                />
+              </label>
+            ) : (
+              <label>
+                <span>
+                  Country of incorporation <span className="req">*</span>
+                </span>
+                <input
+                  value={a.country === OTHER ? "" : a.country}
+                  onChange={set("country")}
+                  maxLength={60}
+                  placeholder="e.g. United Kingdom"
+                />
+              </label>
+            )}
           </div>
+
+          {!sg && (
+            <p className="esop-su-hint">
+              FD ESOP is for Singapore companies for now. Send us your details
+              and we will let you know when it is available for you.
+            </p>
+          )}
         </fieldset>
 
         <fieldset>

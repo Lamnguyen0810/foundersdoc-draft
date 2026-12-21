@@ -36,6 +36,11 @@ export type SignupAnswers = {
   notes?: string;
 };
 
+/** 0420 (Rachel, 21 Dec 2026: "we start with SG first"): FD ESOP is for Singapore companies for now. */
+export const isSingapore = (country: string | undefined) => !country || /^\s*(singapore|sg)\s*$/i.test(country);
+/** A Singapore UEN: 9 digits + letter (company, e.g. 202512345K), 8 digits + letter (business), or T08LL1234A. */
+export const isUen = (v: string | undefined) => /^(\d{9}[A-Z]|\d{8}[A-Z]|[TSR]\d{2}[A-Z]{2}\d{4}[A-Z])$/.test((v ?? "").trim().toUpperCase());
+
 const clean = (v: string | undefined, max = 200) => (v ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, max);
 
 /** Missing or wrong answers, as short messages (empty: ready). */
@@ -44,6 +49,9 @@ export function checkSignup(a: SignupAnswers): string[] {
   if (clean(a.name).length < 2) out.push("Add your name.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean(a.email))) out.push("Add a valid email address.");
   if (clean(a.company).length < 2) out.push("Add your company's name.");
+  if (isSingapore(a.country)) {
+    if (!isUen(a.uen)) out.push("Add your company's UEN (e.g. 202512345K).");
+  } else if (clean(a.country).length < 2) out.push("Add the country your company is incorporated in.");
   if (!clean(a.stage)) out.push("Choose where your ESOP is at.");
   return out;
 }
@@ -58,8 +66,8 @@ export function signupEmail(a: SignupAnswers): { to: string; cc: string; subject
     "We would like to set up an FD ESOP dashboard. Our details are below.",
     "",
     line("Company", company, 120),
-    line("UEN", a.uen, 30),
-    line("Country of incorporation", a.country, 60),
+    isSingapore(a.country) ? line("UEN", clean(a.uen, 30).toUpperCase(), 30) : null,
+    line("Country of incorporation", isSingapore(a.country) ? "Singapore" : a.country, 60),
     line("Contact", [clean(a.name, 80), clean(a.role, 80)].filter(Boolean).join(", "), 170),
     line("Email", a.email, 120),
     line("Phone", a.phone, 40),
@@ -73,7 +81,8 @@ export function signupEmail(a: SignupAnswers): { to: string; cc: string; subject
   ]
     .filter((x): x is string => x !== null)
     .join("\n");
-  return { to: SIGNUP_TO, cc: SIGNUP_CC, subject: `FD ESOP dashboard: sign-up request from ${company}`, body };
+  const subject = isSingapore(a.country) ? `FD ESOP dashboard: sign-up request from ${company}` : `FD ESOP dashboard: request from ${company} (${clean(a.country, 60)})`;
+  return { to: SIGNUP_TO, cc: SIGNUP_CC, subject, body };
 }
 
 export function mailtoHref(e: { to: string; cc: string; subject: string; body: string }): string {

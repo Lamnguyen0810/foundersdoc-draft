@@ -36,3 +36,9 @@
 }
 .esop-su-intro { margin: 4px 0 4px; max-width: 760px; color: var(--grey-5); }
 #get-started { scroll-margin-top: calc(var(--nav-h) + 16px); }
+/* 0420: Singapore first */
+.esop-su-where { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 14px; color: var(--grey-5); }
+.esop-su-where > span { margin-right: 4px; }
+.esop-su .esop-su-where label.esop-su-choice { padding: 8px 12px; }
+.esop-su-hint { margin: 0; font-size: 13.5px; color: var(--grey-5); background: var(--grey-1); border-radius: 8px; padding: 10px 12px; }
+.fe-card .esop-su .esop-su-hint { color: #555; background: #f4f4f4; text-align: left; margin: 0; }

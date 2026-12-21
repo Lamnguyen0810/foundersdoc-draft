@@ -48,7 +48,7 @@ export default function FdEsopPage() {
       <section className="fe-hero">
         <div className="fe-side">
           <div>
-            <p className="fe-eye">FD ESOP · ESOP dashboard</p>
+            <p className="fe-eye">FD ESOP · For Singapore companies</p>
             <h1>Your share option plan, in one secure place.</h1>
             <p className="fe-lead">{p.lead}</p>
             <ul className="fe-list">
@@ -129,7 +129,7 @@ export default function FdEsopPage() {
           <div>
             <p className="fe-eye">Get started</p>
             <h2>Tell us about your plan.</h2>
-            <p className="fe-lead">A few short questions. We turn your answers into an email for you to send us. Here is what happens next.</p>
+            <p className="fe-lead">A few short questions about your Singapore company. We turn your answers into an email for you to send us. Here is what happens next.</p>
             <ol className="fe-list fe-next">
               {NEXT.map(([icon, t, d]) => (
                 <li key={t}>
