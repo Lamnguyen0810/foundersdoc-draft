@@ -153,6 +153,9 @@ const nextConfig: NextConfig = {
         ...SITE_PAGES.map((p) => ({ source: `/${p}`, destination: `/${p}.html` })),
         // Trailing-slash variants, because links out in the wild have both.
         ...SITE_PAGES.map((p) => ({ source: `/${p}/`, destination: `/${p}.html` })),
+        /* 0423 (Rachel, 21 Dec 2026): the client sign-in's public address. The page itself stays /cosec/access, which
+           keeps working for links already sent. */
+        { source: "/fd-cosec/clients-access", destination: "/cosec/access" },
         { source: "/resources/all", destination: "/resources.html" },
         { source: "/resources/all/", destination: "/resources.html" },
         ...RESOURCE_ARTICLES.map((p) => ({
