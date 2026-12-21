@@ -46,6 +46,20 @@ function monthEnd(d: Date, months: number): Date {
 }
 const days = (a: string, b: string) => Math.round((Date.parse(a) - Date.parse(b)) / 86_400_000);
 
+/** 0421: the four deadlines of one financial year, from its end date ("2027-06-30"). Used by the dashboard and the
+ *  public FD Cosec page's calculator, so both give the same dates. */
+export function deadlineDates(fye: string): { kind: CosecDeadlineKind; title: string; due: string; rule: string }[] {
+  const end = new Date(`${fye}T00:00:00Z`);
+  const ya = end.getUTCFullYear() + 1;
+  const fy = `FY${end.getUTCFullYear()}`;
+  return [
+    { kind: "eci", title: `Estimated chargeable income (ECI) – ${fy}`, due: iso(monthEnd(end, 3)), rule: "Within 3 months of the FYE (IRAS)" },
+    { kind: "agm", title: `AGM – ${fy}`, due: iso(monthEnd(end, 6)), rule: "Within 6 months of the FYE (s 175 Companies Act)" },
+    { kind: "ar", title: `Annual return – ${fy}`, due: iso(monthEnd(end, 7)), rule: "Within 7 months of the FYE (s 197 Companies Act)" },
+    { kind: "tax", title: `Form C-S / C – YA${ya}`, due: `${ya}-11-30`, rule: `30 Nov of YA${ya} (IRAS)` },
+  ];
+}
+
 /**
  * The FYEs from the first one after incorporation up to `upTo` (inclusive of the next one).
  * 0375: a file may say where its record starts (`data.trackFrom`), so a company that
@@ -71,15 +85,7 @@ export function deadlinesFor(c: CosecCompany, today: string, soonDays = 30): Dea
   const doneOf = (fye: string, kind: CosecDeadlineKind): CosecFiling | undefined => filings.find((f) => f.fye === fye && f.kind === kind && f.done);
   const out: Deadline[] = [];
   for (const fye of fyes(c, today)) {
-    const end = new Date(`${fye}T00:00:00Z`);
-    const ya = end.getUTCFullYear() + 1;
-    const fy = `FY${end.getUTCFullYear()}`;
-    const rows: { kind: CosecDeadlineKind; title: string; due: string; rule: string }[] = [
-      { kind: "eci", title: `Estimated chargeable income (ECI) – ${fy}`, due: iso(monthEnd(end, 3)), rule: "Within 3 months of the FYE (IRAS)" },
-      { kind: "agm", title: `AGM – ${fy}`, due: iso(monthEnd(end, 6)), rule: "Within 6 months of the FYE (s 175 Companies Act)" },
-      { kind: "ar", title: `Annual return – ${fy}`, due: iso(monthEnd(end, 7)), rule: "Within 7 months of the FYE (s 197 Companies Act)" },
-      { kind: "tax", title: `Form C-S / C – YA${ya}`, due: `${ya}-11-30`, rule: `30 Nov of YA${ya} (IRAS)` },
-    ];
+    const rows = deadlineDates(fye);
     for (const base of rows) {
       const entry0 = filings.find((f) => f.fye === fye && f.kind === base.kind);
       /* An extension of time moves the due date (never earlier). */

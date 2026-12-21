@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 type Shot = { src: string; alt: string; caption: string; tab: string };
 
 /** 0418: the dashboard, one screen at a time. Turns by itself every few seconds until the visitor picks a tab. */
-export default function Showcase({ shots }: { shots: Shot[] }) {
+export default function Showcase({ shots, address = "foundersdoc.com/esop" }: { shots: Shot[]; address?: string }) {
   const [i, setI] = useState(0);
   const [auto, setAuto] = useState(true);
   useEffect(() => {
@@ -20,7 +20,7 @@ export default function Showcase({ shots }: { shots: Shot[] }) {
   };
   return (
     <div className="fe-show">
-      <div className="fe-tabs" role="tablist" aria-label="Screens of the FD ESOP dashboard">
+      <div className="fe-tabs" role="tablist" aria-label="Screens of the dashboard">
         {shots.map((s, n) => (
           <button key={s.src} type="button" role="tab" id={`fe-tab-${n}`} aria-selected={i === n} aria-controls="fe-shot" className={i === n ? "on" : ""} onClick={() => pick(n)}>
             {s.tab}
@@ -33,7 +33,7 @@ export default function Showcase({ shots }: { shots: Shot[] }) {
           <i />
           <i />
           <i />
-          <span>foundersdoc.com/esop</span>
+          <span>{address}</span>
         </div>
         <div className="fe-imgs">
           {shots.map((s, n) => (

@@ -57,6 +57,10 @@ export default async function CosecAccessPage({ searchParams }: { searchParams: 
           <p className="apv-small">
             The code goes only to that email address. Need help? Reply to any of our emails, or write to <a href="mailto:fd.legal@foundersdoc.com">fd.legal@foundersdoc.com</a>.
           </p>
+          {/* 0421: someone who is not a client yet is sent to FD Cosec's page */}
+          <p className="apv-small">
+            Not a client yet? <a href="/fd-cosec">See FD Cosec and get started ›</a>
+          </p>
         </div>
       </section>
     </main>
