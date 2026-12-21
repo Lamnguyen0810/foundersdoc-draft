@@ -35,11 +35,12 @@ function NoDashboard() {
         </div>
         <p className="cs-note">Founders Doc sets up your dashboard when we act as your company secretary. If we already do, ask us to add this email address to your company&apos;s dashboard.</p>
         <div className="cs-actions">
-          <a className="cs-btn gold" href="/fd-consult">
-            Book a consultation
+          {/* 0421: to FD Cosec's Get started, which writes the email to Founders Doc */}
+          <a className="cs-btn gold" href="/fd-cosec#get-started">
+            Contact Founders Doc to get started
           </a>
-          <a className="cs-btn" href="/contact">
-            Contact us
+          <a className="cs-btn" href="/fd-consult">
+            Book a consultation
           </a>
         </div>
       </section>

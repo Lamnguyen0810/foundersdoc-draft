@@ -154,3 +154,26 @@
 @media (prefers-reduced-motion: reduce) {
   .fe *, .fe *::after { transition: none !important; animation: none !important; }
 }
+
+/* 0421: shared with /fd-cosec: price cards, the calculator's select and 4-way switch, "Also from Founders Doc" */
+.fe-try-in select { font: inherit; font-size: 16px; color: var(--ink); background: var(--white); border: 1px solid var(--grey-3); border-radius: 8px; padding: 10px 12px; width: 100%; }
+.fe-seg.fe-seg4 { grid-template-columns: repeat(4, 1fr); }
+.fe-dl li { grid-template-columns: 14px 1.3fr 1fr 1.6fr auto; }
+.fe-prices { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.fe-prices > li { display: grid; align-content: start; gap: 8px; padding: 22px; border: 1px solid var(--grey-2); border-radius: 12px; background: var(--white); transition: transform 0.2s var(--ease), box-shadow 0.2s; }
+.fe-prices > li:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(var(--shadow), 0.08); }
+.fe-prices > li.main { border-color: var(--gold-deep); background: linear-gradient(180deg, var(--gold-soft), var(--white) 60%); }
+.fe-prices .nm { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--grey-5); }
+.fe-prices .pr { font-family: var(--display); font-size: 32px; font-weight: 600; color: var(--ink); }
+.fe-prices .pr small { font-family: var(--sans); font-size: 14px; font-weight: 500; color: var(--grey-5); }
+.fe-prices ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; color: var(--grey-5); font-size: 14.5px; line-height: 1.5; }
+.fe-after { margin-top: 16px; }
+.fe-after a, .fe-also a { color: var(--ink); text-decoration: underline; }
+.fe-also { margin: 22px 0 0; font-size: 14px; color: var(--grey-5); }
+@media (max-width: 960px) { .fe-prices { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .fe-dl li { grid-template-columns: 14px 1fr auto; }
+  .fe-dl .d { grid-column: 2; grid-row: 2; }
+  .fe-dl .n { grid-column: 2; grid-row: 3; }
+  .fe-dl .s { grid-column: 3; grid-row: 1; }
+}

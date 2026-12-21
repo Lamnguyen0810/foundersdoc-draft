@@ -174,6 +174,9 @@ export default function FdEsopPage() {
             Contact Founders Doc to get started <span aria-hidden="true">→</span>
           </a>
         </section>
+        <p className="fe-also">
+          Also from Founders Doc: <Link href="/fd-cosec">FD Cosec</Link> · <Link href="/e-signature">FD Sign</Link> · <a href="/fd-consult">FD Consult</a> · <a href="/fd-menu">FD Menu</a>
+        </p>
         <p className="fe-disc">
           This page is general information, not legal advice. For advice on your plan, <Link href="/fd-consult">talk to a Founders Doc lawyer</Link>.
         </p>

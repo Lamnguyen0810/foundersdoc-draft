@@ -101,11 +101,12 @@ export default async function StartPage() {
           <p className="cs-note">
             <b>Not open yet.</b> We are getting this ready. In the meantime, we would be glad to help you directly.
           </p>
-          <a className="cs-btn gold" href="/fd-consult">
-            Book a consultation
+          {/* 0421: to FD Cosec's Get started, which writes the email to Founders Doc */}
+          <a className="cs-btn gold" href="/fd-cosec#get-started">
+            Contact Founders Doc to get started
           </a>
-          <a className="cs-btn" href="/contact">
-            Contact us
+          <a className="cs-btn" href="/fd-consult">
+            Book a consultation
           </a>
         </Intro>
       )}
