@@ -115,7 +115,8 @@ const companyOf = (c: CosecCompany, extra?: string[]) => ({ name: c.name, uen: c
 /** "Zarvo Pay - Directors resolutions - FS and AGM - 30 June 2025.docx": letters, digits, spaces, dots and dashes only. */
 const fileName = (c: CosecCompany, title: string, date?: string) => {
   const safe = (x: string) => x.replace(/[^A-Za-z0-9 .-]+/g, "").replace(/\s+/g, " ").trim();
-  return `${safe((c.data.shortName || c.name).replace(/\b(Pte\.?|Ltd\.?|Private|Limited)(?=\s|$)/gi, ""))} - ${safe(title)}${date && longDate(date, "") ? ` - ${longDate(date, "")}` : ""}.docx`.replace(/\s+-\s+-\s+/g, " - ");
+  const name = `${safe((c.data.shortName || c.name).replace(/\b(Pte\.?|Ltd\.?|Private|Limited)(?=\s|$)/gi, ""))} - ${safe(title)}${date && longDate(date, "") ? ` - ${longDate(date, "")}` : ""}`.replace(/\s+-\s+-\s+/g, " - ");
+  return `${name.replace(/[\s.-]+$/, "")}.docx`;
 };
 
 const lodge = (n: string): Block => ({
@@ -179,12 +180,24 @@ const agmDefaults = (c: CosecCompany, today: string): Values => ({
 const audited = (v: Values) => v.audit === "audited";
 const fsWords = (v: Values) =>
   `the ${audited(v) ? "audited" : "unaudited"} financial statements of the Company for the financial year ended ${longDate(v.fyEnd)}, together with the Directors' Statement${audited(v) ? " and the Independent Auditor's Report" : ""}`;
-const reelectWords = (v: Values) => {
-  const names = (v.reelect ?? "")
+/** "Chris Lane, Jamie Ng and Alex Koh". */
+export const andList = (names: string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const reelectNames = (v: Values) =>
+  (v.reelect ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  return names.length ? `${names.join(", ")}, ${names.length === 1 ? "who retires" : "who retire"} under the Constitution of the Company and, being eligible, ${names.length === 1 ? "offers himself or herself" : "offer themselves"} for re-election` : "the Directors retiring under the Constitution of the Company who, being eligible, offer themselves for re-election";
+/** The re-election item: in the notice ("To re-elect …") or as a resolution ("… be re-elected as …"). */
+const reelectText = (v: Values, notice: boolean) => {
+  const names = reelectNames(v);
+  if (!names.length)
+    return notice
+      ? "To re-elect the Directors retiring under the Constitution of the Company who, being eligible, offer themselves for re-election."
+      : "the Directors retiring under the Constitution of the Company, being eligible, be re-elected as Directors of the Company.";
+  const one = names.length === 1;
+  return notice
+    ? `To re-elect ${andList(names)}, who ${one ? "retires" : "retire"} under the Constitution of the Company and ${one ? "is" : "are"} eligible for re-election.`
+    : `${andList(names)}, who ${one ? "retires" : "retire"} under the Constitution of the Company, be re-elected as ${one ? "a Director" : "Directors"} of the Company.`;
 };
 const agmExtra = (v: Values) => [`Financial year ended ${longDate(v.fyEnd)}`];
 const agmChecks = (c: CosecCompany, v: Values): string[] => {
@@ -199,12 +212,12 @@ const agmChecks = (c: CosecCompany, v: Values): string[] => {
 function agmItems(v: Values, mode: "notice" | "minutes" | "lieu"): { title: string; text: string }[] {
   const said = (notice: string, done: string) => (mode === "notice" ? notice : done);
   const items: { title: string; text: string }[] = [
-    { title: "Financial statements", text: said(`To receive and adopt ${fsWords(v)}.`, `${mode === "lieu" ? "RESOLVED THAT" : "It was resolved that"} ${fsWords(v)} be received and adopted.`) },
+    { title: "Financial statements", text: said(`To receive and adopt ${fsWords(v)}.`, `${mode === "lieu" ? "RESOLVED THAT" : "It was resolved that"} ${fsWords(v)}, be received and adopted.`) },
   ];
   if (v.fees === "yes") items.push({ title: "Directors' fees", text: said("To approve the Directors' fees and other remuneration for the financial year, if any.", `${mode === "lieu" ? "RESOLVED THAT" : "It was resolved that"} the Directors' fees and other remuneration for the financial year, if any, be approved.`) });
   if (num(v.dividend)) items.push({ title: "Dividend", text: said(`To declare a dividend of S$${v.dividend.trim()} per share for the financial year, as recommended by the Directors.`, `${mode === "lieu" ? "RESOLVED THAT" : "It was resolved that"} a dividend of S$${v.dividend.trim()} per share for the financial year, as recommended by the Directors, be declared.`) });
   if (audited(v)) items.push({ title: "Auditor", text: said(`To re-appoint ${or(v.auditor)} as auditor of the Company and to authorise the Directors to fix their remuneration.`, `${mode === "lieu" ? "RESOLVED THAT" : "It was resolved that"} ${or(v.auditor)}, having expressed their willingness to continue in office, be re-appointed as auditor of the Company and that the Directors be authorised to fix their remuneration.`) });
-  items.push({ title: "Re-election of Directors", text: said(`To re-elect ${reelectWords(v)}.`, `${mode === "lieu" ? "RESOLVED THAT" : "It was resolved that"} ${reelectWords(v)} be re-elected as ${(v.reelect ?? "").includes(",") || !v.reelect?.trim() ? "Directors" : "a Director"} of the Company.`) });
+  items.push({ title: "Re-election of Directors", text: said(reelectText(v, true), `${mode === "lieu" ? "RESOLVED THAT" : "It was resolved that"} ${reelectText(v, false)}`) });
   if (mode !== "lieu") items.push({ title: "Any other business", text: said("To transact any other business which may properly be transacted at an Annual General Meeting.", "No other business was brought forward at the meeting.") });
   return items;
 }
@@ -224,7 +237,7 @@ const agmDriw: DocDef = {
   build: (c, v) => {
     const two = directorsOf(c).length >= 2;
     const res: Block[] = [
-      { t: "res", n: "1", title: "Financial statements", text: [`RESOLVED THAT ${fsWords(v)} be and are hereby approved for submission to the members.`, `RESOLVED FURTHER THAT ${two ? "any two Directors" : "the Director"} be and ${two ? "are" : "is"} hereby authorised to sign the Directors' Statement and the statement of financial position for and on behalf of the Board.`] },
+      { t: "res", n: "1", title: "Financial statements", text: [`RESOLVED THAT ${fsWords(v)}, be and are hereby approved for submission to the members.`, `RESOLVED FURTHER THAT ${two ? "any two Directors" : "the Director"} be and ${two ? "are" : "is"} hereby authorised to sign the Directors' Statement and the statement of financial position for and on behalf of the Board.`] },
     ];
     let k = 2;
     res.push({ t: "res", n: String(k++), title: "Dividend", text: [num(v.dividend) ? `RESOLVED THAT a dividend of S$${v.dividend.trim()} per share for the financial year ended ${longDate(v.fyEnd)} be recommended to the members for approval.` : `RESOLVED THAT no dividend be recommended for the financial year ended ${longDate(v.fyEnd)}.`] });
@@ -480,7 +493,7 @@ const firstBoard: DocDef = {
           blocks: [
             ...driwHead(c),
             { t: "res", n: "1", title: "Incorporation and Constitution", text: [`NOTED THAT the Company was incorporated in Singapore on ${longDate(v.incorporated)} under the Companies Act 1967 with Unique Entity Number ${or(c.uen, SHORT_BLANK)}. The notice of incorporation and the Constitution of the Company were tabled.`] },
-            { t: "res", n: "2", title: d.length === 1 ? "First Director" : "First Directors", text: [`NOTED THAT ${d.length ? d.map((p) => p.name).join(", ") : BLANK} ${d.length === 1 ? "was" : "were"} named as the first ${d.length === 1 ? "Director" : "Directors"} of the Company and ${d.length === 1 ? "has" : "have"} consented to act.`] },
+            { t: "res", n: "2", title: d.length === 1 ? "First Director" : "First Directors", text: [`NOTED THAT ${d.length ? andList(d.map((p) => p.name)) : BLANK} ${d.length === 1 ? "was" : "were"} named as the first ${d.length === 1 ? "Director" : "Directors"} of the Company and ${d.length === 1 ? "has" : "have"} consented to act.`] },
             { t: "res", n: "3", title: "Secretary", text: [`RESOLVED THAT ${or(v.secretary)}, having consented to act, be and is hereby appointed as Secretary of the Company with effect from ${longDate(v.incorporated)}.`] },
             { t: "res", n: "4", title: "Registered office", text: [`RESOLVED THAT the registered office of the Company be situated at ${or(c.registeredOffice)}.`] },
             {
@@ -910,7 +923,7 @@ const resignationLetter: DocDef = {
         blocks: [
           { t: "p", text: longDate(v.letter) },
           { t: "p", text: `The Board of Directors\n${c.name}\n${or(c.registeredOffice)}` },
-          { t: "p", text: "Dear Sirs,", bold: false },
+          { t: "p", text: "Dear Directors," },
           { t: "p", text: "RESIGNATION AS DIRECTOR", bold: true },
           { t: "p", text: `I hereby give notice of my resignation as a Director of ${c.name}${c.uen ? ` (UEN ${c.uen})` : ""} with effect from ${longDate(v.from)}.` },
           ...(v.noclaim === "no" ? [] : [{ t: "p" as const, text: "I confirm that I have no claim of any kind against the Company, whether for compensation for loss of office or otherwise." }]),
@@ -931,10 +944,13 @@ const allotInputs = (): Input[] => [
   { key: "cert", label: "Share certificate no. (optional)", kind: "text" },
 ];
 const allotDefaults = (c: CosecCompany): Values => ({ allottee: "", shares: "", cls: shareClass(c), price: "", currency: c.data.shares?.currency ?? "SGD", cert: "" });
-const allotWords = (v: Values) => {
+/** "50,000 ordinary shares in the capital of the Company" and "to X at SGD 2.00 per share, payable in cash". */
+const allotShares = (v: Values) => {
   const n = num(v.shares);
-  return `${n ? count(n) : SHORT_BLANK} ${or(v.cls, "Ordinary").toLowerCase()} ${shareWord(n)} in the capital of the Company to ${or(v.allottee)} at ${or(v.currency, "SGD")} ${or(v.price, SHORT_BLANK)} per share, payable in cash`;
+  return `${n ? count(n) : SHORT_BLANK} ${or(v.cls, "Ordinary").toLowerCase()} ${shareWord(n)} in the capital of the Company`;
 };
+const allotTo = (v: Values) => `to ${or(v.allottee)} at ${or(v.currency, "SGD")} ${or(v.price, SHORT_BLANK)} per share, payable in cash`;
+const allotWords = (v: Values) => `${allotShares(v)} ${allotTo(v)}`;
 
 const allotMembers: DocDef = {
   id: "allotment-members",
@@ -985,7 +1001,7 @@ const allotDirectors: DocDef = {
             title: "Allotment of shares",
             text: [
               `NOTED THAT the members approved the issue of shares under section 161 of the Companies Act 1967 by resolution dated ${longDate(v.approved)}, and that ${or(v.allottee)} has applied for the shares below.`,
-              `RESOLVED THAT ${allotWords(v)}, be and are hereby allotted and issued, credited as fully paid upon receipt by the Company of the subscription monies.`,
+              `RESOLVED THAT ${allotShares(v)} be and ${num(v.shares) === 1 ? "is" : "are"} hereby allotted and issued ${allotTo(v)}, and credited as fully paid upon receipt by the Company of the subscription monies.`,
               `RESOLVED FURTHER THAT the name of ${or(v.allottee)} be entered in the register of members in respect of those shares, and that share certificate no. ${or(v.cert, SHORT_BLANK)} be issued and signed in accordance with the Constitution.`,
             ],
           },

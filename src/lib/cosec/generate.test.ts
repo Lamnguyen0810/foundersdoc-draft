@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import JSZip from "jszip";
-import { DOCS, GOES_WITH, allText, clean, docById, generate, isCorporate, lastFye, longDate } from "./generate";
+import { DOCS, GOES_WITH, allText, andList, clean, docById, generate, isCorporate, lastFye, longDate } from "./generate";
 import { docxBuffer } from "./generate-word";
 import type { CosecCompany } from "./types";
 
@@ -54,7 +54,7 @@ test("generate: every document builds with its defaults and only current directo
     const text = allText(doc!);
     assert.ok(text.includes("Zarvo Pay Pte. Ltd."), d.id);
     assert.ok(!text.includes("Robin Tay"), `${d.id} names a former director`);
-    assert.match(doc!.file, /^[A-Za-z0-9 .-]+\.docx$/, `${d.id}: ${doc!.file}`);
+    assert.match(doc!.file, /^[A-Za-z0-9 .-]+[A-Za-z0-9]\.docx$/, `${d.id}: ${doc!.file}`);
     for (const x of d.inputs(co)) assert.match(x.key, /^[a-zA-Z]{1,20}$/, `${d.id}.${x.key}`);
   }
   for (const [k, list] of Object.entries(GOES_WITH)) {
@@ -110,6 +110,21 @@ test("generate: the law checks show where they apply", () => {
   const allot = allText(generate(co, "allotment-members", { allottee: "Jamie Ng", shares: "100", price: "1.00" }, today)!);
   assert.match(allot, /section 161/);
   assert.match(allot, /100 ordinary shares in the capital of the Company to Jamie Ng at SGD 1\.00 per share/);
+});
+
+test("generate: the English reads right", () => {
+  assert.equal(andList(["Chris Lane"]), "Chris Lane");
+  assert.equal(andList(["Chris Lane", "Jamie Ng", "Alex Koh"]), "Chris Lane, Jamie Ng and Alex Koh");
+  const one = allText(generate(co, "agm-minutes", { reelect: "Jamie Ng" }, today)!);
+  assert.match(one, /It was resolved that Jamie Ng, who retires under the Constitution of the Company, be re-elected as a Director of the Company\./);
+  const two = allText(generate(co, "agm-notice", { reelect: "Jamie Ng, Chris Lane" }, today)!);
+  assert.match(two, /To re-elect Jamie Ng and Chris Lane, who retire under the Constitution of the Company and are eligible for re-election\./);
+  const fs = allText(generate(co, "agm-directors", { audit: "audited", auditor: "Harlow Pine LLP" }, today)!);
+  assert.match(fs, /Independent Auditor's Report, be and are hereby approved/);
+  assert.match(allText(generate(co, "first-directors", {}, today)!), /NOTED THAT Chris Lane and Jamie Ng were named as the first Directors/);
+  const allot = allText(generate(co, "allotment-directors", { allottee: "Jamie Ng", shares: "1", price: "1.00" }, today)!);
+  assert.match(allot, /RESOLVED THAT 1 ordinary share in the capital of the Company be and is hereby allotted and issued to Jamie Ng/);
+  for (const d of DOCS) assert.doesNotMatch(allText(generate(co, d.id, {}, today)!), /himself or herself|Dear Sirs|\.\.|  /, d.id);
 });
 
 test("generate: typed values are trimmed, capped and only plain keys kept", () => {
