@@ -13,7 +13,7 @@ import "../fd-esop/fd-esop.css";
  * /fd-cosec (0421; Rachel, 21 Dec 2026): FD Cosec's public landing page, in the same design as /fd-esop (which she
  * liked): the dashboard's screens to click through (made-up company and people), a filing-deadline calculator that
  * uses the dashboard's own rules, the prices from FD Menu, the FAQ, and "Contact Founders Doc" on the same page
- * (#get-started) writing the email to administrator@ (cc fd.documents@). Clients sign in at /cosec/access.
+ * (#get-started) writing the email to administrator@ (cc fd.documents@). Clients sign in at /fd-cosec/clients-access (the same page as /cosec/access).
  */
 const TITLE = "Company Secretary Services Singapore | FD Cosec | Founders Doc";
 const DESCRIPTION =
@@ -124,7 +124,7 @@ export default function FdCosecPage() {
           </div>
           <p className="fe-foot">
             Already a client?{" "}
-            <Link href="/cosec/access" className="fe-link">
+            <Link href="/fd-cosec/clients-access" className="fe-link">
               Sign in to your dashboard ›
             </Link>
           </p>
@@ -219,7 +219,7 @@ export default function FdCosecPage() {
           </div>
           <p className="fe-foot">
             Already a client?{" "}
-            <Link href="/cosec/access" className="fe-link">
+            <Link href="/fd-cosec/clients-access" className="fe-link">
               Sign in to your dashboard ›
             </Link>
           </p>

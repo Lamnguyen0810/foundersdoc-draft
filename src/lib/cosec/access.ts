@@ -54,7 +54,7 @@ export async function sendInvite(rawEmail: string, origin: string, slug: string)
   const company = (await dashboardsOf(email)).find((c) => c.slug === slug);
   if (!company) return "not_member";
   const mail = cosecAccessEmail({ company: company.name, shortName: company.shortName, email, origin });
-  const ok = await sendEmail({ kind: "esop_access", to: email, name: "", subject: mail.subject, html: mail.html, text: mail.text, link: `${origin}/cosec/access`, cc: [] });
+  const ok = await sendEmail({ kind: "esop_access", to: email, name: "", subject: mail.subject, html: mail.html, text: mail.text, link: `${origin}/fd-cosec/clients-access`, cc: [] });
   return ok ? "sent" : "failed";
 }
 

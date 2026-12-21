@@ -142,7 +142,8 @@ ${opts.note ? `<p style="margin:6px 0 0 0;font-family:${FONT};font-size:13px;lin
  *  `heroSrc`: where the picture is read from, when it travels inside the email itself (a draft sent by hand). */
 export function cosecAccessEmail(p: { company: string; shortName?: string | null; email: string; name?: string | null; origin?: string; after?: string; heroSrc?: string }) {
   const company = plain(p.company) || "your company";
-  const page = `${p.origin ?? "https://foundersdoc.com"}/cosec/access?email=${encodeURIComponent(p.email)}`;
+  /* 0423 (Rachel, 21 Dec 2026): the sign-in link people see is /fd-cosec/clients-access (the same page as /cosec/access) */
+  const page = `${p.origin ?? "https://foundersdoc.com"}/fd-cosec/clients-access?email=${encodeURIComponent(p.email)}`;
   const bare = page.split("?")[0];
   const shown = bare.replace(/^https?:\/\//, "");
   const subject = `${cosecTag(p.shortName)}: Your Dashboard Access`;

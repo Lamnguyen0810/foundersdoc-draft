@@ -22,9 +22,9 @@ test("access email: the subject uses the short name; the registered name is insi
 
 test("access email: it signs nobody in; the button opens the sign-in page with the email filled in", () => {
   const m = cosecAccessEmail({ company: "Sample Pte. Ltd.", email: "jane.tan+x@client.example", origin: "https://example.test" });
-  assert.match(m.html, /href="https:\/\/example\.test\/cosec\/access\?email=jane\.tan%2Bx%40client\.example"/);
-  assert.match(m.html, /href="https:\/\/example\.test\/cosec\/access\?email=jane\.tan%2Bx%40client\.example&amp;go=documents"/, "a tile opens its own page after sign-in");
-  assert.match(m.html, /href="https:\/\/example\.test\/cosec\/access"/, "the plain address for next time");
+  assert.match(m.html, /href="https:\/\/example\.test\/fd-cosec\/clients-access\?email=jane\.tan%2Bx%40client\.example"/);
+  assert.match(m.html, /href="https:\/\/example\.test\/fd-cosec\/clients-access\?email=jane\.tan%2Bx%40client\.example&amp;go=documents"/, "a tile opens its own page after sign-in");
+  assert.match(m.html, /href="https:\/\/example\.test\/fd-cosec\/clients-access"/, "the plain address for next time");
   assert.doesNotMatch(m.html + m.text, /token|otp|magic/i, "no sign-in link or code in the invitation");
 });
 
