@@ -264,13 +264,12 @@ export function AppNav({
               FD Sign
             </Link>
             <Link href={signedIn ? "/esop" : "/fd-esop"} aria-current={here(signedIn ? "/esop" : "/fd-esop")}>
-              ESOP dashboard
+              {signedIn ? "ESOP dashboard" : "FD ESOP"}
             </Link>
-            {signedIn && (
-              <Link href="/cosec" aria-current={here("/cosec")}>
-                Cosec dashboard
-              </Link>
-            )}
+            {/* 0422: like FD Sign and ESOP: signed out, FD Cosec's page (/fd-cosec); signed in, the dashboard */}
+            <Link href={signedIn ? "/cosec" : "/fd-cosec"} aria-current={here(signedIn ? "/cosec" : "/fd-cosec")}>
+              {signedIn ? "Cosec dashboard" : "FD Cosec"}
+            </Link>
           </Dropdown>
           <a href="/#lawyers">Ask a Lawyer</a>
           <Dropdown label="Services" {...sub("svc")}>
@@ -371,8 +370,8 @@ export function AppNav({
             <a href="/#about">Review</a>
             <Link href="/templates">Templates</Link>
             <Link href={signedIn ? "/fd-sign" : "/e-signature"}>FD Sign</Link>
-            <Link href={signedIn ? "/esop" : "/fd-esop"}>ESOP dashboard</Link>
-            {signedIn && <Link href="/cosec">Cosec dashboard</Link>}
+            <Link href={signedIn ? "/esop" : "/fd-esop"}>{signedIn ? "ESOP dashboard" : "FD ESOP"}</Link>
+            <Link href={signedIn ? "/cosec" : "/fd-cosec"}>{signedIn ? "Cosec dashboard" : "FD Cosec"}</Link>
           </div>
           <a href="/#lawyers">Ask a Lawyer</a>
           <div className="menu-group">
