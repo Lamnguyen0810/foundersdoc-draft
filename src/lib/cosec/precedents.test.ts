@@ -83,13 +83,25 @@ test("precedents: unaudited accounts leave out the auditor and number the rest o
   assert.match(all, /5\. Any Other Business/);
 });
 
-test("precedents: the signers: companies left, people right; a company never signs for its own treasury shares (s 76J)", () => {
-  const withTreasury: CosecCompany = { ...co, data: { ...co.data, shareholders: [...co.data.shareholders!, { name: "Zarvo Pay Pte. Ltd.", shares: 50 }, { name: "Jamie Ng", shares: 10 }] } };
+test("precedents: the signers: companies left, people right; the company signs first for its treasury shares when chosen, as in the precedent", () => {
+  const withTreasury: CosecCompany = { ...co, data: { ...co.data, shares: { issued: 1000, treasury: 50 }, shareholders: [...co.data.shareholders!, { name: "Jamie Ng", shares: 10 }] } };
   assert.deepEqual(holderPairs(withTreasury), [
     ["Northwind Ventures Pte. Ltd.", "Chris Lane"],
     [null, "Jamie Ng"],
   ]);
+  assert.deepEqual(holderPairs(withTreasury, true), [
+    ["Zarvo Pay Pte. Ltd.", "Chris Lane"],
+    ["Northwind Ventures Pte. Ltd.", "Jamie Ng"],
+  ]);
+  assert.equal(PRECEDENTS[0].defaults(withTreasury, today).treasury, "yes");
+  assert.equal(PRECEDENTS[0].defaults(co, today).treasury, "no");
   assert.equal(precedentAddress("7 Example Road, #12-07, Example Tower, Singapore 000001"), "7 EXAMPLE ROAD #12-07 EXAMPLE TOWER SINGAPORE 000001");
+});
+
+test("precedents: the precedent's own wording is kept word for word", async () => {
+  const out = await fillPrecedent(co, "agm-papers", { fyEnd: "2026-06-30", audit: "audited", auditor: "Harlow Pine LLP" }, today, template);
+  const all = text(parts(out!.file)["word/document.xml"]);
+  for (const s of ["the number of its member is not more than 50", "unappropriated profits ofthe Company", "the re-appointment the Company’s Auditors", "unappropriated profitsof the Company", "be reappointment as the Company’s Auditors"]) assert.ok(all.includes(s), s);
 });
 
 test("uploads: the file's fingerprint is worked out and kept with the document; a bad one is dropped", async () => {

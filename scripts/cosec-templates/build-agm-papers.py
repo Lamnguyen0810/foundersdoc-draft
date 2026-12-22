@@ -5,6 +5,9 @@ resolutions, consent to shorter notice, notice of AGM, minutes), as one Word fil
 provider's own: company block in the page header, Verdana 8 pt text, the blue rule, dotted signature lines
 in two columns, "Page X of Y" in the footer.
 
+The wording is the precedent's, word for word (Rachel, 22 Dec 2026: only the wording for each case changes),
+so its own slips ("ofthe", "profitsof", "number of its member"…) are kept as they are.
+
 Every case-specific word is a docxtemplater tag ({COMPANY}, {#dirRows}…). lib/cosec/precedents.ts fills the
 tags and nothing else, so the Word file the team downloads is this file with only those words changed.
 
@@ -188,7 +191,7 @@ title("PRIVATE COMPANY - ANNUAL RETURN DECLARATION")
 para("I/We, the Director(s) of the above mentioned Company, hereby declare that: -", after=10)
 items = [
     [("The information in this annual return lodged with ACRA is up to date, accurate, complete and prepared in accordance with the Companies Act;", 0)],
-    [("The company is a ", 0), ("private company", 3), (" and the number of its members is not more than 50;", 0)],
+    [("The company is a ", 0), ("private company", 3), (" and the number of its member is not more than 50;", 0)],
     [("The accounting and other business records required to be kept by the Company in accordance with section 199 of the Companies Act have been so kept;", 0)],
     [("An ", 0), ("{audLower} financial statements", 3), (" made up to the date stated in this return which comply with the requirements of the Companies Act have been laid before the above named Company at its Annual General Meeting held on{agmHeldOn};", 0)],
     [("Solvent Company.", 3), (" As at the date that the financial statement for the financial year ended ", 0), ("{fyeText}", 1), (" has been made up, the Company is able to meet its liabilities as and when they fall due; and", 0)],
@@ -227,7 +230,7 @@ heading("1. Approval of {audTitle} Financial Statements")
 body("It was resolved that the {audTitle} Financial Statements for the financial year, together with the Reports of the Directors and Statement of Director be and are hereby approved for submission to the Annual General Meeting of the Company.")
 body("It was further resolved that the Director(s) of the Company be authorized to sign the Director’s Report and the Statement of Directors.")
 heading("2. Dividend Distribution")
-body("It was resolved that a dividend distribution of S$ {dividend} out of the unappropriated profits of the Company be recommended to the Member(s) of the Company.")
+body("It was resolved that a dividend distribution of S$ {dividend} out of the unappropriated profits ofthe Company be recommended to the Member(s) of the Company.")
 para("{#audited}", after=0, justify=False)
 heading("3. Re-appointment of Auditor")
 body("It was resolved that the current Auditors, {AUDITOR} having expressed their willingness to be reappointed as the Company’s Auditors, be recommended to the Members of the Company for reappointment as the Company’s Auditors.")
@@ -261,7 +264,7 @@ heading("3. Dividend Distribution")
 body("To consider and approve dividend distribution out of the unappropriated profits of the Company.")
 para("{#audited}", after=0, justify=False)
 heading("4. Re-appointment of Auditor")
-body("To consider and approve the re-appointment of the Company’s Auditors.")
+body("To consider and approve the re-appointment the Company’s Auditors.")
 para("{/audited}", after=0, justify=False)
 heading("{nRe}. Re-Election of Board of Directors")
 body("To consider and approve the existing Director(s) of the Company, having retired pursuant to the Company’s Articles of Association and who have offered themselves for re-election, be and hereby re-elected as Director(s) of the Company.")
@@ -283,10 +286,10 @@ body("It was resolved to receive, approve and adopt the {audLower} financial sta
 heading("2. Directors’ Fees and Other Remuneration")
 body("It was resolved to approve the Directors’ fees and other remuneration, if any.")
 heading("3. Dividend Distribution")
-body("It was resolved to approve a dividend distribution of S$ {dividend} out of the unappropriated profits of the Company be recommended to the Member(s) of the Company.")
+body("It was resolved to approve a dividend distribution of S$ {dividend} out of the unappropriated profitsof the Company be recommended to the Member(s) of the Company.")
 para("{#audited}", after=0, justify=False)
 heading("4. Re-appointment of Auditor")
-body("It was resolved that the current Auditors, {AUDITOR} having expressed their willingness to be reappointed as the Company’s Auditors, be reappointed as the Company’s Auditors.")
+body("It was resolved that the current Auditors, {AUDITOR} having expressed their willingness to be reappointed as the Company’s Auditors, be reappointment as the Company’s Auditors.")
 para("{/audited}", after=0, justify=False)
 heading("{nRe}. Re-Election of Board of Directors")
 body("It was resolved to approve that the existing Director(s) of the Company as at{reelectAsAt}, having retired pursuant to the Company’s Articles of Association and who have offered themselves for re-election, be and hereby re-elected as Director(s) of the Company.")
