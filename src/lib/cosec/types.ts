@@ -60,6 +60,9 @@ export type CosecDocument = {
   path?: string;
   /** The email it came with. */
   emailId?: string;
+  /** 0426: the SHA-256 of the file as it was uploaded (64 hex). The stored file is the uploaded file itself,
+   *  byte for byte; this fingerprint lets anyone check that it has not changed. */
+  sha256?: string;
   /** From an email only the team may see. Never saved on the client's file: the team's pages work it out from the emails. */
   teamOnly?: boolean;
 };

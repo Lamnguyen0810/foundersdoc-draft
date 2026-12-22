@@ -132,6 +132,8 @@ const nextConfig: NextConfig = {
     "/api/sign/form/[slug]/pdf": ["./private/sign-forms/**"],
     "/api/sign/form/[slug]/view": ["./private/sign-forms/**"],
     "/api/fd-sign/links": ["./private/sign-forms/**"],
+    /* 0426: the precedents the Generate document page fills in */
+    "/api/cosec/generate": ["./private/cosec-templates/**"],
   },
   async redirects() {
     return [

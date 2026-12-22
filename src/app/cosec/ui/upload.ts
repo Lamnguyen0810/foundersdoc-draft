@@ -18,3 +18,15 @@ export function uploader(storage: Storage) {
 }
 
 export const fileHref = (path: string) => `/api/cosec/files?path=${encodeURIComponent(path)}`;
+
+/** 0426: the file's SHA-256 (64 hex), worked out in the browser before it is stored, so the document keeps
+ *  proof that the stored file is the file that was uploaded. Null if the browser cannot work it out. */
+export async function sha256Hex(data: Blob | ArrayBuffer | Uint8Array): Promise<string | null> {
+  try {
+    const buf = data instanceof Blob ? await data.arrayBuffer() : data instanceof Uint8Array ? data.slice().buffer : data;
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", buf));
+    return Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}

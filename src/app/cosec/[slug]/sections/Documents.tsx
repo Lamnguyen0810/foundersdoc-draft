@@ -8,7 +8,7 @@ import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
 import { ActionButton, Empty, Field, FormModal, RowMenu, Select, str, useFile } from "../../ui/kit";
 import { day } from "../../ui/format";
-import { fileHref, uploader, type Storage } from "../../ui/upload";
+import { fileHref, uploader, type Storage, sha256Hex } from "../../ui/upload";
 
 /**
  * Documents (0368). 0374 (Rachel, 11 Dec 2026): every version is kept. The
@@ -141,8 +141,12 @@ export default function Documents({ teamDocs = [], storage = null }: { teamDocs?
       setBusy(`Saving ${n + 1} of ${list.length}: ${f.name}`);
       const path = `${c.slug}/${batch}/${n + 1}-${safeFileName(f.name)}`;
       if (f.size > 26_214_400) failed.push(`${f.name} (over 25 MB)`);
-      else if (await put(path, f, f.type || "application/octet-stream").catch(() => false)) docs.push(documentFromFile(f.name, path, today, c.name));
-      else failed.push(f.name);
+      else {
+        /* 0426: the file goes to storage exactly as it is (no conversion); its fingerprint is kept with it */
+        const sha256 = await sha256Hex(f);
+        if (await put(path, f, f.type || "application/octet-stream").catch(() => false)) docs.push({ ...documentFromFile(f.name, path, today, c.name), sha256: sha256 ?? undefined });
+        else failed.push(f.name);
+      }
     }
     if (docs.length) {
       const msg = await save((x) => addDocuments(x, docs), `${docs.length} document${docs.length === 1 ? "" : "s"} added`);
