@@ -8,7 +8,7 @@ import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
 import { Empty, useFile } from "../../ui/kit";
 import { day } from "../../ui/format";
-import { fileHref, uploader, type Storage } from "../../ui/upload";
+import { fileHref, uploader, type Storage, sha256Hex } from "../../ui/upload";
 
 /**
  * Emails (0374; Rachel, 11 Dec 2026): every email with the client, grouped
@@ -102,15 +102,19 @@ export default function Emails({ emails, storage }: { emails: CosecEmail[]; stor
         }
         if (!res.ok || !j?.email) throw new Error(j?.error ?? "could not be saved");
         const saved: EmailAttachment[] = [];
+        const prints = new Map<string, string>();
         for (let k = 0; k < j.email.attachments.length; k++) {
           const a = j.email.attachments[k];
           const src = files2[k];
           if (!a.path || !src) continue;
           setBusy(`Saving ${n + 1} of ${list.length}: ${a.name}`);
+          /* 0426: stored exactly as it came with the email; its fingerprint is kept with the document */
+          const sha = await sha256Hex(src.bytes as Uint8Array);
           if (!(await put(a.path, new Blob([src.bytes as BlobPart], { type: src.type }), src.type))) throw new Error(`“${a.name}” could not be stored`);
+          if (sha) prints.set(a.path, sha);
           saved.push(a);
         }
-        newDocs.push(...documentsFrom(j.email, saved, c.name));
+        newDocs.push(...documentsFrom(j.email, saved, c.name).map((d) => (d.path && prints.has(d.path) ? { ...d, sha256: prints.get(d.path) } : d)));
         t.added += 1;
         t.docs += saved.length;
         if (j.email.visibility === "team") t.team += 1;

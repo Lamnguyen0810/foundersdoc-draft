@@ -107,7 +107,7 @@ function checkDoc(d: CosecDocument): CosecDocument {
   need(!d.date || isDate(d.date), "Choose the document's date.");
   need(!d.path || FILE_PATH.test(d.path), "That file's place in storage is not valid.");
   /* 0374: a document that came with an email keeps where its file is and which email it came with. `teamOnly` is never saved: a document the client must not see is not kept on the client's file at all. */
-  return { title: title as string, folder: clean(d.folder) ?? "Other", date: d.date || undefined, href, signed: d.signed || d.status === "signed" || undefined, received: d.received && isDate(d.received) ? d.received : undefined, status: d.status === "draft" || d.status === "signed" ? d.status : undefined, family: clean(d.family), path: d.path || undefined, emailId: d.emailId || undefined };
+  return { title: title as string, folder: clean(d.folder) ?? "Other", date: d.date || undefined, href, signed: d.signed || d.status === "signed" || undefined, received: d.received && isDate(d.received) ? d.received : undefined, status: d.status === "draft" || d.status === "signed" ? d.status : undefined, family: clean(d.family), path: d.path || undefined, emailId: d.emailId || undefined, sha256: d.sha256 && /^[0-9a-f]{64}$/.test(d.sha256) ? d.sha256 : undefined };
 }
 
 /** Where a file sits in the dashboard's private storage: <client>/<id>/<n>-<name>. */

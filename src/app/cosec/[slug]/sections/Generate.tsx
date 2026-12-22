@@ -5,6 +5,8 @@ import { DOCS, GOES_WITH, GROUPS, docById, type Block, type DocDef, type GenDoc,
 import { PageHead } from "../../ui/Shell";
 import Icon from "../../ui/Icon";
 import { useFile } from "../../ui/kit";
+import { PRECEDENTS, precedentById } from "@/lib/cosec/precedents";
+import PrecedentDoc from "./PrecedentDoc";
 
 /**
  * Generate document (0424): pick a paper, check what the file fills in, type the rest, look at the
@@ -130,6 +132,8 @@ function Preview({ doc }: { doc: GenDoc }) {
 export default function Generate({ initial }: { initial?: string }) {
   const { company: c, today } = useFile();
   const [id, setId] = useState<string | null>(initial && docById(initial) ? initial : null);
+  /* 0426: a precedent (the secretary provider's own format), filled in on the server */
+  const [pid, setPid] = useState<string | null>(initial && precedentById(initial) ? initial : null);
   const def = id ? docById(id) : undefined;
   const [values, setValues] = useState<Values>(() => (def ? def.defaults(c, today) : {}));
   const [busy, setBusy] = useState(false);
@@ -148,8 +152,17 @@ export default function Generate({ initial }: { initial?: string }) {
     window.history.replaceState(null, "", u.toString());
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+  function pickPrecedent(p: string) {
+    setPid(p);
+    setId(null);
+    const u = new URL(window.location.href);
+    u.searchParams.set("doc", p);
+    window.history.replaceState(null, "", u.toString());
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   function back() {
     setId(null);
+    setPid(null);
     const u = new URL(window.location.href);
     u.searchParams.delete("doc");
     window.history.replaceState(null, "", u.toString());
@@ -172,6 +185,9 @@ export default function Generate({ initial }: { initial?: string }) {
     }
   }
 
+  const precedent = pid ? precedentById(pid) : undefined;
+  if (precedent) return <PrecedentDoc key={precedent.id} def={precedent} onBack={back} />;
+
   if (!def || !doc) {
     return (
       <>
@@ -179,6 +195,27 @@ export default function Generate({ initial }: { initial?: string }) {
         <p className="cs-note g-privacy">
           <Icon name="lock" size={14} /> ID numbers, people&apos;s addresses and dates of birth are always left blank to fill in by hand. Nothing you type here is saved.
         </p>
+        <section className="cs-box g-group g-prec">
+          <h3>
+            <Icon name="check" size={15} /> Secretary provider&apos;s format
+          </h3>
+          <p className="cs-note">Laid out exactly as the secretary provider&apos;s own papers. Only the wording for this client changes, and the download is exactly the file shown.</p>
+          <div className="g-list">
+            {PRECEDENTS.map((d) => (
+              <button key={d.id} type="button" className="g-card" onClick={() => pickPrecedent(d.id)}>
+                <span className="g-n">
+                  <Icon name="file" size={15} />
+                </span>
+                <span className="g-t">
+                  <b>{d.title}</b>
+                  <small>{d.about}</small>
+                </span>
+                <Icon name="arrow" size={16} />
+              </button>
+            ))}
+          </div>
+        </section>
+        <p className="cs-note g-basic">The papers below are in Founders Doc&apos;s basic format until each is matched to its precedent.</p>
         {(Object.keys(GROUPS) as GroupKey[]).map((g) => (
           <section key={g} className="cs-box g-group">
             <h3>
