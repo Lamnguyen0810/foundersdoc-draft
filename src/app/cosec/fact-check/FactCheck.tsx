@@ -9,6 +9,9 @@ import Icon from "../ui/Icon";
  * 0413: one card per question: what we found, the question, links to the related documents on the client's
  * dashboard, and the answer (text, a pick and date for filings, files). Submit, edit and delete; a progress bar
  * on top moves as answers come in.
+ * 0434: a panel on the right tracks every question (answered, to follow up, open) with who answered; pressing
+ * one goes straight to its card, and "Next open question" walks through what is left. On a phone it folds into
+ * a list above the questions.
  */
 
 type Draft = { answer: string; pick: FcPick | null; doneOn: string; filedBy: string; files: FcFile[] };
@@ -62,8 +65,31 @@ export default function FactCheck({ token }: { token: string }) {
   if (!v) return <p className="cs-note">Loading the questions…</p>;
   if (!v.ready) return <div className="cs-box"><p className="cs-note">SUPABASE_SECRET_KEY is needed in Vercel.</p></div>;
 
+  /* 0434: go to a question's card, clearing any filter that hides it */
+  const goTo = (id: string) => {
+    const q = qs.find((x) => x.id === id);
+    if (q && !shown.some((x) => x.id === id)) {
+      setClient("All");
+      setKinds({ q: true, f: true });
+      setOpen(false);
+      setS("");
+    }
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.querySelectorAll(".fc-flash").forEach((x) => x.classList.remove("fc-flash"));
+        void el.offsetWidth;
+        el.classList.add("fc-flash");
+      }),
+    );
+  };
+  const todo = qs.filter((q) => q.kind !== "a" && !q.info && !answers[q.id]);
+
   return (
-    <>
+    <div className="fc-layout">
+    <div className="fc-col">
       <section className="cs-box fc-prog" aria-label="Progress">
         <div className="fc-prog-top">
           <div>
@@ -139,7 +165,70 @@ export default function FactCheck({ token }: { token: string }) {
           ))}
         </details>
       )}
+    </div>
+    <Tracker qs={qs} answers={answers} todo={todo} goTo={goTo} />
+    </div>
+  );
+}
+
+/** 0434: where each question stands, on the right; press one to go to it. */
+const state = (q: FcQuestion, a?: FcAnswer): { cls: string; label: string } =>
+  q.info ? { cls: "info", label: "For information" } : !a ? { cls: "open", label: "Open" } : a.pick === "Don't know" || a.pick === "Not done yet" ? { cls: "follow", label: a.pick } : { cls: "done", label: "Answered" };
+
+function Tracker({ qs, answers, todo, goTo }: { qs: FcQuestion[]; answers: Record<string, FcAnswer>; todo: FcQuestion[]; goTo: (id: string) => void }) {
+  const [onlyOpen, setOnlyOpen] = useState(false);
+  const list = qs.filter((q) => q.kind !== "a");
+  const groups = Array.from(new Set(list.map((q) => q.client)));
+  const follow = list.filter((q) => state(q, answers[q.id]).cls === "follow").length;
+  const body = (
+    <>
+      <div className="fc-trk-sum">
+        <span><i className="fc-dot done" /> {list.filter((q) => state(q, answers[q.id]).cls === "done").length} answered</span>
+        <span><i className="fc-dot follow" /> {follow} to follow up</span>
+        <span><i className="fc-dot open" /> {todo.length} open</span>
+      </div>
+      <div className="fc-trk-act">
+        <button type="button" className="cs-btn sm gold" disabled={!todo.length} onClick={() => todo[0] && goTo(todo[0].id)}>
+          {todo.length ? "Next open question" : "All answered"} <Icon name="arrow" size={13} />
+        </button>
+        <label className="fc-trk-only">
+          <input type="checkbox" checked={onlyOpen} onChange={(e) => setOnlyOpen(e.target.checked)} /> Open only
+        </label>
+      </div>
+      <div className="fc-trk-list">
+        {groups.map((g) => {
+          const items = list.filter((q) => q.client === g && (!onlyOpen || !answers[q.id]));
+          if (!items.length) return null;
+          return (
+            <div key={g} className="fc-trk-g">
+              <b>{g}</b>
+              {items.map((q) => {
+                const a = answers[q.id];
+                const st = state(q, a);
+                return (
+                  <button key={q.id} type="button" className={`fc-trk-q ${st.cls}`} onClick={() => goTo(q.id)} title={`${st.label}${a?.answeredBy ? ` · ${a.answeredBy}` : ""}`}>
+                    <i className={`fc-dot ${st.cls}`} />
+                    <span>
+                      {q.num ? `${q.kind === "f" ? "F" : "Q"}${q.num} · ` : ""}
+                      {q.area}
+                      {a?.answeredBy && <small>{st.label} by {a.answeredBy}</small>}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
     </>
+  );
+  return (
+    <aside className="fc-trk" aria-label="All questions">
+      <details className="fc-trk-box cs-box" open>
+        <summary>All questions</summary>
+        {body}
+      </details>
+    </aside>
   );
 }
 
