@@ -6,14 +6,17 @@ import Icon, { type IconName } from "../cosec/ui/Icon";
 import Showcase from "../fd-esop/Showcase";
 import DeadlineTry from "./DeadlineTry";
 import CosecSignupForm from "./CosecSignupForm";
+import FdCosecTabs from "./Tabs";
 import "../fd-esop/signup.css";
 import "../fd-esop/fd-esop.css";
+import "./fd-cosec.css";
 
 /**
  * /fd-cosec (0421; Rachel, 21 Dec 2026): FD Cosec's public landing page, in the same design as /fd-esop (which she
  * liked): the dashboard's screens to click through (made-up company and people), a filing-deadline calculator that
  * uses the dashboard's own rules, the prices from FD Menu, the FAQ, and "Contact Founders Doc" on the same page
  * (#get-started) writing the email to administrator@ (cc fd.documents@). Clients sign in at /fd-cosec/clients-access (the same page as /cosec/access).
+ * 0428: tabs at the top for the other side, FD Cosec for providers (/fd-cosec/providers).
  */
 const TITLE = "Company Secretary Services Singapore | FD Cosec | Founders Doc";
 const DESCRIPTION =
@@ -99,6 +102,7 @@ export default function FdCosecPage() {
       <section className="fe-hero">
         <div className="fe-side">
           <div>
+            <FdCosecTabs on="companies" />
             <p className="fe-eye">FD Cosec · For Singapore companies</p>
             <h1>Your company records, in one secure place.</h1>
             <p className="fe-lead">Corporate secretarial services for Singapore companies, with a dashboard where every deadline, officer, shareholder and document is kept up to date for you.</p>
@@ -255,7 +259,7 @@ export default function FdCosecPage() {
           </a>
         </section>
         <p className="fe-also">
-          Also from Founders Doc: <Link href="/fd-esop">FD ESOP</Link> · <Link href="/e-signature">FD Sign</Link> · <a href="/fd-consult">FD Consult</a> · <a href="/fd-menu">FD Menu</a>
+          Provide company secretarial services? <Link href="/fd-cosec/providers">FD Cosec for providers</Link> · Also from Founders Doc: <Link href="/fd-esop">FD ESOP</Link> · <Link href="/e-signature">FD Sign</Link> · <a href="/fd-consult">FD Consult</a> · <a href="/fd-menu">FD Menu</a>
         </p>
         <p className="fe-disc">
           This page is general information, not legal advice. For advice on your company, <a href="/fd-consult">talk to a Founders Doc lawyer</a>.
