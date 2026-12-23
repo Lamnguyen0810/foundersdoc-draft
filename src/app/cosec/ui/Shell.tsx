@@ -10,6 +10,8 @@ export const TEAM_NAV: NavGroup = {
     { href: "/cosec", label: "All clients", icon: "building", exact: true },
     { href: "/cosec/upcoming", label: "Coming up", icon: "calendar" },
     { href: "/cosec/new", label: "Add client", icon: "plus" },
+    /* 0433: who the emails go out as, and who approves them */
+    { href: "/cosec/sending", label: "Sending email", icon: "inbox" },
   ],
 };
 

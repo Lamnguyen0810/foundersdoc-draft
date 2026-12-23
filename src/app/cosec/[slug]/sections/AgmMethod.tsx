@@ -7,6 +7,17 @@ import { addDocuments } from "@/lib/cosec/edit";
 import { documentFromFile, safeFileName } from "@/lib/cosec/emails";
 import type { AgmReview, AgmWay, CosecDocument } from "@/lib/cosec/types";
 import { sha256Hex, uploader, type Storage } from "../../ui/upload";
+import { SITE_SENDER, sendReady, senderOf, type OutboxItem, type SenderProfile } from "@/lib/cosec/sender";
+
+type OutboxView = OutboxItem & { html: string; rights: { approve: boolean; cancel: boolean } };
+type Outbox = { items: OutboxView[]; senders: SenderProfile[]; setUp: boolean; microsoft: boolean; me: string };
+const OUT_STATUS: Record<OutboxItem["status"], { label: string; cls: string }> = {
+  pending: { label: "Waiting for approval", cls: "warn" },
+  sent: { label: "Sent", cls: "ok" },
+  cancelled: { label: "Cancelled", cls: "mute" },
+  failed: { label: "Not sent", cls: "bad" },
+};
+const when = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Singapore" }) : "");
 import Icon from "../../ui/Icon";
 import { useFile } from "../../ui/kit";
 
@@ -18,6 +29,8 @@ import { useFile } from "../../ui/kit";
  * 0431: automatic. The constitution is found on Documents (or among the documents of emails kept for the team),
  * picked and reviewed as soon as the page opens; if there is none, it can be uploaded (or dragged) straight here,
  * which puts it on Documents and reviews it. The team still confirms the options before anything is sent.
+ * 0433: step 2 can send from the dashboard: "Send for approval", then an approver presses "Approve and send" and
+ * it goes from the client's sender profile's mailbox (lib/cosec/sender-server.ts). The draft download stays.
  */
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -54,7 +67,9 @@ export default function AgmMethod({ teamDocs = [], storage = null }: { teamDocs?
   const [ticked, setTicked] = useState<AgmWay[]>([]);
   const [to, setTo] = useState("");
   const [mail, setMail] = useState<{ link: string; subject: string; html: string } | null>(null);
-  const [busy, setBusy] = useState<"" | "review" | "confirm" | "email">("");
+  const [busy, setBusy] = useState<"" | "review" | "confirm" | "email" | "send">("");
+  const [box, setBox] = useState<Outbox | null>(null);
+  const [showMail, setShowMail] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const shown = review ?? plan?.review ?? null;
@@ -135,6 +150,55 @@ export default function AgmMethod({ teamDocs = [], storage = null }: { teamDocs?
     else setReview(null);
   }
 
+  /* 0433: this year's sends, the sender profiles and what this person may do */
+  const loadBox = async (y = fye) => {
+    try {
+      setBox((await call({ action: "outbox", fye: y })) as unknown as Outbox);
+    } catch {
+      setBox(null);
+    }
+  };
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads from the server when the year changes
+    void loadBox(fye);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fye]);
+  const sender = box ? senderOf(box.senders, c.data.senderId) : senderOf([SITE_SENDER], c.data.senderId);
+  const ready = box ? (box.setUp ? sendReady(sender, box.microsoft) : { ok: false as const, why: "Sending from the dashboard is being set up. Download the draft instead." }) : null;
+
+  async function requestSend() {
+    setErr(null);
+    setBusy("send");
+    try {
+      await call({ action: "request", fye, ways: confirmed, to });
+      await loadBox();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "That did not work.");
+    } finally {
+      setBusy("");
+    }
+  }
+  async function decide(item: OutboxView, action: "approve" | "cancel") {
+    setErr(null);
+    setBusy("send");
+    try {
+      await call({ action, id: item.id, fye });
+      if (action === "approve") {
+        const msg = await save((x) => withPlan(x, fye, (p) => ({ ...p, askedOn: today, askedTo: item.to.join(", ").slice(0, 300) })), "AGM email sent");
+        if (msg) setErr(msg);
+      }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "That did not work.");
+    } finally {
+      await loadBox();
+      setBusy("");
+    }
+  }
+  async function changeSender(id: string) {
+    const msg = await save((x) => ({ ...x, data: { ...x.data, senderId: id } }), "Sender changed");
+    if (msg) setErr(msg);
+  }
+
   async function makeEmail() {
     setErr(null);
     setBusy("email");
@@ -159,7 +223,7 @@ export default function AgmMethod({ teamDocs = [], storage = null }: { teamDocs?
   const step = (n: number, done: boolean) => <span className={`agm-n${done ? " done" : ""}`}>{done ? <Icon name="check" size={13} /> : n}</span>;
 
   return (
-    <section className="cs-box agm-team" aria-labelledby="agm-h">
+    <section className="cs-box agm-team" aria-labelledby="agm-h" id="agm">
       <div className="agm-head">
         <h3 id="agm-h">
           <Icon name="calendar" size={15} /> How will the AGM be held?
@@ -283,17 +347,75 @@ export default function AgmMethod({ teamDocs = [], storage = null }: { teamDocs?
             {step(2, !!plan?.askedOn)}
             <div>
               <b>Email the client or cosec</b>
-              <small>{plan?.askedOn ? `Email made on ${longDay(plan.askedOn)}${plan.askedTo ? ` for ${plan.askedTo}` : ""}.` : `Only the confirmed option${confirmed.length === 1 ? "" : "s"}, one button each. Downloads as a draft from fd.documents to send from Outlook.`}</small>
+              <small>
+                {plan?.askedOn
+                  ? `Email made on ${longDay(plan.askedOn)}${plan.askedTo ? ` for ${plan.askedTo}` : ""}.`
+                  : `Only the confirmed option${confirmed.length === 1 ? "" : "s"}, one button each. ${ready?.ok ? `Sent from ${sender.fromAddress} once approved, or downloaded as a draft.` : `Downloads as a draft from ${sender.fromAddress} to send from Outlook.`}`}
+              </small>
             </div>
           </div>
           {confirmed.length > 0 && (
             <div className="agm-body">
+              {box && box.senders.length > 1 && (
+                <label className="agm-row">
+                  <span className="cs-note">Goes out as</span>
+                  <select className="cs-input" value={sender.id} onChange={(e) => void changeSender(e.target.value)} aria-label="Goes out as">
+                    {box.senders.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.brand} ({x.fromAddress})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <div className="agm-row">
                 <input className="cs-input" value={to} onChange={(e) => setTo(e.target.value)} placeholder="Client's or cosec's email (commas for more than one)" aria-label="Send to" inputMode="email" />
-                <button type="button" className="cs-btn gold" onClick={makeEmail} disabled={busy !== "" || !to.includes("@")}>
-                  <Icon name="mail" size={14} /> {busy === "email" ? "Making…" : "Make the email"}
+                {ready?.ok && (
+                  <button type="button" className="cs-btn gold" onClick={requestSend} disabled={busy !== "" || !to.includes("@")}>
+                    <Icon name="mail" size={14} /> {busy === "send" ? "Working…" : "Send for approval"}
+                  </button>
+                )}
+                <button type="button" className={`cs-btn${ready?.ok ? "" : " gold"}`} onClick={makeEmail} disabled={busy !== "" || !to.includes("@")}>
+                  <Icon name="download" size={14} /> {busy === "email" ? "Making…" : ready?.ok ? "Download as a draft" : "Make the email"}
                 </button>
               </div>
+              <p className="cs-note small">
+                {ready?.ok
+                  ? `“Send for approval” sends a preview to ${sender.previewTo.join(", ")}; it reaches the client only when ${sender.approvers.length === 1 ? sender.approvers[0] : "one of the approvers"} presses “Approve and send”. It goes from ${sender.fromAddress}${sender.cc.length ? `, with ${sender.cc.join(", ")} copied` : ""}.`
+                  : ready
+                    ? ready.why
+                    : ""}
+              </p>
+              {box?.items.slice(0, 4).map((o) => (
+                <div className="agm-send" key={o.id}>
+                  <div className="agm-row">
+                    <span className={`cs-pill ${OUT_STATUS[o.status].cls}`}>{OUT_STATUS[o.status].label}</span>
+                    <b>To {o.to.join(", ")}</b>
+                  </div>
+                  <p className="cs-note">
+                    Asked by {o.requestedBy} on {when(o.requestedAt)}
+                    {o.decidedBy ? ` · ${o.status === "cancelled" ? "cancelled" : o.status === "sent" ? "approved and sent" : "tried"} by ${o.decidedBy} on ${when(o.decidedAt)}` : ""}
+                  </p>
+                  {o.error && <p className="cs-warn">{o.error}</p>}
+                  <div className="agm-row">
+                    {o.rights.approve && (
+                      <button type="button" className="cs-btn gold sm" disabled={busy !== ""} onClick={() => decide(o, "approve")}>
+                        <Icon name="check" size={13} /> Approve and send
+                      </button>
+                    )}
+                    {o.rights.cancel && (
+                      <button type="button" className="cs-btn sm" disabled={busy !== ""} onClick={() => decide(o, "cancel")}>
+                        Cancel
+                      </button>
+                    )}
+                    <button type="button" className="fc-link" onClick={() => setShowMail(showMail === o.id ? null : o.id)}>
+                      {showMail === o.id ? "Hide the email" : "Show the email"}
+                    </button>
+                    {o.status === "pending" && !o.rights.approve && <span className="cs-note small">Waiting for {sender.approvers.join(" or ") || "an approver"}.</span>}
+                  </div>
+                  {showMail === o.id && <iframe title={o.subject} srcDoc={o.html} sandbox="" className="agm-frame" />}
+                </div>
+              ))}
               {mail && (
                 <div className="agm-mail">
                   <p className="cs-note">

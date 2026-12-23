@@ -7,6 +7,7 @@ import { teamNotice } from "@/lib/sign/slack";
 import { cosecChannel } from "./access";
 import { getDemo, setDemo } from "./demo-store";
 import { AGM_AI_SYSTEM, agmAiUser, answerLine, checkAnswer, isWay, longDay, mergeAi, planOf, readByRule, withPlan } from "./agm-method";
+import { SITE_SENDER, type SenderProfile } from "./sender";
 import type { AgmReview, AgmWay, CosecCompany, CosecData } from "./types";
 
 /**
@@ -65,6 +66,18 @@ export async function createAgmLink(slug: string, fye: string, ways: AgmWay[], b
   return token;
 }
 
+/** 0433: switch a link off (a send that was cancelled before it reached the client). */
+export async function revokeAgmLink(tokenHash: string): Promise<void> {
+  if (!/^[0-9a-f]{64}$/.test(tokenHash)) return;
+  if (!live()) {
+    const l = demoLinks().get(tokenHash);
+    if (l) demoLinks().set(tokenHash, { ...l, revoked_at: new Date().toISOString() });
+    return;
+  }
+  if (isAdminClientConfigured()) await supabaseAdmin().from("cosec_agm_links").update({ revoked_at: new Date().toISOString() }).eq("token_hash", tokenHash);
+}
+export const agmLinkHash = (token: string) => hash(token);
+
 async function linkOf(token: unknown): Promise<LinkRow> {
   const t = String(token ?? "");
   if (!/^[A-Za-z0-9_-]{32}$/.test(t)) throw new AgmError("Not found.", 404);
@@ -92,7 +105,7 @@ async function readCompany(slug: string): Promise<CompanyRow> {
   return r.data as CompanyRow;
 }
 
-export type AgmLinkView = { company: string; uen?: string; fye: string; fyLabel: string; ways: AgmWay[]; office?: string; answer?: { way: AgmWay; date?: string; time?: string; venue?: string; link?: string } };
+export type AgmLinkView = { company: string; uen?: string; fye: string; fyLabel: string; ways: AgmWay[]; office?: string; senderId?: string; answer?: { way: AgmWay; date?: string; time?: string; venue?: string; link?: string } };
 
 /** For the page behind the link: the company, the year and the ways offered (and the answer, if one was given). */
 export async function agmLinkView(token: unknown): Promise<AgmLinkView> {
@@ -106,6 +119,7 @@ export async function agmLinkView(token: unknown): Promise<AgmLinkView> {
     fyLabel: longDay(l.fye),
     ways: l.ways.filter(isWay),
     office: c.registered_office ?? undefined,
+    senderId: c.data?.senderId,
     answer: a ? { way: a.way, date: a.date, time: a.time, venue: a.venue, link: a.link } : undefined,
   };
 }
@@ -155,13 +169,16 @@ export async function submitAgmAnswer(raw: { t?: unknown; way?: unknown; venue?:
 const b64 = (s: string) => (Buffer.from(s, "utf8").toString("base64").match(/.{1,76}/g) ?? []).join("\r\n");
 const word = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s, "utf8").toString("base64")}?=`);
 
-/** An unsent draft (X-Unsent) from fd.documents: base64 parts and CRLF line ends, which Outlook opens cleanly. */
-export function agmEml(o: { to: string; subject: string; html: string; text: string }): string {
+/** An unsent draft (X-Unsent) from the sender profile's mailbox (0433: was fixed to one firm): base64 parts and
+ *  CRLF line ends, which Outlook opens cleanly. */
+export function agmEml(o: { to: string; subject: string; html: string; text: string }, sender: Pick<SenderProfile, "brand" | "fromAddress" | "cc" | "replyTo"> = SITE_SENDER): string {
   const boundary = `fd-${randomBytes(12).toString("hex")}`;
+  const name = sender.brand.replace(/["\\\r\n]/g, "");
   return [
-    "From: Founders Doc <fd.documents@foundersdoc.com>",
+    `From: ${word(`"${name}"`)} <${sender.fromAddress}>`,
     `To: ${o.to}`,
-    "Cc: administrator@foundersdoc.com, fd.cosec@foundersdoc.com",
+    ...(sender.cc.length ? [`Cc: ${sender.cc.join(", ")}`] : []),
+    ...(sender.replyTo ? [`Reply-To: ${sender.replyTo}`] : []),
     `Subject: ${word(o.subject)}`,
     `Date: ${new Date().toUTCString()}`,
     "X-Unsent: 1",
