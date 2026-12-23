@@ -1,9 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AGM_WAYS, WAY, answerLine, longDay, planOf, suggestedWays, withPlan } from "@/lib/cosec/agm-method";
 import { lastFye } from "@/lib/cosec/generate";
-import type { AgmReview, AgmWay } from "@/lib/cosec/types";
+import { addDocuments } from "@/lib/cosec/edit";
+import { documentFromFile, safeFileName } from "@/lib/cosec/emails";
+import type { AgmReview, AgmWay, CosecDocument } from "@/lib/cosec/types";
+import { sha256Hex, uploader, type Storage } from "../../ui/upload";
 import Icon from "../../ui/Icon";
 import { useFile } from "../../ui/kit";
 
@@ -12,6 +15,9 @@ import { useFile } from "../../ui/kit";
  *   1. AI reviews the constitution (a file on Documents, or pasted text) and the team confirms the options;
  *   2. the email to the client or cosec, with only those options (at most 3), one button each;
  *   3. their answer, which fills the date, time and venue of the AGM papers.
+ * 0431: automatic. The constitution is found on Documents (or among the documents of emails kept for the team),
+ * picked and reviewed as soon as the page opens; if there is none, it can be uploaded (or dragged) straight here,
+ * which puts it on Documents and reviews it. The team still confirms the options before anything is sent.
  */
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -21,7 +27,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 const LIKELY = /constitution|memorandum|articles|\bm&a\b|\bmaa\b/i;
 
-export default function AgmMethod() {
+export default function AgmMethod({ teamDocs = [], storage = null }: { teamDocs?: CosecDocument[]; storage?: Storage }) {
   const { company: c, save, today } = useFile();
   const years = useMemo(() => {
     const last = lastFye(c.fye, today);
@@ -30,10 +36,20 @@ export default function AgmMethod() {
   }, [c.fye, today]);
   const [fye, setFye] = useState(years[0]);
   const plan = planOf(c, fye);
-  const docs = useMemo(() => [...(c.data.documents ?? [])].filter((d) => d.path).sort((a, b) => Number(LIKELY.test(b.title)) - Number(LIKELY.test(a.title))), [c.data.documents]);
-  const [path, setPath] = useState(docs.find((d) => LIKELY.test(d.title))?.path ?? "");
+  const docs = useMemo(() => {
+    const seen = new Set<string>();
+    return [...(c.data.documents ?? []), ...teamDocs]
+      .filter((d) => d.path && !seen.has(d.path) && !!seen.add(d.path))
+      .sort((a, b) => Number(LIKELY.test(b.title)) - Number(LIKELY.test(a.title)) || (b.date ?? "").localeCompare(a.date ?? ""));
+  }, [c.data.documents, teamDocs]);
+  const likely = docs.find((d) => LIKELY.test(d.title))?.path ?? "";
+  const [picked, setPicked] = useState<string | null>(null);
+  const path = picked ?? likely; /* the newest constitution on file, until the team picks another */
+  const setPath = (p: string) => setPicked(p);
   const [paste, setPaste] = useState("");
-  const [showPaste, setShowPaste] = useState(!docs.length);
+  const [pasting, setPasting] = useState(false);
+  const showPaste = pasting || !docs.length;
+  const fileIn = useRef<HTMLInputElement>(null);
   const [review, setReview] = useState<AgmReview | null>(null);
   const [ticked, setTicked] = useState<AgmWay[]>([]);
   const [to, setTo] = useState("");
@@ -58,11 +74,11 @@ export default function AgmMethod() {
     return j ?? {};
   }
 
-  async function runReview() {
+  async function runReview(from?: string) {
     setErr(null);
     setBusy("review");
     try {
-      const j = await call({ action: "review", fye, ...(showPaste && paste.trim() ? { text: paste } : { path }) });
+      const j = await call({ action: "review", fye, ...(!from && showPaste && paste.trim() ? { text: paste } : { path: from ?? path }) });
       const r = j.review as AgmReview;
       setReview(r);
       setTicked(suggestedWays(r));
@@ -71,6 +87,41 @@ export default function AgmMethod() {
     } finally {
       setBusy("");
     }
+  }
+
+  /* 0431: reviewed by itself once, when a constitution is on file and this year has no review yet */
+  const auto = useRef<string>("");
+  useEffect(() => {
+    if (!likely || picked !== null || plan?.review || review || busy) return;
+    const key = `${fye}|${likely}`;
+    if (auto.current === key) return;
+    auto.current = key;
+    void runReview(likely);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [likely, fye, plan?.review]);
+
+  /* 0431: the constitution uploaded (or dragged) here goes on Documents, as on the Documents page, then is reviewed */
+  async function uploadConstitution(files: FileList | null) {
+    const f = files?.[0];
+    if (fileIn.current) fileIn.current.value = "";
+    if (!f) return;
+    if (!/\.(pdf|docx)$/i.test(f.name)) return setErr("Please upload the constitution as a PDF or Word (.docx) file.");
+    if (f.size > 26_214_400) return setErr("That file is over 25 MB.");
+    setErr(null);
+    setBusy("review");
+    const at = `${c.slug}/${crypto.randomUUID()}/1-${safeFileName(f.name)}`;
+    const ok = await uploader(storage)(at, f, f.type || "application/octet-stream").catch(() => false);
+    if (!ok) {
+      setBusy("");
+      return setErr("The file could not be uploaded. Please try again.");
+    }
+    const sha256 = await sha256Hex(f);
+    const msg = await save((x) => addDocuments(x, [{ ...documentFromFile(f.name, at, today, c.name), sha256: sha256 ?? undefined }]), "Constitution added to Documents");
+    setBusy("");
+    if (msg) return setErr(msg);
+    setPicked(at);
+    setPasting(false);
+    await runReview(at);
   }
 
   async function confirm() {
@@ -132,8 +183,8 @@ export default function AgmMethod() {
           <div className="agm-st">
             {step(1, !!plan?.ways?.length)}
             <div>
-              <b>AI reviews the constitution</b>
-              <small>{plan?.confirmedOn ? `Options confirmed on ${longDay(plan.confirmedOn)}: ${confirmed.map((w) => WAY[w].label).join(", ")}.` : "Reads how the AGM may be held, clause by clause. You confirm the options before anything is sent."}</small>
+              <b>Review the constitution</b>
+              <small>{plan?.confirmedOn ? `Options confirmed on ${longDay(plan.confirmedOn)}: ${confirmed.map((w) => WAY[w].label).join(", ")}.` : docs.length ? "Read from the constitution on Documents, clause by clause, as soon as this page opens. You confirm the options before anything is sent." : "Upload or drag the constitution here (or paste its text): it is added to Documents and read clause by clause. You confirm the options before anything is sent."}</small>
             </div>
           </div>
           <div className="agm-body">
@@ -144,11 +195,11 @@ export default function AgmMethod() {
                   {docs.map((d) => (
                     <option key={d.path} value={d.path}>
                       {d.title}
-                      {d.date ? ` (${d.date})` : ""}
+                      {d.date ? ` (${longDay(d.date)})` : ""}
                     </option>
                   ))}
                 </select>
-                <button type="button" className="fc-link" onClick={() => setShowPaste(true)}>
+                <button type="button" className="fc-link" onClick={() => setPasting(true)}>
                   or paste the text
                 </button>
               </div>
@@ -156,15 +207,21 @@ export default function AgmMethod() {
               <div className="agm-paste">
                 <textarea className="cs-input" rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Paste the constitution's text here" aria-label="The constitution's text" />
                 {docs.length > 0 && (
-                  <button type="button" className="fc-link" onClick={() => setShowPaste(false)}>
+                  <button type="button" className="fc-link" onClick={() => setPasting(false)}>
                     Choose from Documents instead
                   </button>
                 )}
               </div>
             )}
-            <button type="button" className="cs-btn" onClick={runReview} disabled={busy !== "" || (showPaste ? paste.trim().length < 200 : !path)}>
-              <Icon name="search" size={14} /> {busy === "review" ? "Reviewing…" : shown ? "Review again" : "Review the constitution"}
-            </button>
+            <div className="agm-row">
+              <button type="button" className="cs-btn" onClick={() => runReview()} disabled={busy !== "" || (showPaste ? paste.trim().length < 200 : !path)}>
+                <Icon name="search" size={14} /> {busy === "review" ? "Reviewing…" : shown ? "Review again" : "Review the constitution"}
+              </button>
+              <label className={`cs-btn cs-upload${busy ? " off" : ""}`}>
+                <Icon name="plus" size={14} /> {docs.length ? "Upload a newer constitution" : "Upload the constitution"}
+                <input ref={fileIn} type="file" hidden disabled={busy !== ""} accept=".pdf,.docx" onChange={(e) => void uploadConstitution(e.target.files)} />
+              </label>
+            </div>
 
             {shown && (
               <div className="agm-review">

@@ -8,6 +8,8 @@ import { useFile } from "../../ui/kit";
 import { PRECEDENTS, precedentById } from "@/lib/cosec/precedents";
 import PrecedentDoc from "./PrecedentDoc";
 import AgmMethod from "./AgmMethod";
+import type { CosecDocument } from "@/lib/cosec/types";
+import type { Storage } from "../../ui/upload";
 
 /**
  * Generate document (0424): pick a paper, check what the file fills in, type the rest, look at the
@@ -130,7 +132,7 @@ function Preview({ doc }: { doc: GenDoc }) {
   );
 }
 
-export default function Generate({ initial }: { initial?: string }) {
+export default function Generate({ initial, teamDocs = [], storage = null }: { initial?: string; teamDocs?: CosecDocument[]; storage?: Storage }) {
   const { company: c, today } = useFile();
   const [id, setId] = useState<string | null>(initial && docById(initial) ? initial : null);
   /* 0426: a precedent (the secretary provider's own format), filled in on the server */
@@ -196,7 +198,7 @@ export default function Generate({ initial }: { initial?: string }) {
         <p className="cs-note g-privacy">
           <Icon name="lock" size={14} /> ID numbers, people&apos;s addresses and dates of birth are always left blank to fill in by hand. Nothing you type here is saved.
         </p>
-        <AgmMethod />
+        <AgmMethod teamDocs={teamDocs} storage={storage} />
         <section className="cs-box g-group g-prec">
           <h3>
             <Icon name="check" size={15} /> Secretary provider&apos;s format
