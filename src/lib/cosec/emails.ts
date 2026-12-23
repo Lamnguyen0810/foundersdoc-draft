@@ -35,7 +35,9 @@ export type CosecEmail = {
   reason?: string;
 };
 
-export const FD_DOMAINS = ["foundersdoc.com"];
+/** 0436: Founders Doc's own Microsoft 365 address too (the "FD Admin Group" is copied on cosec emails from it),
+ *  so an email copied to it is still between Founders Doc and the client, not one with an outsider on it. */
+export const FD_DOMAINS = ["foundersdoc.com", "netorgft8080607.onmicrosoft.com"];
 /**
  * 0378: Founders Doc's own Slack channels' mail-in addresses (an email copied
  * to a channel so the team sees it there). They are not people and not a third

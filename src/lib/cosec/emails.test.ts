@@ -264,3 +264,12 @@ test("folders: sorted by what the document is, never by a word in the company's 
   assert.equal(d.folder, "Incorporation");
   assert.equal(documentFromFile("Sample ESOP SPV I Constitution.pdf", "sample/33333333-3333-4333-8333-333333333333/1-x.pdf", "2026-12-11", co).folder, "Incorporation");
 });
+
+test("0436: an email copied to Founders Doc's Microsoft group is still between Founders Doc and the client", () => {
+  const v = classifyEmail(
+    { from: { email: "legal@foundersdoc.com" }, to: [{ email: "founder@client.example" }], cc: [{ email: "FDAdminTeam@NETORGFT8080607.onmicrosoft.com" }, { email: "fd.cosec@foundersdoc.com" }], subject: "Renewal", body: "Thank you." },
+    ["founder@client.example"],
+    [],
+  );
+  assert.deepEqual(v, { action: "keep", visibility: "client" });
+});
