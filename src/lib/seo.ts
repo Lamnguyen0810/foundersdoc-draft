@@ -100,4 +100,4 @@ export function ldJson(data: unknown): string {
 }
 
 /** The marketing pages served from public/ that should be found (not coming-soon). */
-export const PUBLIC_PAGES = ["", "pricing", "e-signature", "fd-esop", "fd-cosec", "about", "contact", "fd-consult", "fd-menu", "resources/all", "podcast", "terms-of-service", "privacy-policy"];
+export const PUBLIC_PAGES = ["", "pricing", "e-signature", "fd-esop", "fd-cosec", "fd-cosec/providers", "about", "contact", "fd-consult", "fd-menu", "resources/all", "podcast", "terms-of-service", "privacy-policy"];

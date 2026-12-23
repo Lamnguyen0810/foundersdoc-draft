@@ -1,0 +1,7 @@
+/* 0428: FD Cosec's two sides – companies and cosec providers – as tabs at the top of the page. */
+.fe .fc-tabs { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 22px; border: 1px solid #2f2f2f; border-radius: 999px; background: #181818; max-width: 100%; }
+.fe .fc-tabs a { padding: 8px 16px; border-radius: 999px; color: #c9c9c9; font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.fe .fc-tabs a:hover { color: #fff; }
+.fe .fc-tabs a.on { background: var(--fe-gold); color: #0f0f0f; }
+.fe .fc-tabs a:focus-visible { outline: 2px solid var(--fe-gold); outline-offset: 2px; }
+@media (max-width: 420px) { .fe .fc-tabs a { padding: 8px 12px; font-size: 13px; } }
