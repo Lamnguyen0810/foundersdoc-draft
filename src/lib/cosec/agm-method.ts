@@ -1,3 +1,4 @@
+import { SITE_SENDER, subjectTag, type SenderProfile } from "./sender";
 import type { AgmAnswer, AgmFinding, AgmReview, AgmWay, AgmWayStatus, CosecAgmPlan, CosecCompany } from "./types";
 
 /**
@@ -111,7 +112,7 @@ export function readByRule(text: string, doc: string, on: string): AgmReview {
 /* ── The AI's reading, checked against the text ─────────────────────── */
 
 export const AGM_AI_SYSTEM = [
-  "You review a Singapore private company's constitution for Founders Doc's company secretarial team.",
+  "You review a Singapore private company's constitution for a company secretarial team.",
   "Task: say how the company's annual general meeting may be held under its constitution: (1) physical meeting, (2) hybrid or virtual meeting, (3) members' resolutions in writing instead of a meeting.",
   "Rules:",
   "1. Use only the CONSTITUTION text given. For each way give status allowed, not-allowed or check (check = the constitution is silent or unclear).",
@@ -210,7 +211,7 @@ export function answerLine(a: AgmAnswer): string {
   return a.way === "physical" ? `a physical meeting on ${when} at ${a.venue}` : `a hybrid or virtual meeting on ${when}${a.venue ? ` (in person at ${a.venue})` : ""}`;
 }
 
-/* ── The email (Founders Doc's designed style) ──────────────────────── */
+/* ── The email (the designed style; the firm's name, logo and sign-off come from its sender profile, 0433) ── */
 
 const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const INK = "#161616";
@@ -222,10 +223,23 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 export type AgmEmail = { subject: string; html: string; text: string };
 
 /** The email asking how the AGM will be held: only the confirmed ways, one button each, each opening the private page with that way picked. */
-export function agmEmail(c: Pick<CosecCompany, "name" | "uen">, fye: string, ways: AgmWay[], link: string, site = "https://foundersdoc.com"): AgmEmail {
+export function agmEmail(c: Pick<CosecCompany, "name" | "uen"> & { data?: { shortName?: string } }, fye: string, ways: AgmWay[], link: string, sender: SenderProfile = SITE_SENDER): AgmEmail {
   const offered = AGM_WAYS.filter((w) => ways.includes(w)).slice(0, 3);
   const fy = longDay(fye);
-  const subject = `FD Cosec: How will the AGM be held? | ${c.name} | FYE ${fy}`;
+  /* 0432: "<tag> x [client] Cosec", as the other Cosec emails; the full name only when there is no short name.
+     0433: the tag is the sender profile's, not fixed to one firm. */
+  const short = c.data?.shortName?.trim();
+  const subject = short ? `${subjectTag(sender, short)}: How will the AGM be held? | FYE ${fy}` : `${subjectTag(sender, null)}: How will the AGM be held? | ${c.name} | FYE ${fy}`;
+  const top = sender.logoUrl
+    ? `<img src="${esc(sender.logoUrl)}" height="28" alt="${esc(sender.brand)}" style="display:block;height:28px;width:auto;border:0;">`
+    : `<p style="margin:0;font-family:${FONT};font-size:17px;font-weight:bold;letter-spacing:1px;color:${INK};">${esc(sender.brand)}</p>`;
+  const site = sender.website
+    ? `<tr><td class="px" style="padding:26px 32px 0 32px;"><a href="${esc(sender.website)}" style="text-decoration:none;">${
+        sender.buttonUrl
+          ? `<img src="${esc(sender.buttonUrl)}" width="176" height="42" alt="${esc(sender.website.replace(/^https:\/\//, "").replace(/\/$/, ""))}" style="display:block;width:176px;height:42px;">`
+          : `<span style="display:inline-block;border:1.5px solid ${INK};border-radius:6px;padding:10px 16px;font-family:${FONT};font-size:13.5px;font-weight:bold;color:${INK};">${esc(sender.website.replace(/^https:\/\//, "").replace(/\/$/, ""))}</span>`
+      }</a></td></tr>`
+    : "";
   const url = (w: AgmWay) => `${link}?way=${w}`;
   const button = (w: AgmWay, i: number) =>
     `<tr><td style="padding:0 0 10px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr><td bgcolor="${i === 0 ? INK : "#ffffff"}" style="border:1.5px solid ${INK};border-radius:6px;"><a href="${esc(url(w))}" style="display:block;padding:12px 16px;font-family:${FONT};font-size:14.5px;font-weight:bold;color:${i === 0 ? "#ffffff" : INK};text-decoration:none;">${esc(WAY[w].button)}<span style="display:block;font-weight:normal;font-size:12.5px;color:${i === 0 ? "#d9d9d4" : MUTE};margin-top:2px;">${esc(WAY[w].about)}</span></a></td></tr></table></td></tr>`;
@@ -235,8 +249,8 @@ export function agmEmail(c: Pick<CosecCompany, "name" | "uen">, fye: string, way
 <div style="display:none;max-height:0;overflow:hidden;">Please let us know how ${esc(c.name)}'s AGM will be held.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f6f6f4" style="width:100%;background-color:#f6f6f4;"><tr><td align="center" style="padding:24px 8px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background-color:#ffffff;border:1px solid ${LINE};">
-<tr><td class="px" style="padding:22px 32px;border-bottom:1px solid #ecebe6;"><img src="${site}/email/hitpay-esop/fd-logo.png" width="150" height="28" alt="Founders Doc" style="display:block;width:150px;height:28px;border:0;"></td></tr>
-<tr><td class="px" style="padding:30px 32px 0 32px;font-family:${FONT};"><p style="margin:0;display:inline-block;background-color:${INK};color:#ffffff;font-size:11px;font-weight:bold;letter-spacing:2px;padding:5px 10px;">FD COSEC</p>
+<tr><td class="px" style="padding:22px 32px;border-bottom:1px solid #ecebe6;">${top}</td></tr>
+<tr><td class="px" style="padding:30px 32px 0 32px;font-family:${FONT};"><p style="margin:0;display:inline-block;background-color:${INK};color:#ffffff;font-size:11px;font-weight:bold;letter-spacing:2px;padding:5px 10px;">${esc(sender.badge)}</p>
 <p style="margin:14px 0 0 0;font-size:24px;line-height:30px;font-weight:bold;color:${INK};">How will the AGM be held?</p></td></tr>
 <tr><td class="px" style="padding:16px 32px 0 32px;font-family:${FONT};font-size:15px;line-height:23px;color:${BODY};">
 <p style="margin:0 0 12px 0;">Dear all,</p>
@@ -249,8 +263,8 @@ export function agmEmail(c: Pick<CosecCompany, "name" | "uen">, fye: string, way
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">${offered.map(button).join("")}</table>
 ${offered.includes("physical") ? `<p style="margin:6px 0 0 0;font-size:13.5px;line-height:20px;color:${BODY};">For a physical meeting, the next page asks for the venue, date and time.</p>` : ""}
 <p style="margin:22px 0 12px 0;">Should you have any questions, please do not hesitate to reach out to us.</p>
-<p style="margin:0;">Kind regards,</p><p style="margin:0;font-weight:bold;color:${INK};">Founders Doc</p></td></tr>
-<tr><td class="px" style="padding:26px 32px 0 32px;"><a href="${site}" style="text-decoration:none;"><img src="${site}/email/hitpay-esop/button.png" width="176" height="42" alt="foundersdoc.com" style="display:block;width:176px;height:42px;"></a></td></tr>
+<p style="margin:0;">Kind regards,</p><p style="margin:0;font-weight:bold;color:${INK};">${esc(sender.signOff)}</p></td></tr>
+${site}
 <tr><td class="px" style="padding:26px 32px 28px 32px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:18px;font-family:${FONT};font-size:10px;line-height:15px;color:#9a9a96;"><b style="color:#666666;">Confidentiality notice:</b> This message is intended only for the individual or entity to which it is addressed and may contain privileged and confidential information. If you are not the intended recipient, please notify us by return email, delete this message, and do not disseminate, distribute or copy any information contained herein.</td></tr></table></td></tr>
 </table></td></tr></table></body></html>`;
   const text = [
@@ -264,7 +278,7 @@ ${offered.includes("physical") ? `<p style="margin:6px 0 0 0;font-size:13.5px;li
     "Should you have any questions, please do not hesitate to reach out to us.",
     "",
     "Kind regards,",
-    "Founders Doc",
+    sender.signOff,
   ]
     .filter((l, i, a) => !(l === "" && a[i - 1] === ""))
     .join("\n");

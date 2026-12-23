@@ -194,6 +194,8 @@ export type CosecData = {
   nomineeShareholders?: CosecNomineeShareholder[];
   /** 0429: how each year's AGM is held, from the constitution review to the client's answer. */
   agmPlans?: CosecAgmPlan[];
+  /** 0433: the sender profile this client's emails go out as (public.cosec_senders); the first profile if unset. */
+  senderId?: string;
 };
 
 export type CosecCompany = {

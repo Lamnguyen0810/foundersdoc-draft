@@ -1187,3 +1187,15 @@ html[data-theme=dark] .cs-hero{background:#131316;outline:1px solid #2a2b30}
 .cs .agm-done h2{font-size:20px;margin:0 0 8px}
 .cs .agm-done p{margin:0 0 10px}
 @media(max-width:520px){.cs .agm-grid{grid-template-columns:minmax(0,1fr)}}
+/* 0433: Sending email */
+.cs .snd{display:grid;gap:12px}
+.cs .snd .cs-box-h h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cs .snd-dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 14px;margin:0;font-size:13.5px}
+.cs .snd-dl dt{color:var(--mute)}
+.cs .snd-dl dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.cs .snd .cs-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.cs .cs-btn.off{opacity:.5;pointer-events:none}
+.cs .agm-send{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card)}
+.cs .agm-send .agm-row{justify-content:flex-start}
+.cs .agm-send p{margin:0;font-size:13px}
+@media(max-width:640px){.cs .snd-dl{grid-template-columns:1fr}.cs .snd-dl dt{font-weight:600}}

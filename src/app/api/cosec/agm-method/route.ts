@@ -9,6 +9,8 @@ import { FILE_PATH } from "@/lib/cosec/edit";
 import { extractFromBuffer, ExtractError } from "@/lib/extract";
 import { agmEmail, checkWays } from "@/lib/cosec/agm-method";
 import { AgmError, agmEml, createAgmLink, reviewConstitution } from "@/lib/cosec/agm-method-server";
+import { SendError, approveSend, cancelSend, listSenders, outboxFor, requestSend } from "@/lib/cosec/sender-server";
+import { parseEmails, senderOf } from "@/lib/cosec/sender";
 import type { CosecCompany } from "@/lib/cosec/types";
 
 /**
@@ -17,7 +19,12 @@ import type { CosecCompany } from "@/lib/cosec/types";
  *                                          text) and say how the AGM may be held, clause by clause. Nothing saved:
  *                                          the team confirms the options on the page, which saves them to the file.
  *   {action: "email", slug, fye, ways, to} a private link with those ways (at most 3), and the email as an unsent
- *                                          draft (.eml) from fd.documents for the team to send from Outlook.
+ *                                          draft (.eml) from the client's sender profile, to send from Outlook.
+ * 0433, sending from the dashboard (lib/cosec/sender-server.ts):
+ *   {action: "request", slug, fye, ways, to}  keep the email for approval; the approvers get a preview
+ *   {action: "approve", slug, id}             an approver sends it from the profile's mailbox
+ *   {action: "cancel", slug, id}              whoever asked, or an approver, cancels it (the link stops working)
+ *   {action: "outbox", slug, fye}             this year's sends, and what this person may do with each
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,11 +36,11 @@ const EMAIL = /^[^\s@<>,;"]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,}$/i;
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 
 async function companyFor(slug: string): Promise<{ c: CosecCompany; by: string } | null | "denied"> {
-  if (!isSupabaseConfigured()) return previewAsClient() ? "denied" : { c: demoClient(slug), by: "preview" };
+  if (!isSupabaseConfigured()) return previewAsClient() ? "denied" : { c: demoClient(slug), by: "preview@example.com" };
   const user = await getUser();
   if (!user || !(await isAdmin())) return "denied";
   const c = slug === "demo" ? DEMO_COSEC : await loadCompany(slug);
-  return c ? { c, by: user.email ?? user.id } : null;
+  return c ? { c, by: (user.email ?? user.id).trim().toLowerCase() } : null;
 }
 
 async function fileText(c: CosecCompany, path: string): Promise<{ text: string; doc: string }> {
@@ -59,7 +66,7 @@ async function fileText(c: CosecCompany, path: string): Promise<{ text: string; 
 }
 
 export async function POST(req: NextRequest) {
-  const b = (await req.json().catch(() => ({}))) as { action?: unknown; slug?: unknown; path?: unknown; text?: unknown; fye?: unknown; ways?: unknown; to?: unknown };
+  const b = (await req.json().catch(() => ({}))) as { action?: unknown; slug?: unknown; path?: unknown; text?: unknown; fye?: unknown; ways?: unknown; to?: unknown; id?: unknown };
   const slug = typeof b.slug === "string" && SLUG.test(b.slug) ? b.slug : "";
   if (!slug) return fail("Pick a client first.", 400);
   const who = await companyFor(slug);
@@ -74,23 +81,34 @@ export async function POST(req: NextRequest) {
       const review = await reviewConstitution(c, src.text, src.doc);
       return NextResponse.json({ review }, { headers: { "Cache-Control": "no-store" } });
     }
-    if (b.action === "email") {
-      const fye = typeof b.fye === "string" && ISO.test(b.fye) ? b.fye : "";
+    const ok = (j: unknown) => NextResponse.json(j, { headers: { "Cache-Control": "no-store" } });
+    const fye = typeof b.fye === "string" && ISO.test(b.fye) ? b.fye : "";
+    if (b.action === "email" || b.action === "request") {
       if (!fye) return fail("Choose the financial year.", 400);
       const ways = checkWays(b.ways);
-      const to = (typeof b.to === "string" ? b.to : "")
-        .split(/[,;\s]+/)
-        .map((x) => x.trim())
-        .filter(Boolean);
-      if (!to.length || to.length > 6 || !to.every((x) => EMAIL.test(x))) return fail("Add the client's or cosec's email address (up to 6, separated by commas).", 400);
+      const to = parseEmails(b.to, 6);
+      if (!to?.length || !to.every((x) => EMAIL.test(x))) return fail("Add the client's or cosec's email address (up to 6, separated by commas).", 400);
+      if (b.action === "request") return ok({ item: await requestSend({ c, fye, ways, to, by, origin: req.nextUrl.origin }) });
+      const sender = senderOf((await listSenders()).senders, c.data.senderId);
       const token = await createAgmLink(slug, fye, ways, by);
       const link = `${req.nextUrl.origin}/cosec/agm/${token}`;
-      const mail = agmEmail(c, fye, ways, link);
-      return NextResponse.json({ link, subject: mail.subject, html: mail.html, eml: agmEml({ to: to.join(", "), ...mail }) }, { headers: { "Cache-Control": "no-store" } });
+      const mail = agmEmail(c, fye, ways, link, sender);
+      return ok({ link, subject: mail.subject, html: mail.html, eml: agmEml({ to: to.join(", "), ...mail }, sender) });
+    }
+    if (b.action === "outbox") {
+      if (!fye) return fail("Choose the financial year.", 400);
+      const s = await listSenders();
+      return ok({ items: await outboxFor(slug, fye, by), senders: s.senders, setUp: s.setUp, microsoft: s.microsoft, me: by });
+    }
+    if (b.action === "approve" || b.action === "cancel") {
+      const id = typeof b.id === "string" ? b.id : "";
+      if (b.action === "approve") return ok({ item: await approveSend(id, slug, by, c.name) });
+      await cancelSend(id, slug, by);
+      return ok({ ok: true });
     }
     return fail("Unknown action.", 400);
   } catch (e) {
-    if (e instanceof AgmError) return fail(e.message, e.status);
+    if (e instanceof AgmError || e instanceof SendError) return fail(e.message, e.status);
     return fail(e instanceof Error && /Tick at least one/.test(e.message) ? e.message : "That did not work. Please try again.", 500);
   }
 }

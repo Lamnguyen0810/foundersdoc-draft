@@ -10,7 +10,7 @@ import type { AgmWay } from "@/lib/cosec/types";
  * in the email is picked already); a physical meeting asks for the venue, date and time, a hybrid or virtual
  * one for the date and time. Then Submit. The answer can be changed later from the same link.
  */
-export default function AgmAnswer({ token, view, initial }: { token: string; view: AgmLinkView; initial?: string }) {
+export default function AgmAnswer({ token, view, brand, initial }: { token: string; view: AgmLinkView; brand: string; initial?: string }) {
   const start: AgmWay | null = view.answer?.way ?? (isWay(initial) && view.ways.includes(initial) ? initial : view.ways.length === 1 ? view.ways[0] : null);
   const [way, setWay] = useState<AgmWay | null>(start);
   const [venue, setVenue] = useState(view.answer?.venue ?? (start === "physical" ? (view.office ?? "") : ""));
@@ -126,7 +126,7 @@ export default function AgmAnswer({ token, view, initial }: { token: string; vie
           </button>
         )}
       </div>
-      <p className="cs-note agm-small">Only people with the link in our email can open this page. Your answer goes to the Founders Doc team.</p>
+      <p className="cs-note agm-small">Only people with the link in our email can open this page. Your answer goes to the {brand} team.</p>
     </form>
   );
 }

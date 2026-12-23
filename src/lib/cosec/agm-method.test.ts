@@ -105,7 +105,8 @@ test("the AI's reading is kept only where its quote is in the text", () => {
 
 test("the email offers only the confirmed ways, at most 3, one button each", () => {
   const e = agmEmail(company, "2026-06-30", ["written", "physical"], "https://foundersdoc.com/cosec/agm/abc");
-  assert.match(e.subject, /How will the AGM be held\? \| Harlow Consulting Pte\. Ltd\. \| FYE 30 June 2026/);
+  assert.equal(e.subject, "Founders Doc Cosec: How will the AGM be held? | Harlow Consulting Pte. Ltd. | FYE 30 June 2026");
+  assert.equal(agmEmail({ ...company, data: { shortName: "Harlow" } }, "2026-06-30", ["physical"], "https://foundersdoc.com/cosec/agm/abc").subject, "FD x Harlow Cosec: How will the AGM be held? | FYE 30 June 2026");
   assert.match(e.html, /cosec\/agm\/abc\?way=physical/);
   assert.match(e.html, /cosec\/agm\/abc\?way=written/);
   assert.doesNotMatch(e.html, /\?way=virtual/);
