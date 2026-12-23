@@ -1125,3 +1125,65 @@ html[data-theme=dark] .cs-hero{background:#131316;outline:1px solid #2a2b30}
 .cs .g-sign small{font-size:11.5px}
 @media (max-width:1100px){.cs .g-split{grid-template-columns:minmax(0,1fr)}.cs .g-paper{position:static;max-height:none}}
 @media (max-width:600px){.cs .g-page{padding:24px 18px}.cs .g-paper{padding:8px}.cs .g-list{grid-template-columns:minmax(0,1fr)}.cs .g-sign{grid-template-columns:1fr}}
+
+/* ── How will the AGM be held? (0429) ─────────────────────────────────── */
+.cs .agm-team{margin-bottom:14px;border-color:var(--gold-d)}
+.cs .agm-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:6px}
+.cs .agm-head h3{margin:0;font-size:15px;display:flex;align-items:center;gap:6px}
+.cs .agm-year{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--mute)}
+.cs .agm-year select{width:auto;min-width:170px}
+.cs .agm-steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.cs .agm-steps>li{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card)}
+.cs .agm-steps>li.agm-off{opacity:.55}
+.cs .agm-st{display:flex;gap:10px;align-items:flex-start}
+.cs .agm-st b{display:block;font-size:14px}
+.cs .agm-st small{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+.cs .agm-n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#141416;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.cs .agm-n.done{background:var(--ok,#1f7a3d);color:#fff}
+.cs .agm-body{margin:10px 0 0 34px;display:grid;gap:10px}
+.cs .agm-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cs .agm-row .cs-input{flex:1 1 260px;width:auto}
+.cs .agm-paste{display:grid;gap:6px}
+.cs .agm-body>.cs-btn{justify-self:start}
+.cs .agm-review{display:grid;gap:10px}
+.cs .agm-review>.cs-btn{justify-self:start}
+.cs .agm-table{width:100%;border-collapse:collapse;font-size:13px}
+.cs .agm-table th{text-align:left;font-size:11.5px;color:var(--mute);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line)}
+.cs .agm-table td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.cs .agm-table td small{display:block;color:var(--mute);margin-top:3px}
+.cs .agm-cl{display:block;font-size:12px}
+.cs .agm-q{display:block;font-style:italic;margin-top:2px}
+.cs .agm-pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.cs .agm-pill.ok{color:#1f7a3d;background:#e8f5ec}
+.cs .agm-pill.bad{color:#b42318;background:#fdecea}
+.cs .agm-pill.warn{color:#8a6a10;background:#fdf3d6}
+.cs .agm-notes{margin:0;padding-left:18px;font-size:12.5px;color:var(--mute);display:grid;gap:4px}
+.cs .agm-mail{display:grid;gap:8px}
+.cs .agm-mail code{font-size:12px;overflow-wrap:anywhere}
+.cs .agm-frame{width:100%;height:520px;border:1px solid var(--line);border-radius:8px;background:#f6f6f4}
+@media(max-width:640px){.cs .agm-body{margin-left:0}.cs .agm-table thead{display:none}.cs .agm-table tr{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}.cs .agm-table td{border:0;padding:2px 0}.cs .agm-table td:last-child{grid-column:1/-1}}
+/* the page behind the email */
+.agm-main{max-width:720px}
+.cs .agm-lead{font-size:15.5px;margin:6px 0 14px}
+.cs .agm-ways{display:grid;gap:10px}
+.cs .agm-way{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;min-height:56px}
+.cs .agm-way b{display:block;font-size:15.5px}
+.cs .agm-way small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}
+.cs .agm-way:hover{border-color:var(--ink)}
+.cs .agm-way.on{border-color:var(--gold-d);box-shadow:0 0 0 3px rgba(243,191,75,.28)}
+.cs .agm-way:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cs .agm-dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:2px}
+.cs .agm-way.on .agm-dot{border-color:var(--gold-d);background:radial-gradient(circle,var(--gold-d) 0 45%,transparent 50%)}
+.cs .agm-details{margin-top:14px}
+.cs .agm-details h2{font-size:16px;margin:0 0 10px}
+.cs .agm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cs .agm-grid label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.cs .agm-grid .agm-full{grid-column:1/-1}
+.cs .agm-grid .cs-input{font-size:16px;padding:9px 11px}
+.cs .agm-note{margin-top:12px}
+.cs .agm-actions{display:flex;gap:8px;margin-top:16px}
+.cs .agm-submit{font-size:15px;padding:11px 26px}
+.cs .agm-small{font-size:12px;margin-top:12px}
+.cs .agm-done h2{font-size:20px;margin:0 0 8px}
+.cs .agm-done p{margin:0 0 10px}
+@media(max-width:520px){.cs .agm-grid{grid-template-columns:minmax(0,1fr)}}

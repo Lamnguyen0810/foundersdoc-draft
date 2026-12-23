@@ -1,5 +1,6 @@
 import { directorsOf, holdersOf, isCorporate, lastFye, longDate, BLANK, type Input, type Values } from "./generate";
 import type { CosecCompany } from "./types";
+import { agmPaperValues, answerLine, planOf } from "./agm-method";
 
 /**
  * Precedents (0426, Rachel's three rules of 22 Dec 2026):
@@ -109,7 +110,12 @@ const agmPapers: PrecedentDef = {
       hint: "The precedent's consent to shorter notice is also signed by the company itself.",
     },
   ],
-  defaults: (c, today) => ({ fyEnd: lastFye(c.fye, today), audit: "audited", auditor: "", dividend: "00.00", agmDate: "", time: "9am", venue: c.registeredOffice ?? "", chair: directorsOf(c)[0]?.name ?? "", treasury: holdsTreasury(c) ? "yes" : "no" }),
+  defaults: (c, today) => {
+    const fyEnd = lastFye(c.fye, today);
+    /* 0429: the client's answer to "how will the AGM be held?" fills the date, time and venue */
+    const a = agmPaperValues(c, fyEnd);
+    return { fyEnd, audit: "audited", auditor: "", dividend: "00.00", agmDate: a.agmDate ?? "", time: a.time ?? "9am", venue: a.venue ?? c.registeredOffice ?? "", chair: directorsOf(c)[0]?.name ?? "", treasury: holdsTreasury(c) ? "yes" : "no" };
+  },
   data: (c, v) => {
     const audited = v.audit !== "unaudited";
     const fy = isoOk(v.fyEnd) ? v.fyEnd : "";
@@ -152,6 +158,11 @@ const agmPapers: PrecedentDef = {
     if (!directorsOf(c).length) out.push("No current director on People and shares.");
     if (!holdersOf(c).length) out.push("No shareholders on People and shares: the consent to shorter notice has no one to sign.");
     if (c.data.rules?.noAgm) out.push("This file is marked 'no AGM is held'. These papers are for a meeting.");
+    /* 0429: how the AGM will be held, as the client answered */
+    const plan = isoOk(v.fyEnd) ? planOf(c, v.fyEnd) : undefined;
+    if (!plan?.answer) out.push("How the AGM will be held has not been confirmed with the client yet (see \"How will the AGM be held?\" on the Generate page).");
+    else if (plan.answer.way === "written") out.push("The client chose resolutions in writing (no meeting): use \"Members' resolutions in lieu of AGM\" instead of these meeting papers.");
+    else if (plan.answer.way === "virtual") out.push(`The client chose ${answerLine(plan.answer)}. These papers name a venue: check the notice suits a hybrid or virtual meeting.`);
     return out;
   },
 };

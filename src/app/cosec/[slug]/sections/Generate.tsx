@@ -7,6 +7,7 @@ import Icon from "../../ui/Icon";
 import { useFile } from "../../ui/kit";
 import { PRECEDENTS, precedentById } from "@/lib/cosec/precedents";
 import PrecedentDoc from "./PrecedentDoc";
+import AgmMethod from "./AgmMethod";
 
 /**
  * Generate document (0424): pick a paper, check what the file fills in, type the rest, look at the
@@ -195,6 +196,7 @@ export default function Generate({ initial }: { initial?: string }) {
         <p className="cs-note g-privacy">
           <Icon name="lock" size={14} /> ID numbers, people&apos;s addresses and dates of birth are always left blank to fill in by hand. Nothing you type here is saved.
         </p>
+        <AgmMethod />
         <section className="cs-box g-group g-prec">
           <h3>
             <Icon name="check" size={15} /> Secretary provider&apos;s format
