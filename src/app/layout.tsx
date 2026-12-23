@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppNav, SiteFooter } from "@/components/SiteChrome";
 import PageView from "@/components/PageView";
+import FileDrop from "@/components/FileDrop";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getUser } from "@/lib/supabase/server";
 
@@ -68,6 +69,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
 
         <PageView />
+        {/* 0430: every upload also takes a file dragged onto it */}
+        <FileDrop />
 
         <AppNav signedIn={Boolean(user)} userEmail={user?.email} />
 

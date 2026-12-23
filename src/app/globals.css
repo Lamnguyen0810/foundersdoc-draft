@@ -4247,3 +4247,6 @@ html[data-theme=dark] .emp-soft{color:#e3b341}
 /* The signing page: room to sign above "By:", a line's space between. */
 .wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-sign{margin:0 0 12.5pt!important;text-align:left!important}
 .wd-pages.fd-formal:has(.doc-cover-title) .sheet .doc-sign-by{margin-top:50pt!important}
+
+/* 0430: an upload with a file dragged over it (components/FileDrop.tsx) */
+.fd-drop-over{outline:2px dashed #f3bf4b!important;outline-offset:3px;border-radius:8px;background-color:rgba(243,191,75,.08)}
