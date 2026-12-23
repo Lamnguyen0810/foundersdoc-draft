@@ -84,8 +84,8 @@ function Search({ others }: { others: SwitchClient[] }) {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKey}
-          placeholder="Search this file"
-          aria-label="Search this file"
+          placeholder={team || self ? "Search this file" : "Search your dashboard"}
+          aria-label={team || self ? "Search this file" : "Search your dashboard"}
           role="combobox"
           aria-expanded={open && !!q.trim()}
           aria-controls="cs-find-list"

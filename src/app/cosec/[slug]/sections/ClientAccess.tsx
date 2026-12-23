@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { visitLine } from "@/lib/cosec/visits";
 import Icon from "../../ui/Icon";
 import { day } from "../../ui/format";
 
@@ -10,7 +11,7 @@ import { day } from "../../ui/format";
  * nothing by itself. The person signs in at /cosec/access with a 6-digit code, as for the ESOP dashboard.
  */
 
-type Member = { email: string; added: string };
+type Member = { email: string; added: string; visit?: { last_at: string; visits: number } };
 type Say = { tone: "ok" | "bad"; text: string } | null;
 
 export default function ClientAccess({ slug }: { slug: string }) {
@@ -92,7 +93,9 @@ export default function ClientAccess({ slug }: { slug: string }) {
             <li key={m.email}>
               <span className="cs-acc-who">
                 <b>{m.email}</b>
-                <small>Added {day(m.added.slice(0, 10))}</small>
+                <small>
+                  Added {day(m.added.slice(0, 10))} · <span className={m.visit ? "cs-acc-seen" : undefined}>{visitLine(m.visit)}</span>
+                </small>
               </span>
               <span className="cs-acc-act">
                 {asking === m.email ? (

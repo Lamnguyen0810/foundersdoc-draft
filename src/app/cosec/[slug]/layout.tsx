@@ -14,6 +14,9 @@ import Assistant from "../ui/Assistant";
 import RailClient from "../ui/RailClient";
 import { fyeLabel } from "../ui/format";
 import { clientFile } from "./file";
+import { after } from "next/server";
+import { recordVisit } from "@/lib/cosec/visits-server";
+import type { Me } from "../ui/MeMenu";
 import "../cosec.css";
 
 /**
@@ -26,7 +29,9 @@ export const dynamic = "force-dynamic";
 
 export default async function ClientLayout({ params, children }: { params: Promise<{ slug: string }>; children: ReactNode }) {
   const { slug } = await params;
-  const { company: c, team, edit, self, preview, today, actor } = await clientFile(slug);
+  const { company: c, team, edit, self, preview, today, actor, email, signedInAt } = await clientFile(slug);
+  /* 0434: note when a client's own login opens its dashboard (after the page is sent, so it never slows it) */
+  if (!team && !self && !preview) after(() => recordVisit(c.slug, email, signedInAt));
   const base = `/cosec/${c.slug}`;
   const d = deadlinesFor(c, today);
   const late = d.filter((x) => x.status === "overdue").length;
@@ -80,8 +85,36 @@ export default async function ClientLayout({ params, children }: { params: Promi
       return { slug: x.slug, name: x.name, uen: x.uen, badge: r.overdue + r.soon + r.check + r.overdueInvoices };
     });
 
+  /* 0434: the menu on the round badge at the top right */
+  const initials = team ? "FD" : actor.slice(0, 2).toUpperCase() || "C";
+  const me: Me = team
+    ? {
+        initials,
+        title: "Founders Doc team",
+        sub: email,
+        links: [
+          { label: "All clients", href: "/cosec", icon: "building" },
+          { label: "Coming up", href: "/cosec/upcoming", icon: "calendar" },
+          { label: "This client's settings", href: `${base}/settings`, icon: "settings" },
+          { label: "Sending email", href: "/cosec/sending", icon: "inbox" },
+        ],
+        assistant: true,
+      }
+    : {
+        initials,
+        title: c.name,
+        sub: email ?? (self ? "Your dashboard" : "Client login"),
+        links: [
+          { label: "Overview", href: base, icon: "home" },
+          { label: "Deadlines and filings", href: `${base}/deadlines`, icon: "calendar" },
+          { label: "Send us a request", href: `${base}/requests`, icon: "inbox" },
+          { label: "Registers", href: `${base}/registers`, icon: "book" },
+        ],
+        assistant: true,
+      };
+
   return (
-    <Shell who={team ? "FD" : actor.slice(0, 2).toUpperCase() || "C"} groups={team ? [...client, TEAM_NAV] : client} foot={preview ? "Preview · sample data only." : self ? "The dates are worked out from your financial year end. Founders Doc has not reviewed this dashboard and does not file for you unless engaged." : undefined} top={team ? <RailClient current={{ slug: c.slug, name: c.name }} clients={clients} sub={`FYE ${fyeLabel(c.fye)}`} /> : undefined}>
+    <Shell me={me} who={team ? "FD" : actor.slice(0, 2).toUpperCase() || "C"} groups={team ? [...client, TEAM_NAV] : client} foot={preview ? "Preview · sample data only." : self ? "The dates are worked out from your financial year end. Founders Doc has not reviewed this dashboard and does not file for you unless engaged." : undefined} top={team ? <RailClient current={{ slug: c.slug, name: c.name }} clients={clients} sub={`FYE ${fyeLabel(c.fye)}`} /> : undefined}>
       <FileProvider company={c} team={team} edit={edit} self={self} preview={preview} today={today} actor={actor}>
         <TopBar clients={clients} />
         <header className="cs-top">

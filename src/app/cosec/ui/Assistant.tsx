@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { SUGGESTED, type Answer } from "@/lib/cosec/assistant";
+import { SUGGESTED, SUGGESTED_CLIENT, type Answer } from "@/lib/cosec/assistant";
 import Icon from "./Icon";
 import { useFile } from "./kit";
 import { ASK_EVENT } from "./ask";
@@ -17,7 +17,9 @@ import { ASK_EVENT } from "./ask";
 type Msg = { from: "you"; text: string } | ({ from: "fd" } & Answer) | { from: "fd"; text: string; error: true };
 
 export default function Assistant() {
-  const { company } = useFile();
+  const { company, team, self } = useFile();
+  /* 0434: a client is spoken to about their own company, with their own questions */
+  const mine = !team && !self;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [q, setQ] = useState("");
@@ -75,13 +77,13 @@ export default function Assistant() {
   return (
     <>
       {open && (
-        <section className="cs-chat" role="dialog" aria-label="Ask about this file">
+        <section className="cs-chat" role="dialog" aria-label={mine ? "Ask about your dashboard" : "Ask about this file"}>
           <header>
             <span className="cs-chat-ic">
               <Icon name="sparkle" />
             </span>
             <span>
-              <b>Ask about this file</b>
+              <b>{mine ? "Ask about your dashboard" : "Ask about this file"}</b>
               <small>{company.name}</small>
             </span>
             <button type="button" className="cs-icon-btn" aria-label="Close" onClick={() => setOpen(false)}>
@@ -91,9 +93,9 @@ export default function Assistant() {
           <div className="cs-chat-body" aria-live="polite">
             {!msgs.length && (
               <div className="cs-chat-hi">
-                <p>Ask what is due, who the officers are, what is unpaid or what is waiting on whom. I answer from this client&apos;s file.</p>
+                <p>{mine ? "Ask what is due, who your officers are, what is unpaid or what we are waiting for. I answer from your company's dashboard." : "Ask what is due, who the officers are, what is unpaid or what is waiting on whom. I answer from this client's file."}</p>
                 <div className="cs-chips">
-                  {SUGGESTED.map((s) => (
+                  {(mine ? SUGGESTED_CLIENT : SUGGESTED).map((s) => (
                     <button key={s} type="button" onClick={() => void ask(s)}>
                       {s}
                     </button>
@@ -141,12 +143,12 @@ export default function Assistant() {
               <Icon name="send" />
             </button>
           </form>
-          <p className="cs-chat-foot">Answers come from this file only. Not legal advice.</p>
+          <p className="cs-chat-foot">{mine ? "Answers come from your dashboard only. Not legal advice." : "Answers come from this file only. Not legal advice."}</p>
         </section>
       )}
-      <button type="button" className={`cs-chat-btn${open ? " on" : ""}`} aria-expanded={open} aria-label={open ? "Close the assistant" : "Ask about this file"} title="Ask about this file" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className={`cs-chat-btn${open ? " on" : ""}`} aria-expanded={open} aria-label={open ? "Close the assistant" : mine ? "Ask about your dashboard" : "Ask about this file"} title={mine ? "Ask about your dashboard" : "Ask about this file"} onClick={() => setOpen((o) => !o)}>
         <Icon name={open ? "x" : "sparkle"} size={20} />
-        {!open && <span>Ask about this file</span>}
+        {!open && <span>{mine ? "Ask about your dashboard" : "Ask about this file"}</span>}
       </button>
     </>
   );
