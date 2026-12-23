@@ -107,6 +107,10 @@ const PUBLIC_PATHS = [
   // A code goes only to an address that is on a dashboard, and the answer is the same either way.
   "/cosec/access",
   "/api/cosec/access",
+  // 0429: "How will the AGM be held?" The client or cosec has no account: the private link in the email is the key,
+  // checked against its hash (supabase/192); only the offered ways are accepted.
+  "/cosec/agm",
+  "/api/cosec/agm-answer",
   // 0393: FD Booking. Anyone may book a call, pay, and move or cancel it with the link in their email. The team's
   // own routes under it (admin, Outlook) check for an admin themselves; the hourly job checks CRON_SECRET.
   "/book",

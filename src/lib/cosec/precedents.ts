@@ -1,5 +1,6 @@
 import { directorsOf, holdersOf, isCorporate, lastFye, longDate, BLANK, type Input, type Values } from "./generate";
 import type { CosecCompany } from "./types";
+import { agmPaperValues, answerLine, planOf } from "./agm-method";
 
 /**
  * Precedents (0426, Rachel's three rules of 22 Dec 2026):
@@ -40,22 +41,27 @@ const isoOk = (iso?: string) => !!iso && /^\d{4}-\d{2}-\d{2}$/.test(iso);
 const safe = (x: string) => x.replace(/[^A-Za-z0-9 .-]+/g, "").replace(/\s+/g, " ").trim();
 
 type Pair = [string | null, string | null];
-/** Two columns, as the precedent: companies on the left and people on the right when there are both; otherwise in reading order. */
-export function holderPairs(c: CosecCompany): Pair[] {
-  /* a company holding its own (treasury) shares has no right to attend or vote (s 76J(3)), so it never signs */
+/** Two columns, as the precedent: companies on the left and people on the right when there are both; otherwise
+ *  in reading order. `withCompany`: the company itself signs first, for the treasury shares it holds, as in the
+ *  precedent's consent to shorter notice. */
+export function holderPairs(c: CosecCompany, withCompany = false): Pair[] {
+  const self = c.name.trim().toLowerCase();
   const names = holdersOf(c)
     .map((h) => h.name)
-    .filter((n) => n.trim().toLowerCase() !== c.name.trim().toLowerCase());
-  const corp = names.filter(isCorporate);
+    .filter((n) => n.trim().toLowerCase() !== self);
+  const corp = [...(withCompany ? [c.name] : []), ...names.filter(isCorporate)];
   const people = names.filter((n) => !isCorporate(n));
   const out: Pair[] = [];
   if (corp.length && people.length) {
     for (let i = 0; i < Math.max(corp.length, people.length); i++) out.push([corp[i] ?? null, people[i] ?? null]);
   } else {
-    for (let i = 0; i < names.length; i += 2) out.push([names[i], names[i + 1] ?? null]);
+    const all = [...corp, ...people];
+    for (let i = 0; i < all.length; i += 2) out.push([all[i], all[i + 1] ?? null]);
   }
   return out;
 }
+/** The company holds treasury shares (on the file's share capital, or listed as its own shareholder). */
+export const holdsTreasury = (c: CosecCompany) => (c.data.shares?.treasury ?? 0) > 0 || holdersOf(c).some((h) => h.name.trim().toLowerCase() === c.name.trim().toLowerCase());
 const holderLines = (name: string | null) => (!name ? ["", "", ""] : isCorporate(name) ? ["", "Corporate Shareholder / Representative", up(name)] : [up(name), "Shareholder", ""]);
 
 export function directorRows(c: CosecCompany) {
@@ -93,14 +99,29 @@ const agmPapers: PrecedentDef = {
     { key: "time", label: "Time", kind: "text" },
     { key: "venue", label: "Venue", kind: "text", full: true, hint: "Defaults to the registered office." },
     { key: "chair", label: "Chairperson", kind: "select", options: directorsOf(c).map((p) => [p.name, p.name] as [string, string]) },
+    {
+      key: "treasury",
+      label: "Company signs the consent for its treasury shares?",
+      kind: "select",
+      options: [
+        ["yes", "Yes, as in the precedent"],
+        ["no", "No"],
+      ],
+      hint: "The precedent's consent to shorter notice is also signed by the company itself.",
+    },
   ],
-  defaults: (c, today) => ({ fyEnd: lastFye(c.fye, today), audit: "audited", auditor: "", dividend: "00.00", agmDate: "", time: "9am", venue: c.registeredOffice ?? "", chair: directorsOf(c)[0]?.name ?? "" }),
+  defaults: (c, today) => {
+    const fyEnd = lastFye(c.fye, today);
+    /* 0429: the client's answer to "how will the AGM be held?" fills the date, time and venue */
+    const a = agmPaperValues(c, fyEnd);
+    return { fyEnd, audit: "audited", auditor: "", dividend: "00.00", agmDate: a.agmDate ?? "", time: a.time ?? "9am", venue: a.venue ?? c.registeredOffice ?? "", chair: directorsOf(c)[0]?.name ?? "", treasury: holdsTreasury(c) ? "yes" : "no" };
+  },
   data: (c, v) => {
     const audited = v.audit !== "unaudited";
     const fy = isoOk(v.fyEnd) ? v.fyEnd : "";
     const [y, m, d] = fy ? fy.split("-").map(Number) : [0, 0, 0];
     const agm = isoOk(v.agmDate) ? longDate(v.agmDate) : "";
-    const rows = holderPairs(c).map(([l, r]) => {
+    const rows = holderPairs(c, v.treasury === "yes").map(([l, r]) => {
       const [l1, l2, l3] = holderLines(l);
       const [r1, r2, r3] = holderLines(r);
       return { lDots: l ? DOTS : "", l1, l2, l3, rDots: r ? DOTS : "", r1, r2, r3 };
@@ -136,8 +157,12 @@ const agmPapers: PrecedentDef = {
     if (v.audit !== "unaudited" && !v.auditor?.trim()) out.push("Audited, but no auditor named: the auditor prints as a line to fill in.");
     if (!directorsOf(c).length) out.push("No current director on People and shares.");
     if (!holdersOf(c).length) out.push("No shareholders on People and shares: the consent to shorter notice has no one to sign.");
-    if (holdersOf(c).some((h) => h.name.trim().toLowerCase() === c.name.trim().toLowerCase())) out.push("The company itself is listed as a shareholder (treasury shares). It does not sign: treasury shares carry no right to attend or vote (s 76J).");
     if (c.data.rules?.noAgm) out.push("This file is marked 'no AGM is held'. These papers are for a meeting.");
+    /* 0429: how the AGM will be held, as the client answered */
+    const plan = isoOk(v.fyEnd) ? planOf(c, v.fyEnd) : undefined;
+    if (!plan?.answer) out.push("How the AGM will be held has not been confirmed with the client yet (see \"How will the AGM be held?\" on the Generate page).");
+    else if (plan.answer.way === "written") out.push("The client chose resolutions in writing (no meeting): use \"Members' resolutions in lieu of AGM\" instead of these meeting papers.");
+    else if (plan.answer.way === "virtual") out.push(`The client chose ${answerLine(plan.answer)}. These papers name a venue: check the notice suits a hybrid or virtual meeting.`);
     return out;
   },
 };

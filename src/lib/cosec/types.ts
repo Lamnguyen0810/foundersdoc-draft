@@ -134,6 +134,33 @@ export type CosecNomineeDirector = { director: string; nominator: string; since?
 /** Register of nominee shareholders (s 386ALA): the shareholder and who they hold for. */
 export type CosecNomineeShareholder = { shareholder: string; nominator: string; shares?: number; since?: string; ceased?: string };
 
+/** 0429: how the AGM will be held (Rachel, 23 Dec 2026): the constitution is reviewed first, the client or cosec is
+ *  asked by email with only the ways it allows (at most 3), and their answer fills the AGM papers. */
+export type AgmWay = "physical" | "virtual" | "written";
+export type AgmWayStatus = "allowed" | "not-allowed" | "check";
+export type AgmFinding = { way: AgmWay; status: AgmWayStatus; clause?: string; quote?: string; why: string };
+export type AgmReview = {
+  /** The document reviewed (its title on the file, or "Pasted text"). */
+  doc: string;
+  on: string;
+  /** "ai": the AI read it and its quotes were found in the text; "rules": read by rule (no AI). */
+  source: "ai" | "rules";
+  findings: AgmFinding[];
+  notes: string[];
+};
+export type AgmAnswer = { way: AgmWay; date?: string; time?: string; venue?: string; link?: string; on: string; by?: string };
+export type CosecAgmPlan = {
+  /** The financial year, by its end date: "2026-06-30". */
+  fye: string;
+  review?: AgmReview;
+  /** The ways the team confirmed after reading the review: what the email offers (1 to 3). */
+  ways?: AgmWay[];
+  confirmedOn?: string;
+  askedOn?: string;
+  askedTo?: string;
+  answer?: AgmAnswer;
+};
+
 export type CosecData = {
   /** Share capital. 0395: with more than one class, `issued` is the total, `class` is left out and
    *  `classes` holds each one; `treasury` is the ordinary shares the company holds itself (they count in
@@ -165,6 +192,8 @@ export type CosecData = {
   controllers?: CosecController[];
   nomineeDirectors?: CosecNomineeDirector[];
   nomineeShareholders?: CosecNomineeShareholder[];
+  /** 0429: how each year's AGM is held, from the constitution review to the client's answer. */
+  agmPlans?: CosecAgmPlan[];
 };
 
 export type CosecCompany = {
