@@ -111,6 +111,11 @@ const PUBLIC_PATHS = [
   // checked against its hash (supabase/192); only the offered ways are accepted.
   "/cosec/agm",
   "/api/cosec/agm-answer",
+  // 0437: the Cosec fact-check page (0413). Opened by a private link with no sign-in: the page and its server
+  // check the link against its hash themselves (lib/cosec/factcheck), so anyone without a live link gets "not found".
+  // It was missing here, so a phone that was not signed in was sent to /login.
+  "/cosec/fact-check",
+  "/api/cosec/factcheck",
   // 0393: FD Booking. Anyone may book a call, pay, and move or cancel it with the link in their email. The team's
   // own routes under it (admin, Outlook) check for an admin themselves; the hourly job checks CRON_SECRET.
   "/book",
@@ -171,7 +176,7 @@ const OPEN_DOOR = "/draft";
  */
 const OPEN_DOORS = ["/fd-sign"];
 
-function isPublic(pathname: string): boolean {
+export function isPublic(pathname: string): boolean {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   if (path === OPEN_DOOR || OPEN_DOORS.includes(path)) return true;
   if (SITE_PAGES.includes(path)) return true;
