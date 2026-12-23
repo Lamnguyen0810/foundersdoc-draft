@@ -48,7 +48,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
       title: team ? "This client" : "Your company",
       items: [
         { href: base, label: "Overview", icon: "home", exact: true },
-        { href: `${base}/deadlines`, label: "Deadlines and filings", icon: "calendar", badge: late || soon, tone: late ? "bad" : "warn" },
+        { href: `${base}/deadlines`, label: "Deadlines", icon: "calendar", badge: late || soon, tone: late ? "bad" : "warn" },
         { href: `${base}/requests`, label: "Requests", icon: "inbox", badge: openRequests(c).length, tone: "warn" },
       ],
     },
