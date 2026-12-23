@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import SideNav, { type NavGroup } from "./SideNav";
 import Icon from "./Icon";
+import MeMenu, { type Me } from "./MeMenu";
 
 /**
  * The cosec pages' frame (0368): the dark side rail and the main column.
@@ -19,7 +20,7 @@ import Icon from "./Icon";
 const KEY = "fd-cosec-menu";
 export const HEAD_SLOT = "cs-headslot";
 
-export default function Frame({ groups, foot, top, who, children }: { groups: NavGroup[]; foot: ReactNode; top?: ReactNode; /** two letters for the round badge on the top bar */ who?: string; children: ReactNode }) {
+export default function Frame({ groups, foot, top, who, me, children }: { groups: NavGroup[]; foot: ReactNode; top?: ReactNode; /** two letters for the round badge on the top bar */ who?: string; /** 0434: the menu on that badge */ me?: Me; children: ReactNode }) {
   /* 0389: open, with the words, unless this browser was told to fold it */
   const [mini, setMini] = useState(false);
   useEffect(() => {
@@ -62,10 +63,14 @@ export default function Frame({ groups, foot, top, who, children }: { groups: Na
         <div className="cs-headslot" id={HEAD_SLOT} />
         <div className="cs-headme">
           <a href="mailto:fd.legal@foundersdoc.com?subject=Company%20secretarial%20dashboard">Help</a>
-          {who && (
-            <span className="cs-headav" aria-hidden="true">
-              {who}
-            </span>
+          {me ? (
+            <MeMenu me={me} onTheme={theme} />
+          ) : (
+            who && (
+              <span className="cs-headav" aria-hidden="true">
+                {who}
+              </span>
+            )
           )}
         </div>
       </header>

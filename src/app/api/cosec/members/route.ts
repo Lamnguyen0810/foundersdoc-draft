@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const SLUG = /^[a-z0-9-]{2,40}$/;
 const MAX = 20;
-type Member = { email: string; added: string };
+type Member = { email: string; added: string; /** 0434: when this login last opened the dashboard (supabase/194) */ visit?: { last_at: string; visits: number } };
 const preview = new Map<string, Member[]>();
 
 async function gate() {
@@ -41,7 +41,10 @@ async function list(slug: string): Promise<Member[] | null> {
   if (!id) return null;
   const db = await createClient();
   const { data } = await db.from("cosec_members").select("email, added_at").eq("company_id", id).order("added_at");
-  return ((data ?? []) as Array<{ email: string; added_at: string }>).map((m) => ({ email: m.email, added: m.added_at }));
+  /* 0434: when each one last opened the dashboard (nothing until supabase/194 is run) */
+  const v = await db.from("cosec_visits").select("email, last_at, visits").eq("company_id", id);
+  const seen = new Map(((v.error ? [] : v.data) as Array<{ email: string; last_at: string; visits: number }>).map((x) => [x.email, { last_at: x.last_at, visits: x.visits }]));
+  return ((data ?? []) as Array<{ email: string; added_at: string }>).map((m) => ({ email: m.email, added: m.added_at, visit: seen.get(m.email) }));
 }
 
 export async function GET(req: NextRequest) {

@@ -1199,3 +1199,21 @@ html[data-theme=dark] .cs-hero{background:#131316;outline:1px solid #2a2b30}
 .cs .agm-send .agm-row{justify-content:flex-start}
 .cs .agm-send p{margin:0;font-size:13px}
 @media(max-width:640px){.cs .snd-dl{grid-template-columns:1fr}.cs .snd-dl dt{font-weight:600}}
+/* 0434: the menu on the round badge */
+.cs-me{position:relative}
+.cs-me>.cs-headav{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:600;transition:box-shadow .15s}
+.cs-me>.cs-headav:hover,.cs-me>.cs-headav[aria-expanded="true"]{box-shadow:0 0 0 3px rgba(243,191,75,.45)}
+.cs-me-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;width:260px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.16);padding:6px;animation:csMe .14s ease-out}
+.cs-me-pop::before{content:"";position:absolute;right:0;top:-10px;width:100%;height:10px}
+@keyframes csMe{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.cs-me-who{display:flex;align-items:center;gap:10px;padding:10px 10px 12px;border-bottom:1px solid var(--line)}
+.cs-me-who>span:last-child{display:grid;min-width:0}
+.cs-me-who b{font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-me-who small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-me-list{display:grid;padding:4px 0;border-bottom:1px solid var(--line);margin:0}
+.cs-me-list:last-child{border-bottom:0}
+.cs-me-list a,.cs-me-list button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;font:inherit;font-size:13.5px;color:var(--ink2,var(--ink));text-decoration:none;cursor:pointer;text-align:left}
+.cs-headme .cs-me-list a{color:var(--ink2,var(--ink));font-size:13.5px}
+.cs-me-list a:hover,.cs-me-list button:hover,.cs-me-list a:focus-visible,.cs-me-list button:focus-visible{background:var(--mute-bg);color:var(--ink);outline:0}
+.cs-me-list svg{color:var(--mute);flex:none}
+.cs-acc-seen{color:var(--ok);font-weight:600}

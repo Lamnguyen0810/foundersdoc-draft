@@ -7,6 +7,7 @@ import { DEMO_COSEC } from "@/lib/cosec/demo";
 import { demoClient, previewAsClient, previewAsOwner } from "@/lib/cosec/demo-store";
 import { loadCompany } from "@/lib/cosec/load";
 import { actorOf } from "@/lib/cosec/edit";
+import { forClientView } from "@/lib/cosec/client-view";
 import type { CosecCompany } from "@/lib/cosec/types";
 
 /**
@@ -23,7 +24,7 @@ export const todaySg = () => new Date(Date.now() + 8 * 3_600_000).toISOString().
  * team, or (0375) the owner of a dashboard they made themselves. `self`: this
  * is such a dashboard.
  */
-export type ClientFile = { company: CosecCompany; team: boolean; edit: boolean; self: boolean; preview: boolean; today: string; actor: string };
+export type ClientFile = { company: CosecCompany; team: boolean; edit: boolean; self: boolean; preview: boolean; today: string; actor: string; /** 0434: the signed-in address (for the menu on the avatar) */ email?: string; /** 0434: when this login last signed in */ signedInAt?: string };
 
 export const clientFile = cache(async (slug: string, path = ""): Promise<ClientFile> => {
   const today = todaySg();
@@ -32,7 +33,7 @@ export const clientFile = cache(async (slug: string, path = ""): Promise<ClientF
     const self = company.managed === "self";
     const owner = previewAsOwner();
     /* 0383: COSEC_PREVIEW_AS=client shows the file as a client's own login sees it: no team pages, nothing to edit */
-    if (previewAsClient() && !self) return { company, team: false, edit: false, self: false, preview: true, today, actor: "Client" };
+    if (previewAsClient() && !self) return { company: forClientView(company), team: false, edit: false, self: false, preview: true, today, actor: "Client", email: "client@example.com" };
     return { company, team: !owner, edit: !owner || self, self, preview: true, today, actor: owner ? "Owner" : "FD" };
   }
   if (slug === "demo") {
@@ -45,5 +46,16 @@ export const clientFile = cache(async (slug: string, path = ""): Promise<ClientF
   if (!company) notFound();
   const team = await isAdmin();
   const self = company.managed === "self";
-  return { company, team, edit: team || (self && company.ownerId === user.id), self, preview: false, today, actor: actorOf(user.email) };
+  /* 0434: a client's own login is sent only the parts of the file meant for the client */
+  return {
+    company: team || self ? company : forClientView(company),
+    team,
+    edit: team || (self && company.ownerId === user.id),
+    self,
+    preview: false,
+    today,
+    actor: actorOf(user.email),
+    email: user.email ?? undefined,
+    signedInAt: user.last_sign_in_at ?? undefined,
+  };
 });

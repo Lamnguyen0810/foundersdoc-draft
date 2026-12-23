@@ -72,7 +72,7 @@ export function builtInAnswer(question: string, c: CosecCompany, today: string, 
   if (/next|upcoming|due|deadline|filing|coming up/.test(q)) {
     const next = nextDeadline(deadlines);
     const soon = open.slice(0, 4).map((d) => lineOf(d, today, forClient));
-    return a(next ? `Next: ${next.title}, due ${day(next.due)} (${rel(daysUntil(next.due, today))}), ${who(next)}.\n\nOpen filings:\n${list(soon)}` : "Every filing worked out so far is done.", page("Deadlines and filings", "/deadlines"));
+    return a(next ? `Next: ${next.title}, due ${day(next.due)} (${rel(daysUntil(next.due, today))}), ${who(next, forClient)}.\n\nOpen filings:\n${list(soon)}` : "Every filing worked out so far is done.", page("Deadlines and filings", "/deadlines"));
   }
   if (/director|secretar|officer|who (is|are)|people|board/.test(q)) {
     const rows = people.filter((p) => (/secretar/.test(q) ? /secretary/i.test(p.role) : /director/.test(q) ? /director/i.test(p.role) : true)).map((p) => `${p.name} – ${p.role}${p.appointed ? `, since ${day(p.appointed)}` : ""}`);
@@ -90,7 +90,7 @@ export function builtInAnswer(question: string, c: CosecCompany, today: string, 
     return a([unpaid.length ? `Unpaid (${money(unpaid.reduce((n, i) => n + i.amount, 0))} in total):\n${list(unpaid.map((i) => `${i.number} – ${money(i.amount)}, due ${day(i.due)}${invoiceStatus(i, today) === "overdue" ? " (overdue)" : ""}`))}` : "All invoices are paid.", r ? `Retainer ${r.period}${r.renews ? `, renews ${day(r.renews)}` : ""}.` : ""].filter(Boolean).join("\n\n"), page("Billing", "/billing"));
   }
   if (/request|change|ticket|appoint|resign|transfer/.test(q)) {
-    const rows = openRequests(c).map((r) => `${r.id} ${r.title} – ${REQUEST_STEPS[stepOf(r)].label.toLowerCase()}, ${who(r)}`);
+    const rows = openRequests(c).map((r) => `${r.id} ${r.title} – ${REQUEST_STEPS[stepOf(r)].label.toLowerCase()}, ${who(r, forClient)}`);
     return a(rows.length ? `Open requests:\n${list(rows)}` : "No open requests.", page("Requests", "/requests"));
   }
   if (/document|file|bizfile|resolution|statement|register/.test(q)) {
@@ -117,7 +117,7 @@ export function fileFacts(c: CosecCompany, today: string, forClient = false): st
     "Shareholders:",
     ...(c.data.shareholders ?? []).map((h) => `- ${h.name}, ${h.shares} ${h.class ?? "ordinary"} shares`),
     "Filings (worked out from the FYE):",
-    ...d.map((x) => `- ${x.title}: due ${x.due}; status ${x.status}${x.done ? `; done ${x.done}` : `; ${who(x)}`}${x.note ? `; note: ${x.note}` : ""}`),
+    ...d.map((x) => `- ${x.title}: due ${x.due}; status ${x.status}${x.done ? `; done ${x.done}` : `; ${who(x, forClient)}`}${x.note ? `; note: ${x.note}` : ""}`),
     "Requests:",
     ...(c.data.requests ?? []).map((r) => `- ${r.id} ${r.title} (${r.kind}): ${r.status}${r.fee !== undefined ? `; fee S$${r.fee}` : ""}; opened ${r.opened}`),
     "Invoices:",

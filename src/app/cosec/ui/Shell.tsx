@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Me } from "./MeMenu";
 import Frame from "./Frame";
 import type { NavGroup } from "./SideNav";
 
@@ -15,9 +16,9 @@ export const TEAM_NAV: NavGroup = {
   ],
 };
 
-export default function Shell({ groups, foot, top, who, children }: { groups: NavGroup[]; foot?: ReactNode; top?: ReactNode; who?: string; children: ReactNode }) {
+export default function Shell({ groups, foot, top, who, me, children }: { groups: NavGroup[]; foot?: ReactNode; top?: ReactNode; who?: string; me?: Me; children: ReactNode }) {
   return (
-    <Frame groups={groups} top={top} who={who} foot={foot ?? "Deadlines are worked out from each company's financial year end and confirmed by the team."}>
+    <Frame groups={groups} top={top} who={who} me={me} foot={foot ?? "Deadlines are worked out from each company's financial year end and confirmed by the team."}>
       {children}
     </Frame>
   );
