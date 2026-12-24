@@ -451,3 +451,270 @@
 .tpl-guides b { font-size: 15.5px; line-height: 1.3; }
 .tpl-guides span { font-size: 13.5px; line-height: 1.5; color: var(--grey-5); }
 @media (max-width: 760px) { .tpl-guides { grid-template-columns: 1fr; } }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   0438: the public SEO pages (/templates…, /e-signature…) in the Founders Doc look of FD Sign and the Cosec
+   sign-in page: a black band with a gold eyebrow for the breadcrumbs and hero, then white cards on a light grey
+   page. Styling only: every page keeps its address, title, description, headings, text, links and structured data.
+   ───────────────────────────────────────────────────────────────────────────── */
+.tpl {
+  padding: 0 0 72px;
+  background: var(--grey-1);
+  overflow-x: clip;
+}
+.tpl-wrap {
+  max-width: 1040px;
+}
+
+/* The black band: breadcrumbs + hero, full width (box-shadow bleed, clipped to the band's own height). */
+.tpl-crumbs,
+.tpl-hero {
+  position: relative;
+  background: #0f0f0f;
+  box-shadow: 0 0 0 100vmax #0f0f0f;
+  clip-path: inset(0 -100vmax);
+  color: #fff;
+}
+.tpl-crumbs {
+  padding-top: 52px;
+  margin-bottom: -1px; /* no hairline seam between the two halves of the band */
+  clip-path: inset(-1px -100vmax -1px);
+  z-index: 1;
+}
+.tpl-crumbs ol {
+  margin: 0;
+  padding-bottom: 26px;
+  color: #8d8d8d;
+}
+.tpl-crumbs li + li::before {
+  color: #555;
+}
+.tpl-crumbs a {
+  color: #c4c4c4;
+}
+.tpl-crumbs a:hover {
+  color: #fff;
+}
+.tpl-crumbs [aria-current="page"] {
+  color: #fff;
+}
+.tpl-hero {
+  padding-bottom: 60px;
+  border-bottom: 0;
+  clip-path: inset(0 -100vmax -1px);
+}
+.tpl-hero::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  background: radial-gradient(ellipse 28% 48% at 80% 55%, rgba(243, 191, 75, 0.15), rgba(243, 191, 75, 0) 70%);
+  pointer-events: none;
+}
+.tpl-hero > * {
+  position: relative;
+  z-index: 1;
+}
+.tpl .tpl-hero .kicker {
+  display: inline-block;
+  color: #f3bf4b;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+.tpl-hero h1 {
+  max-width: 19em;
+  margin: 12px 0 16px;
+  color: #fff;
+  font-size: clamp(32px, 4.6vw, 52px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+.tpl-hero .tpl-lead {
+  color: #bcbcbc;
+  font-size: 17.5px;
+}
+.tpl-hero .tpl-small {
+  color: #a3a3a3;
+}
+.tpl-hero .tpl-link {
+  color: #fff;
+  text-decoration-color: #f3bf4b;
+}
+.tpl-hero .tpl-cta {
+  padding: 14px 22px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.tpl-hero .tpl-beta {
+  background: rgba(243, 191, 75, 0.18);
+  color: #f3bf4b;
+}
+.tpl-hero .tpl-tip {
+  max-width: 680px;
+  margin-top: 24px;
+  border-left-color: #f3bf4b;
+  background: rgba(243, 191, 75, 0.12);
+  color: #e6e6e6;
+}
+.tpl-hero .tpl-tip b,
+.tpl-hero .tpl-tip strong {
+  color: #fff;
+}
+
+/* Sections: a short gold rule above each heading, as on the rest of the site. */
+.tpl-section {
+  padding: 48px 0 0;
+}
+.tpl-section h2 {
+  font-size: clamp(22px, 2.4vw, 27px);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.tpl-section > h2::before {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 3px;
+  margin-bottom: 14px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+.tpl-jump {
+  margin: 28px 0 0;
+}
+
+/* Cards: white on the grey page, with a gold icon tile on each point. */
+.tpl-points > div,
+.tpl-steps li,
+.tpl-countries a,
+.tpl-guides a,
+.tpl-card,
+.tpl-guide-steps li,
+.tpl-faqs,
+.cmp-wrap {
+  background: var(--white);
+  border: 1px solid var(--grey-2);
+  border-radius: 12px;
+}
+.tpl-points > div {
+  padding: 20px 20px 18px;
+}
+.tpl-points dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.tpl-points dt::before {
+  content: "✓";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: rgba(243, 191, 75, 0.18);
+  color: var(--gold-deep);
+  font-size: 13px;
+  font-weight: 700;
+}
+.tpl-points-law > div {
+  border-color: var(--grey-2);
+  border-top: 3px solid var(--gold);
+}
+.tpl-points-law dt::before {
+  content: "§";
+}
+.tpl-steps li {
+  padding: 20px;
+}
+.tpl-countries a:hover,
+.tpl-guides a:hover,
+.tpl-card:hover {
+  border-color: var(--gold);
+  box-shadow: 0 6px 24px rgba(160, 122, 0, 0.08);
+}
+.tpl-card {
+  padding: 22px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.tpl-faqs {
+  padding: 4px 22px;
+}
+.tpl-faqs details:last-child {
+  border-bottom: 0;
+}
+.tpl-chips a {
+  background: var(--white);
+  border-color: var(--grey-2);
+}
+.tpl-guide-steps li {
+  background: var(--white);
+}
+
+/* The closing band and the notes */
+.tpl-band {
+  margin-top: 56px;
+  padding: 36px;
+  border-radius: 16px;
+  background: #0f0f0f;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.tpl-band::after {
+  content: "";
+  position: absolute;
+  right: -120px;
+  bottom: -160px;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(243, 191, 75, 0.18), rgba(243, 191, 75, 0));
+  pointer-events: none;
+}
+.tpl-band > * {
+  position: relative;
+  z-index: 1;
+}
+.tpl-band h2 {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.tpl-band .tpl-link {
+  color: #fff;
+  text-decoration-color: #f3bf4b;
+}
+
+@media (max-width: 720px) {
+  .tpl {
+    padding-top: 0;
+  }
+  .tpl-crumbs {
+    padding-top: 26px;
+  }
+  .tpl-crumbs ol {
+    padding-bottom: 18px;
+  }
+  .tpl-hero {
+    padding-bottom: 40px;
+  }
+  .tpl-hero::after {
+    background: radial-gradient(ellipse 70% 38% at 100% 50%, rgba(243, 191, 75, 0.13), rgba(243, 191, 75, 0) 70%);
+  }
+  .tpl-hero .tpl-lead {
+    font-size: 16px;
+  }
+  .tpl-section {
+    padding-top: 40px;
+  }
+  .tpl-band {
+    padding: 26px 20px;
+  }
+}
