@@ -36,21 +36,23 @@ export function SplitHero({ crumbs, kicker, h1, lead, points = [], pointsLabel, 
     <header className="tpl-split">
       <div className="tpl-split-side">
         <Breadcrumbs items={crumbs} />
-        {kicker && <span className="kicker">{kicker}</span>}
-        <h1>{h1}</h1>
-        {lead && <p className="tpl-lead">{lead}</p>}
-        {points.length > 0 && (
-          <ul className="tpl-split-list" aria-label={pointsLabel}>
-            {points.slice(0, 4).map((pt) => (
-              <li key={pt.label}>
-                <span className="ic" aria-hidden="true">
-                  ✓
-                </span>
-                {pt.href ? <a href={pt.href}>{pt.label}</a> : <span>{pt.label}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="tpl-split-body">
+          {kicker && <span className="kicker">{kicker}</span>}
+          <h1>{h1}</h1>
+          {lead && <p className="tpl-lead">{lead}</p>}
+          {points.length > 0 && (
+            <ul className="tpl-split-list" aria-label={pointsLabel}>
+              {points.slice(0, 4).map((pt) => (
+                <li key={pt.label}>
+                  <span className="ic" aria-hidden="true">
+                    ✓
+                  </span>
+                  {pt.href ? <a href={pt.href}>{pt.label}</a> : <span>{pt.label}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
       <div className="tpl-split-main">
         <div className="tpl-split-card">
