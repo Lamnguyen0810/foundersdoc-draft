@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fcDocHref, fcFileName, fcProgress, isFcPick, type FcQuestion } from "./factcheck-core";
+import { fcDocHref, fcFileName, fcInScope, fcProgress, isFcPick, type FcQuestion } from "./factcheck-core";
 
 const q = (id: string, kind: FcQuestion["kind"], info = false): FcQuestion => ({ id, client: "Acme", company: null, slug: "acme", kind, num: null, area: "", due: null, found: "", ask: "", docs: [], info });
 
@@ -26,4 +26,12 @@ test("fact-check: picks and file names", () => {
   assert.ok(isFcPick("Not required") && !isFcPick("Maybe"));
   assert.equal(fcFileName("C:\\x\\S1234567D receipt.pdf"), "receipt.pdf");
   assert.equal(fcFileName("<>"), "File");
+});
+
+test("fact-check (0439): a link for one client sees only that client's questions", () => {
+  assert.equal(fcInScope("Antikythera", "Antikythera"), true);
+  assert.equal(fcInScope("Tapmad", "Antikythera"), false);
+  assert.equal(fcInScope("Tapmad", null), true);
+  assert.equal(fcInScope("Tapmad", undefined), true);
+  assert.equal(fcInScope("Tapmad", ""), true);
 });

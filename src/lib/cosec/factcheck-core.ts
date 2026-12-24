@@ -9,7 +9,12 @@ export type FcFile = { path: string; name: string; size: number; type: string };
 /** kind: q = a question, f = one filing to confirm, a = accepted already (shown for the record) */
 export type FcQuestion = { id: string; client: string; company: string | null; slug: string | null; kind: "q" | "f" | "a"; num: string | null; area: string; due: string | null; found: string; ask: string; docs: string[]; info: boolean };
 export type FcAnswer = { answer: string; pick: FcPick | null; doneOn: string | null; filedBy: string | null; files: FcFile[]; answeredBy: string | null; updatedAt: string };
-export type FcView = { ready: boolean; questions: FcQuestion[]; answers: Record<string, FcAnswer> };
+export type FcView = { ready: boolean; questions: FcQuestion[]; answers: Record<string, FcAnswer>; /** 0439: the one client this link is for, or null for every client */ scope?: string | null };
+
+/** 0439: a link may be for one client only (cosec_fc_links.client); a link without one sees every client. */
+export function fcInScope(client: string, scope: string | null | undefined): boolean {
+  return !scope || client === scope;
+}
 
 /** a file's name as kept: no folders, no odd characters, no ID-number-looking token */
 export function fcFileName(raw: string): string {
