@@ -9,6 +9,7 @@ import Icon from "../../ui/Icon";
 import { ActionButton, Empty, Field, FormModal, RowMenu, Select, str, useFile } from "../../ui/kit";
 import { day } from "../../ui/format";
 import { fileHref, uploader, type Storage, sha256Hex } from "../../ui/upload";
+import { BuyButton, useDownloads } from "../../ui/Preview";
 
 /**
  * Documents (0368). 0374 (Rachel, 11 Dec 2026): every version is kept. The
@@ -66,6 +67,9 @@ function Row({ x, latest, earlier, onEdit }: { x: DocEntry; latest: boolean; ear
   const { d, i } = x;
   const href = d.path ? fileHref(d.path) : d.href;
   const signed = d.status === "signed" || d.signed;
+  /* 0442: a client's own login reads a stored document in the preview, and pays to keep a copy */
+  const dl = useDownloads();
+  const pay = !team && !edit && dl.mode === "preview-or-pay" && !!d.path;
   /* A team-only document follows its email: it is not on the client's file, so there is nothing to edit here. */
   const mine = edit && !d.teamOnly && !!onEdit;
   return (
@@ -74,7 +78,18 @@ function Row({ x, latest, earlier, onEdit }: { x: DocEntry; latest: boolean; ear
         <Icon name="file" />
       </span>
       <span className="cs-doc-t">
-        {href ? (
+        {pay ? (
+          <a
+            href={href}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              dl.open(d.path!, d.title);
+            }}
+          >
+            {d.title} <Icon name="eye" size={13} />
+          </a>
+        ) : href ? (
           <a href={href} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
             {d.title} <Icon name={d.path ? "download" : "link"} size={13} />
           </a>
@@ -93,6 +108,7 @@ function Row({ x, latest, earlier, onEdit }: { x: DocEntry; latest: boolean; ear
         </span>
       )}
       <span className="cs-doc-d">{d.folder === "Bizfile" && d.date ? `As at ${day(d.date)}` : day(d.date)}</span>
+      {pay && <BuyButton path={d.path!} price={dl.price} paid={dl.paid.has(d.path!)} />}
       {mine ? (
         <RowMenu
           items={[

@@ -227,6 +227,14 @@ export async function POST(req: NextRequest) {
           return ok(b ? `booking ${b.id} ${b.status}` : "booking not found");
         }
 
+        /* 0442: a paid FD Cosec document download: mark it paid and stop here. The client's return to
+           /api/cosec/files/paid confirms it too; both are safe to repeat. */
+        if (session.metadata?.product === "fd_cosec_download") {
+          const { confirmDownload } = await import("@/lib/cosec/downloads-server");
+          const d = await confirmDownload(session.id);
+          return ok(d ? "cosec download paid" : "cosec download not found");
+        }
+
         const userId = session.metadata?.supabase_user_id;
         if (!userId) {
           console.error("[webhook] paid session with no user id:", session.id);

@@ -9,6 +9,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import Shell, { TEAM_NAV } from "../ui/Shell";
 import type { NavGroup } from "../ui/SideNav";
 import { FileProvider } from "../ui/kit";
+import { DownloadsProvider } from "../ui/Preview";
 import TopBar, { type SwitchClient } from "../ui/TopBar";
 import Assistant from "../ui/Assistant";
 import RailClient from "../ui/RailClient";
@@ -116,6 +117,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
   return (
     <Shell me={me} who={team ? "FD" : actor.slice(0, 2).toUpperCase() || "C"} groups={team ? [...client, TEAM_NAV] : client} foot={preview ? "Preview · sample data only." : self ? "The dates are worked out from your financial year end. Founders Doc has not reviewed this dashboard and does not file for you unless engaged." : undefined} top={team ? <RailClient current={{ slug: c.slug, name: c.name }} clients={clients} sub={`FYE ${fyeLabel(c.fye)}`} /> : undefined}>
       <FileProvider company={c} team={team} edit={edit} self={self} preview={preview} today={today} actor={actor}>
+        <DownloadsProvider slug={c.slug} client={!team && !self}>
         <TopBar clients={clients} />
         <header className="cs-top">
           <div className="cs-top-t">
@@ -134,6 +136,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
         </header>
         {children}
         <Assistant />
+        </DownloadsProvider>
       </FileProvider>
     </Shell>
   );
