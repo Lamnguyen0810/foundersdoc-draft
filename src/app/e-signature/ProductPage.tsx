@@ -5,7 +5,7 @@ import type { Product } from "@/lib/products/data";
 import { COMPARE_PATH, TOOLS } from "@/lib/products/compare";
 import { LAW_PATH } from "@/lib/products/esign-law";
 import { GUIDES, GUIDE_CARDS, guidePath } from "@/lib/products/esign-guides";
-import { Breadcrumbs, Disclaimer, Faqs, MoreTemplates, TemplateLd } from "../templates/parts";
+import { SplitHero, Disclaimer, Faqs, MoreTemplates, TemplateLd } from "../templates/parts";
 import TemplateCta from "../templates/TemplateCta";
 import "../templates/templates.css";
 
@@ -43,27 +43,33 @@ export default function ProductPage({ p }: { p: Product }) {
       <TemplateLd crumbs={crumbs} faqs={p.faqs} page={{ url, name: p.title, description: p.description }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(app) }} />
       <div className="wrap tpl-wrap">
-        <Breadcrumbs items={crumbs} />
-        <header className="tpl-hero">
-          <span className="kicker">{p.kicker}</span>
-          <h1>{p.h1}</h1>
-          <p className="tpl-lead">{p.lead}</p>
-          <div className="tpl-hero-actions">
-            <TemplateCta href={p.cta.href} label={p.cta.label} source={`product:${p.slug}`} />
-            <Link className="tpl-link" href={p.second.href}>
-              {p.second.label}
-            </Link>
-          </div>
-          <span className="tpl-small">{p.small}</span>
-          {p.returning && (
-            <span className="tpl-small" style={{ display: "block", marginTop: 6 }}>
-              {p.returning.text}{" "}
-              <Link className="tpl-link" href={p.returning.href}>
-                {p.returning.label}
-              </Link>
-            </span>
-          )}
-        </header>
+        <SplitHero
+          crumbs={crumbs}
+          kicker={p.kicker}
+          h1={p.h1}
+          lead={p.lead}
+          pointsLabel={`What ${p.inSentence ?? p.name} does`}
+          points={p.features.map((f) => ({ label: f.label }))}
+          card={
+            <>
+              <div className="tpl-hero-actions">
+                <TemplateCta href={p.cta.href} label={p.cta.label} source={`product:${p.slug}`} />
+                <Link className="tpl-link" href={p.second.href}>
+                  {p.second.label}
+                </Link>
+              </div>
+              <span className="tpl-small">{p.small}</span>
+              {p.returning && (
+                <span className="tpl-small" style={{ display: "block", marginTop: 6 }}>
+                  {p.returning.text}{" "}
+                  <Link className="tpl-link" href={p.returning.href}>
+                    {p.returning.label}
+                  </Link>
+                </span>
+              )}
+            </>
+          }
+        />
 
         {p.slug === "e-signature" && (
           <section className="tpl-section" id="guides" aria-labelledby="pp-guides">

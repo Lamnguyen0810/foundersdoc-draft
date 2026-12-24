@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { SITE, ORGANIZATION, ldJson } from "@/lib/seo";
 import { TRIAL } from "@/lib/billing/plans";
 import { TEMPLATES, type Faq, type TemplateDoc } from "@/lib/templates/data";
@@ -19,6 +20,45 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
         ))}
       </ol>
     </nav>
+  );
+}
+
+/**
+ * 0440 (the standard for every public SEO page): the top of the page split like the Cosec sign-in and FD Sign's
+ * front door. Left, on black: breadcrumbs, the gold eyebrow, the H1, the lead and up to four points with gold tiles.
+ * Right, on the light page: a white card with the way in (button, price line, second link, tip). Every word and
+ * link that was in the old hero is still here; only where it sits changes. One H1, no new headings.
+ */
+export type HeroPoint = { label: string; href?: string };
+
+export function SplitHero({ crumbs, kicker, h1, lead, points = [], pointsLabel, card }: { crumbs: Crumb[]; kicker?: ReactNode; h1: ReactNode; lead?: ReactNode; points?: HeroPoint[]; pointsLabel: string; card: ReactNode }) {
+  return (
+    <header className="tpl-split">
+      <div className="tpl-split-side">
+        <Breadcrumbs items={crumbs} />
+        {kicker && <span className="kicker">{kicker}</span>}
+        <h1>{h1}</h1>
+        {lead && <p className="tpl-lead">{lead}</p>}
+        {points.length > 0 && (
+          <ul className="tpl-split-list" aria-label={pointsLabel}>
+            {points.slice(0, 4).map((pt) => (
+              <li key={pt.label}>
+                <span className="ic" aria-hidden="true">
+                  ✓
+                </span>
+                {pt.href ? <a href={pt.href}>{pt.label}</a> : <span>{pt.label}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="tpl-split-main">
+        <div className="tpl-split-card">
+          <p className="tpl-split-eye">Get started</p>
+          {card}
+        </div>
+      </div>
+    </header>
   );
 }
 

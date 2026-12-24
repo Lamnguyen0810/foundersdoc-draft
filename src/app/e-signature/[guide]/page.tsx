@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import { SIGN_LIVE } from "@/lib/products/compare";
 import { ETA_URL, GUIDES, GUIDES_CHECKED, GUIDE_RELATED, guideBySlug, guidePath } from "@/lib/products/esign-guides";
-import { Breadcrumbs, Disclaimer, Faqs, TemplateLd } from "../../templates/parts";
+import { SplitHero, Disclaimer, Faqs, TemplateLd } from "../../templates/parts";
 import TemplateCta from "../../templates/TemplateCta";
 import "../../templates/templates.css";
 
@@ -52,27 +52,33 @@ export default async function GuidePage({ params }: { params: Promise<{ guide: s
     <main className="tpl">
       <TemplateLd crumbs={crumbs} faqs={g.faqs} page={{ url, name: g.title, description: g.description }} />
       <div className="wrap tpl-wrap">
-        <Breadcrumbs items={crumbs} />
-        <header className="tpl-hero">
-          <span className="kicker">{g.kicker}</span>
-          <h1>{g.h1}</h1>
-          <p className="tpl-lead">{g.lead}</p>
-          <div className="tpl-hero-actions">
-            <TemplateCta href="/fd-sign" label={cta} source={source} />
-            <a className="tpl-link" href={`#${g.sections[0].id}`}>
-              {g.sections[0].h2} ›
-            </a>
-          </div>
-          {g.basis && (
-            <span className="tpl-small">
-              Based on the{" "}
-              <a href={ETA_URL} rel="noopener" target="_blank">
-                {g.basis}
-              </a>
-              , as read on Singapore Statutes Online, {GUIDES_CHECKED}
-            </span>
-          )}
-        </header>
+        <SplitHero
+          crumbs={crumbs}
+          kicker={g.kicker}
+          h1={g.h1}
+          lead={g.lead}
+          pointsLabel="In this guide"
+          points={g.sections.map((s) => ({ label: s.h2, href: `#${s.id}` }))}
+          card={
+            <>
+              <div className="tpl-hero-actions">
+                <TemplateCta href="/fd-sign" label={cta} source={source} />
+                <a className="tpl-link" href={`#${g.sections[0].id}`}>
+                  {g.sections[0].h2} ›
+                </a>
+              </div>
+              {g.basis && (
+                <span className="tpl-small">
+                  Based on the{" "}
+                  <a href={ETA_URL} rel="noopener" target="_blank">
+                    {g.basis}
+                  </a>
+                  , as read on Singapore Statutes Online, {GUIDES_CHECKED}
+                </span>
+              )}
+            </>
+          }
+        />
 
         {g.sections.map((s) => (
           <section className="tpl-section" aria-labelledby={s.id} key={s.id}>
