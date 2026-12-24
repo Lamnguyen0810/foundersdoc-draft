@@ -9,6 +9,7 @@ import { PRECEDENTS, precedentById } from "@/lib/cosec/precedents";
 import PrecedentDoc from "./PrecedentDoc";
 import AgmMethod from "./AgmMethod";
 import type { CosecDocument } from "@/lib/cosec/types";
+import { isFormer } from "@/lib/cosec/checks";
 import type { Storage } from "../../ui/upload";
 
 /**
@@ -144,7 +145,7 @@ export default function Generate({ initial, teamDocs = [], storage = null }: { i
 
   const doc = useMemo(() => (def ? def.build(c, values) : null), [def, c, values]);
   const checks = useMemo(() => (def?.checks ? def.checks(c, values) : []), [def, c, values]);
-  const names = useMemo(() => Array.from(new Set([...(c.data.people ?? []).filter((p) => !p.ceased).map((p) => p.name), ...(c.data.shareholders ?? []).map((h) => h.name)])), [c]);
+  const names = useMemo(() => Array.from(new Set([...(c.data.people ?? []).filter((p) => !isFormer(p)).map((p) => p.name), ...(c.data.shareholders ?? []).map((h) => h.name)])), [c]);
 
   function pick(d: DocDef) {
     setId(d.id);

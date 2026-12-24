@@ -11,6 +11,9 @@ export type CosecPerson = {
   appointed?: string; // ISO date
   /** Left office on (ISO date). Kept on the file as a former officer. */
   ceased?: string;
+  /** 0443: left office, but the date is not on file (Rachel, 24 Dec 2026: "just indicate as ceased but doesn't need to
+   *  reflect the date (unless we have the date)"). A former officer, shown "date not on file". Ignored once `ceased` is set. */
+  ceasedUndated?: boolean;
   nationality?: string;
   /** Ordinarily resident in Singapore (s 145(1) Companies Act). Absent: not known. */
   resident?: boolean;
