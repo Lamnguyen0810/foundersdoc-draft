@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import { TRIAL } from "@/lib/billing/plans";
 import { TEMPLATES, draftLink, inSentence, pageLabel, templateBySlug } from "@/lib/templates/data";
-import { Breadcrumbs, CtaBand, Disclaimer, Faqs, MoreTemplates, RelatedTemplates, SignNext, Steps, TemplateLd } from "../parts";
+import { SplitHero, CtaBand, Disclaimer, Faqs, MoreTemplates, RelatedTemplates, SignNext, Steps, TemplateLd } from "../parts";
 import TemplateCta from "../TemplateCta";
 import "../templates.css";
 
@@ -56,28 +56,34 @@ export default async function TemplateDocPage({ params }: { params: Promise<{ do
     <main className="tpl">
       <TemplateLd crumbs={crumbs} faqs={t.faqs} page={{ url, name: t.title, description: t.description }} />
       <div className="wrap tpl-wrap">
-        <Breadcrumbs items={crumbs} />
-        <header className="tpl-hero">
-          <span className="kicker">{t.short} template</span>
-          <h1>{t.h1 ?? `${t.short} template — draft a ${t.name.replace(/ \(.*\)$/, "")} in minutes`}</h1>
-          <p className="tpl-lead">{t.lead}</p>
-          <div className="tpl-hero-actions">
-            <TemplateCta href={href} label={label} source={source} />
-            <span className="tpl-small">
-              {t.beta && (
-                <span className="tpl-beta" title="This document is in Beta on FD AI: it works, and we are still refining it.">
-                  Beta
+        <SplitHero
+          crumbs={crumbs}
+          kicker={`${t.short} template`}
+          h1={t.h1 ?? `${t.short} template — draft a ${t.name.replace(/ \(.*\)$/, "")} in minutes`}
+          lead={t.lead}
+          pointsLabel={`What your ${inSentence(t)} covers`}
+          points={t.covers.map((c) => ({ label: c.label }))}
+          card={
+            <>
+              <div className="tpl-hero-actions">
+                <TemplateCta href={href} label={label} source={source} />
+                <span className="tpl-small">
+                  {t.beta && (
+                    <span className="tpl-beta" title="This document is in Beta on FD AI: it works, and we are still refining it.">
+                      Beta
+                    </span>
+                  )}
+                  {TRIAL.credits} free documents · no card needed
                 </span>
+              </div>
+              {t.law && (
+                <p className="tpl-tip">
+                  <strong>In FD AI:</strong> {t.law}
+                </p>
               )}
-              {TRIAL.credits} free documents · no card needed
-            </span>
-          </div>
-          {t.law && (
-            <p className="tpl-tip">
-              <strong>In FD AI:</strong> {t.law}
-            </p>
-          )}
-        </header>
+            </>
+          }
+        />
 
         {kinds.length > 0 && (
           <section className="tpl-section" aria-labelledby="tpl-kind">

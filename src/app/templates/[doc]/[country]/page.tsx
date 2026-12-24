@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import { TRIAL } from "@/lib/billing/plans";
 import { TEMPLATES, countryPage, draftLink, inSentence, pageLabel } from "@/lib/templates/data";
-import { Breadcrumbs, CtaBand, Disclaimer, Faqs, MoreTemplates, RelatedTemplates, SignNext, Steps, TemplateLd } from "../../parts";
+import { SplitHero, CtaBand, Disclaimer, Faqs, MoreTemplates, RelatedTemplates, SignNext, Steps, TemplateLd } from "../../parts";
 import TemplateCta from "../../TemplateCta";
 import "../../templates.css";
 
@@ -59,24 +59,32 @@ export default async function TemplateCountryPage({ params }: { params: Params }
     <main className="tpl">
       <TemplateLd crumbs={crumbs} faqs={faqs} page={{ url, name: page.title, description: page.description }} />
       <div className="wrap tpl-wrap">
-        <Breadcrumbs items={crumbs} />
-        <header className="tpl-hero">
-          <span className="kicker">
-            <span aria-hidden="true">{page.flag}</span> {pageLabel(t, page)} template
-          </span>
-          <h1>{page.h1 ?? `${t.short} template for ${page.name}`}</h1>
-          <p className="tpl-lead">{page.lead}</p>
-          <div className="tpl-hero-actions">
-            <TemplateCta href={href} label={label} source={source} />
-            <span className="tpl-small">
-              {t.beta && <span className="tpl-beta">Beta</span>}
-              {TRIAL.credits} free documents · no card needed
-            </span>
-          </div>
-          <p className="tpl-tip">
-            <strong>In FD AI:</strong> {page.lawChoice}
-          </p>
-        </header>
+        <SplitHero
+          crumbs={crumbs}
+          kicker={
+            <>
+              <span aria-hidden="true">{page.flag}</span> {pageLabel(t, page)} template
+            </>
+          }
+          h1={page.h1 ?? `${t.short} template for ${page.name}`}
+          lead={page.lead}
+          pointsLabel={`What this ${inSentence(t)} covers`}
+          points={t.covers.map((c) => ({ label: c.label }))}
+          card={
+            <>
+              <div className="tpl-hero-actions">
+                <TemplateCta href={href} label={label} source={source} />
+                <span className="tpl-small">
+                  {t.beta && <span className="tpl-beta">Beta</span>}
+                  {TRIAL.credits} free documents · no card needed
+                </span>
+              </div>
+              <p className="tpl-tip">
+                <strong>In FD AI:</strong> {page.lawChoice}
+              </p>
+            </>
+          }
+        />
 
         <section className="tpl-section" aria-labelledby="tpl-covers">
           <h2 id="tpl-covers">What this {inSentence(t)} covers</h2>

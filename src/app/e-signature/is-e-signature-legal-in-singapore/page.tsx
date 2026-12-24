@@ -4,7 +4,7 @@ import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import { COMPARE_PATH, SIGN_LIVE } from "@/lib/products/compare";
 import { GUIDES, guidePath } from "@/lib/products/esign-guides";
 import { CHECKLIST, ETA_URL, EXCLUDED, FD_SIGN_RECORD, LAW, LAW_CHECKED, LAW_FAQS, LAW_PATH, RULES, TESTS } from "@/lib/products/esign-law";
-import { Breadcrumbs, Disclaimer, Faqs, TemplateLd } from "../../templates/parts";
+import { SplitHero, Disclaimer, Faqs, TemplateLd } from "../../templates/parts";
 import TemplateCta from "../../templates/TemplateCta";
 import "../../templates/templates.css";
 
@@ -32,25 +32,31 @@ export default function ESignLawPage() {
     <main className="tpl">
       <TemplateLd crumbs={crumbs} faqs={LAW_FAQS} page={{ url, name: LAW.title, description: LAW.description }} />
       <div className="wrap tpl-wrap">
-        <Breadcrumbs items={crumbs} />
-        <header className="tpl-hero">
-          <span className="kicker">FD Sign · Singapore law</span>
-          <h1>{LAW.h1}</h1>
-          <p className="tpl-lead">{LAW.lead}</p>
-          <div className="tpl-hero-actions">
-            <TemplateCta href="/fd-sign" label={cta} source="law:singapore" />
-            <a className="tpl-link" href="#excluded">
-              What can&rsquo;t be e-signed ›
-            </a>
-          </div>
-          <span className="tpl-small">
-            Based on the{" "}
-            <a href={ETA_URL} rel="noopener" target="_blank">
-              Electronic Transactions Act 2010
-            </a>{" "}
-            as read on Singapore Statutes Online, {LAW_CHECKED}
-          </span>
-        </header>
+        <SplitHero
+          crumbs={crumbs}
+          kicker="FD Sign · Singapore law"
+          h1={LAW.h1}
+          lead={LAW.lead}
+          pointsLabel="What the Electronic Transactions Act says"
+          points={RULES.map((r) => ({ label: r.label }))}
+          card={
+            <>
+              <div className="tpl-hero-actions">
+                <TemplateCta href="/fd-sign" label={cta} source="law:singapore" />
+                <a className="tpl-link" href="#excluded">
+                  What can&rsquo;t be e-signed ›
+                </a>
+              </div>
+              <span className="tpl-small">
+                Based on the{" "}
+                <a href={ETA_URL} rel="noopener" target="_blank">
+                  Electronic Transactions Act 2010
+                </a>{" "}
+                as read on Singapore Statutes Online, {LAW_CHECKED}
+              </span>
+            </>
+          }
+        />
 
         <section className="tpl-section" aria-labelledby="law-rules">
           <h2 id="law-rules">What the Electronic Transactions Act says</h2>

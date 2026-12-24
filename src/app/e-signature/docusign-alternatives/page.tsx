@@ -16,7 +16,7 @@ import {
   SIGN_LIVE,
   TOOLS,
 } from "@/lib/products/compare";
-import { Breadcrumbs, Disclaimer, Faqs, TemplateLd } from "../../templates/parts";
+import { SplitHero, Disclaimer, Faqs, TemplateLd } from "../../templates/parts";
 import TemplateCta from "../../templates/TemplateCta";
 import "../../templates/templates.css";
 
@@ -45,19 +45,25 @@ export default function AlternativesPage() {
     <main className="tpl">
       <TemplateLd crumbs={crumbs} faqs={FAQS} page={{ url, name: COMPARE.title, description: COMPARE.description }} />
       <div className="wrap tpl-wrap">
-        <Breadcrumbs items={crumbs} />
-        <header className="tpl-hero">
-          <span className="kicker">FD Sign · Compared</span>
-          <h1>{COMPARE.h1}</h1>
-          <p className="tpl-lead">{COMPARE.lead}</p>
-          <div className="tpl-hero-actions">
-            <TemplateCta href="/fd-sign" label={cta} source="compare:alternatives" />
-            <a className="tpl-link" href="#prices">
-              See the prices ›
-            </a>
-          </div>
-          <span className="tpl-small">Prices from each tool&rsquo;s own pricing page, read on {PRICES_CHECKED}</span>
-        </header>
+        <SplitHero
+          crumbs={crumbs}
+          kicker="FD Sign · Compared"
+          h1={COMPARE.h1}
+          lead={COMPARE.lead}
+          pointsLabel="The four tools compared"
+          points={all.map((t) => ({ label: t.id === "fd-sign" ? t.name : t.fullName, href: t.id === "fd-sign" ? undefined : `#${t.id}` }))}
+          card={
+            <>
+              <div className="tpl-hero-actions">
+                <TemplateCta href="/fd-sign" label={cta} source="compare:alternatives" />
+                <a className="tpl-link" href="#prices">
+                  See the prices ›
+                </a>
+              </div>
+              <span className="tpl-small">Prices from each tool&rsquo;s own pricing page, read on {PRICES_CHECKED}</span>
+            </>
+          }
+        />
 
         <section className="tpl-section" aria-labelledby="cmp-glance">
           <h2 id="cmp-glance">At a glance: who each one suits</h2>

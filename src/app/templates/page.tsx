@@ -3,7 +3,8 @@ import Link from "next/link";
 import { SITE, SHARE_IMAGE } from "@/lib/seo";
 import { TRIAL } from "@/lib/billing/plans";
 import { TEMPLATES, TEMPLATE_GROUPS, draftLink, pageLabel } from "@/lib/templates/data";
-import { Breadcrumbs, CtaBand, Disclaimer, TemplateLd } from "./parts";
+import { SplitHero, CtaBand, Disclaimer, TemplateLd } from "./parts";
+import TemplateCta from "./TemplateCta";
 import "./templates.css";
 
 /**
@@ -42,26 +43,27 @@ export default function TemplatesHub() {
     <main className="tpl">
       <TemplateLd crumbs={CRUMBS} page={{ url: URL, name: TITLE, description: DESCRIPTION }} />
       <div className="wrap tpl-wrap">
-        <Breadcrumbs items={CRUMBS} />
-        <header className="tpl-hero">
-          <span className="kicker">FD AI templates</span>
-          <h1>Legal document templates, drafted around you</h1>
-          <p className="tpl-lead">
-            Not a blank form to fill in: pick a document and FD AI drafts it around your answers, from Founders Doc&rsquo;s own
-            lawyer-written wording. Your first {TRIAL.credits} documents are free.
-          </p>
-        </header>
+        <SplitHero
+          crumbs={CRUMBS}
+          kicker="FD AI templates"
+          h1="Legal document templates, drafted around you"
+          lead={
+            <>
+              Not a blank form to fill in: pick a document and FD AI drafts it around your answers, from Founders Doc&rsquo;s own
+              lawyer-written wording. Your first {TRIAL.credits} documents are free.
+            </>
+          }
+          pointsLabel="Kinds of document"
+          points={TEMPLATE_GROUPS.map((g) => ({ label: g.title, href: `#${g.id}` }))}
+          card={
+            <div className="tpl-hero-actions">
+              <TemplateCta href="/draft" label="Open FD AI" source="templates:hub" />
+              <span className="tpl-small">{TRIAL.credits} free documents · no card needed</span>
+            </div>
+          }
+        />
 
-        {/* 0246: grouped by what the founder is doing, with a way to jump to each group */}
-        <nav className="tpl-jump" aria-label="Kinds of document">
-          <ul className="tpl-chips">
-            {TEMPLATE_GROUPS.map((g) => (
-              <li key={g.id}>
-                <a href={`#${g.id}`}>{g.title}</a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {/* 0246: grouped by what the founder is doing; 0440: the jump links to each group are in the top panel */}
 
         {TEMPLATE_GROUPS.map((g) => (
         <section className="tpl-section" aria-labelledby={g.id} key={g.id}>
