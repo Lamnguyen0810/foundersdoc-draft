@@ -1,6 +1,6 @@
-import { current } from "./checks";
+import { current, isFormer } from "./checks";
 import { heldBase } from "./shares";
-import type { CosecCompany } from "./types";
+import type { CosecCompany, CosecPerson } from "./types";
 
 /**
  * The company's registers as tables (0370), for the Registers page, the
@@ -21,11 +21,12 @@ export type Register = { key: RegisterKey; title: string; rule?: string; columns
 
 const d = (iso?: string) => iso ?? "";
 const status = (ceased?: string) => (ceased ? "Ceased" : "Current");
+const left = (p: CosecPerson) => p.ceased ?? (p.ceasedUndated ? "Date not on file" : "");
 
 export function registersOf(c: CosecCompany): Register[] {
   const people = c.data.people ?? [];
   const officers = (re: RegExp) =>
-    [...current(people), ...people.filter((p) => p.ceased)].filter((p) => re.test(p.role)).map((p) => [p.name, p.role, p.nationality ?? "", d(p.appointed), d(p.ceased), status(p.ceased)]);
+    [...current(people), ...people.filter(isFormer)].filter((p) => re.test(p.role)).map((p) => [p.name, p.role, p.nationality ?? "", d(p.appointed), left(p), isFormer(p) ? "Ceased" : "Current"]);
   const issued = heldBase(c);
   return [
     { key: "directors", title: "Register of directors", columns: ["Name", "Position", "Nationality", "Appointed", "Ceased", "Status"], rows: officers(/director/i), editable: false, empty: "No directors on the file." },

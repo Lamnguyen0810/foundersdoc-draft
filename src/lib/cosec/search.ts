@@ -1,5 +1,6 @@
 import { deadlinesFor, forViewer } from "./deadlines";
 import type { CosecCompany } from "./types";
+import { isFormer } from "./checks";
 
 /**
  * "Search anything" on a client's file (0371): its pages, people, documents,
@@ -33,7 +34,7 @@ export function searchFile(c: CosecCompany, query: string, today: string, opts: 
   const base = `/cosec/${c.slug}`;
   const out: Hit[] = [];
   for (const [label, path, more] of PAGES) if ((path !== "/settings" || opts.team) && has(label, more)) out.push({ group: "Pages", label, href: `${base}${path}` });
-  for (const p of c.data.people ?? []) if (has(p.name, p.role)) out.push({ group: "People", label: p.name, sub: p.ceased ? `Former ${p.role.toLowerCase()}` : p.role, href: `${base}/people` });
+  for (const p of c.data.people ?? []) if (has(p.name, p.role)) out.push({ group: "People", label: p.name, sub: isFormer(p) ? `Former ${p.role.toLowerCase()}` : p.role, href: `${base}/people` });
   for (const h of c.data.shareholders ?? []) if (has(h.name, "shareholder member")) out.push({ group: "People", label: h.name, sub: `Shareholder · ${h.shares.toLocaleString("en-SG")} shares`, href: `${base}/people` });
   for (const d of c.data.documents ?? []) if (has(d.title, d.folder)) out.push({ group: "Documents", label: d.title, sub: d.folder, href: d.href && /^https:\/\//.test(d.href) ? d.href : `${base}/documents` });
   for (const r of c.data.requests ?? []) if (has(r.id, r.title, r.kind, r.detail)) out.push({ group: "Requests", label: `${r.id} · ${r.title}`, sub: r.status.replace("_", " "), href: `${base}/requests` });

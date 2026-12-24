@@ -15,7 +15,9 @@ import type { CosecCompany, CosecPerson } from "./types";
 
 export type Check = { ok: boolean | null; label: string; rule: string; detail?: string };
 
-export const current = (people: CosecPerson[] = []) => people.filter((p) => !p.ceased);
+/** 0443: a former officer: left on a date, or left with the date not on file. */
+export const isFormer = (p: CosecPerson) => !!p.ceased || !!p.ceasedUndated;
+export const current = (people: CosecPerson[] = []) => people.filter((p) => !isFormer(p));
 const isRole = (p: CosecPerson, r: RegExp) => r.test(p.role);
 const DIRECTOR = /director/i;
 const SECRETARY = /secretary/i;

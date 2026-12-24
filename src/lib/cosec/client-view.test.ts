@@ -56,3 +56,17 @@ test("visits: first time, a moment later, a new visit, back after hours", () => 
   assert.equal(visitLine(null), "Not opened yet");
   assert.equal(visitLine({ last_at: "2026-12-23T08:45:00Z", visits: 3 }), "Last opened 23 Dec 2026, 16:45 · 3 visits");
 });
+
+test("0443: an officer who ceased with the date not on file is a former officer, shown as such", async () => {
+  const { current, isFormer } = await import("./checks");
+  const { registersOf } = await import("./registers");
+  const people = [
+    { name: "Sample Secretary One", role: "Secretary", appointed: "2020-01-01", ceasedUndated: true },
+    { name: "Sample Secretary Two", role: "Secretary", appointed: "2026-06-01" },
+  ];
+  assert.equal(isFormer(people[0]), true);
+  assert.deepEqual(current(people).map((p) => p.name), ["Sample Secretary Two"]);
+  const sec = registersOf({ slug: "x", name: "X", fye: "06-30", data: { people } } as never).find((r) => r.key === "secretaries")!;
+  assert.deepEqual(sec.rows.find((r) => r[0] === "Sample Secretary One")!.slice(4), ["Date not on file", "Ceased"]);
+  assert.deepEqual(sec.rows.find((r) => r[0] === "Sample Secretary Two")!.slice(4), ["", "Current"]);
+});

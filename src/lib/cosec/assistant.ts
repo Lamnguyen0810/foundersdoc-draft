@@ -113,7 +113,7 @@ export function fileFacts(c: CosecCompany, today: string, forClient = false): st
     c.registeredOffice ? `Registered office: ${c.registeredOffice}` : "",
     c.data.shares ? `Share capital: ${sharesText(c.data.shares, true)} issued` : "",
     "Officers:",
-    ...(c.data.people ?? []).map((p) => `- ${p.name}, ${p.role}${p.appointed ? `, appointed ${p.appointed}` : ""}${p.ceased ? `, ceased ${p.ceased}` : ""}`),
+    ...(c.data.people ?? []).map((p) => `- ${p.name}, ${p.role}${p.appointed ? `, appointed ${p.appointed}` : ""}${p.ceased ? `, ceased ${p.ceased}` : p.ceasedUndated ? ", ceased (date not on file)" : ""}`),
     "Shareholders:",
     ...(c.data.shareholders ?? []).map((h) => `- ${h.name}, ${h.shares} ${h.class ?? "ordinary"} shares`),
     "Filings (worked out from the FYE):",

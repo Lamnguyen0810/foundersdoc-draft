@@ -257,7 +257,7 @@ function checkPerson(p: CosecPerson): CosecPerson {
   need(name, "Add the person's name.");
   need(role, "Choose the role.");
   need(!p.appointed || isDate(p.appointed), "Choose the date of appointment.");
-  return { name: name as string, role: role as string, appointed: p.appointed || undefined, ceased: p.ceased || undefined, nationality: clean(p.nationality), resident: p.resident };
+  return { name: name as string, role: role as string, appointed: p.appointed || undefined, ceased: p.ceased || undefined, ceasedUndated: !p.ceased && p.ceasedUndated ? true : undefined, nationality: clean(p.nationality), resident: p.resident };
 }
 
 export function addPerson(c: C, p: CosecPerson): C {
@@ -278,7 +278,7 @@ export function ceasePerson(c: C, i: number, ceased: string): C {
   need(isDate(ceased), "Choose the date they left office.");
   need(!p.appointed || ceased >= p.appointed, "They left before they were appointed.");
   const people = [...(c.data.people ?? [])];
-  people[i] = { ...p, ceased };
+  people[i] = { ...p, ceased, ceasedUndated: undefined };
   return log({ ...c, data: { ...c.data, people } }, `${p.name} ceased as ${p.role.toLowerCase()}`, ceased);
 }
 

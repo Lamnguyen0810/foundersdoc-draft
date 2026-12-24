@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { officerChecks } from "@/lib/cosec/checks";
+import { isFormer, officerChecks } from "@/lib/cosec/checks";
 import { heldBase, sharesText } from "@/lib/cosec/shares";
 import { addPerson, addShareholder, ceasePerson, removePerson, removeShareholder, updatePerson, updateShareholder } from "@/lib/cosec/edit";
 import type { CosecCompany, CosecPerson, CosecShareholder } from "@/lib/cosec/types";
@@ -28,7 +28,7 @@ function PersonForm({ p, title, submit, onClose, change }: { p?: CosecPerson; ti
       title={title}
       submit={submit}
       onClose={onClose}
-      change={(f) => change({ name: str(f, "name"), role: str(f, "role"), appointed: str(f, "appointed") || undefined, nationality: str(f, "nationality") || undefined, resident: residentOf(f), ceased: p?.ceased })}
+      change={(f) => change({ name: str(f, "name"), role: str(f, "role"), appointed: str(f, "appointed") || undefined, nationality: str(f, "nationality") || undefined, resident: residentOf(f), ceased: p?.ceased, ceasedUndated: p?.ceasedUndated })}
     >
       <Field label="Full name (as on Bizfile)" name="name" value={p?.name} required full />
       <Select label="Role" name="role" value={p?.role ?? "Director"} options={p && !ROLES.includes(p.role) ? [p.role, ...ROLES] : ROLES} />
@@ -54,8 +54,8 @@ export default function People() {
   const [edit, setEdit] = useState<number | null>(null);
   const [editH, setEditH] = useState<number | null>(null);
   const people = (c.data.people ?? []).map((p, i) => ({ p, i }));
-  const now = people.filter(({ p }) => !p.ceased);
-  const former = people.filter(({ p }) => p.ceased);
+  const now = people.filter(({ p }) => !isFormer(p));
+  const former = people.filter(({ p }) => isFormer(p));
   const holders = c.data.shareholders ?? [];
   /* 0395: each holding as a share of what members hold (treasury shares left out) */
   const issued = heldBase(c);
@@ -180,7 +180,7 @@ export default function People() {
             <ul>
               {former.map(({ p, i }) => (
                 <li key={`${p.name}-${i}`}>
-                  <b>{p.name}</b> · {p.role} · {day(p.appointed)} – {day(p.ceased)}
+                  <b>{p.name}</b> · {p.role} · {day(p.appointed)} – {p.ceased ? day(p.ceased) : "date not on file"}
                 </li>
               ))}
             </ul>
